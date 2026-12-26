@@ -918,3 +918,154 @@ textarea{resize:none;max-width:100%}
    slider + hitungannya, selector lebih khusus dari aturan penimpa. */
 .streamer-card .gift-form input.slider{display:block;height:24px;min-height:0;margin:2px 0 0}
 .streamer-card .gift-form>p.slider-result{margin:1px 0 0;line-height:1.45}
+
+/* v34 Kontrol Live final: nav kiri web tetap diam, nav bawah HP tetap
+   diam, web penuh sesudah nav, info antrean 4 kotak, sub menu pil
+   Video/Lagu/Milestone/Subathon, gift besar kartu oranye, pesan
+   panjang tampil penuh, daftar antrean kartu. Standar tercatat:
+   toggle kecil, ceklis 20x20, tanpa bayangan oranye. */
+.sidebar{display:flex;flex-direction:column}
+.sidebar nav{flex:1;display:flex;flex-direction:column}
+.sidebar nav [data-nav="keluar"]{margin-top:auto;border-top:1px solid rgba(255,255,255,.14);border-radius:0;padding-top:16px}
+body.kontrol-mode .footer{display:none}
+body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16px}
+.kontrol-mobile-head{display:none}
+.kontrol-card{border-radius:14px;padding:0;margin-bottom:0;overflow:hidden}
+.kontrol-body{padding:16px 18px 18px}
+.kontrol-head-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kontrol-head-row h1.page-title{font-size:27px;margin:0;color:#0a1128}
+.kontrol-contoh{flex:none;font-size:12px;font-weight:700;color:#667085;background:#eef1f6;border-radius:999px;padding:4px 10px}
+.kontrol-summary{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kontrol-stat{border:1px solid #e2e8f2;border-radius:13px;background:#fbfcfe;padding:12px;min-width:0}
+.kontrol-stat-label{display:block;font-size:12.5px;font-weight:700;color:#667085;line-height:1.35}
+.kontrol-stat b{display:block;margin-top:3px;font-size:21px;font-weight:800;color:#0a1128;line-height:1.2;font-variant-numeric:tabular-nums}
+.kontrol-stat-note{display:block;margin-top:3px;font-size:12.5px;color:#475467;line-height:1.4}
+.kontrol-stat.warn{background:#fff7ed;border-color:#fed7aa}
+.kontrol-stat.warn .kontrol-stat-label{color:#9a6a2f}
+.kontrol-stat.warn b{color:#c2410c}
+.kontrol-tabs{margin-top:16px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;background:#eef1f6;border-radius:13px;padding:6px}
+.kontrol-tabs button{border:0;background:transparent;border-radius:9px;min-height:44px;font-size:15px;font-weight:700;color:#475467;cursor:pointer;box-shadow:none;padding:8px 4px;font-family:inherit}
+.kontrol-tabs button.active{background:var(--accent);color:#fff;box-shadow:none}
+.kontrol-panel{display:none}
+.kontrol-panel.show{display:block}
+.kontrol-section{margin-top:16px;border-top:1px solid #eaecf0;padding-top:14px;min-width:0}
+.kontrol-section.kontrol-first{border-top:0}
+.kontrol-section h2{font-size:17px;color:#0a1128;margin:0 0 6px}
+.kontrol-section h3{font-size:14.5px;color:#0a1128;margin:14px 0 0}
+.kontrol-section p{font-size:14px;line-height:1.5;color:#344054;margin:5px 0 0;max-width:none}
+.kontrol-queue-toggle{margin-top:10px;padding:8px 0;border-bottom:0;min-height:40px}
+.kontrol-queue-toggle .switch{width:44px;height:24px}
+.kontrol-queue-toggle .switch-track::after{top:3px;left:3px;width:18px;height:18px}
+.kontrol-queue-toggle .switch input:checked+.switch-track::after{transform:translateX(20px)}
+.kontrol-cbtn{min-height:44px;height:44px;border:1px solid #d0d7e4;border-radius:11px;background:#fbfcfe;font-size:14px;font-weight:700;color:#1d2939;cursor:pointer;padding:0 6px;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;line-height:1;font-family:inherit}
+.kontrol-cbtn:active{background:#f2f4f7;box-shadow:none}
+.kontrol-cbtn svg{width:17px;height:17px;flex:none}
+.kontrol-vgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.kontrol-vgrid .kontrol-cbtn:last-child{grid-column:span 2}
+.kontrol-song-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.kontrol-sub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.kontrol-media{margin-top:12px}
+.kontrol-msg-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-top:12px}
+.kontrol-msg-head span{font-size:13px;font-weight:700;color:#475467}
+.kontrol-msg-head b{font-size:12.5px;color:#667085;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kontrol-msg-head.orange span{color:#7c4a12}
+.kontrol-msg-head.orange b{color:#9a6a2f}
+.kontrol-msg-box{margin-top:6px;background:#fbfcfe;border:1px solid #e2e8f2;border-radius:11px;padding:10px 12px;font-size:14.5px;line-height:1.55;color:#1d2939;overflow-wrap:break-word}
+.kontrol-gift-card{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:14px}
+.kontrol-gift-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.kontrol-gift-amount{font-size:26px;font-weight:800;letter-spacing:-.02em;color:#0a1128;line-height:1.15}
+.kontrol-gift-from{margin-top:2px;font-size:14px;color:#475467}
+.kontrol-gift-from b{color:#1d2939}
+.kontrol-gift-badge{flex:none;background:var(--accent);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px;line-height:1.3;text-align:center}
+.kontrol-gift-msg{margin-top:6px;background:#fff;border:1px solid #fed7aa;border-radius:11px;padding:10px 12px;font-size:14.5px;line-height:1.55;color:#1d2939;overflow-wrap:break-word}
+.kontrol-gift-note{margin-top:10px;font-size:13px;line-height:1.5;color:#7c4a12}
+.kontrol-gift-check{display:flex;gap:10px;align-items:center;margin-top:12px;background:#fff;border:1px solid #fed7aa;border-radius:11px;padding:11px 12px;font-size:14px;font-weight:600;line-height:1.4;color:#1d2939;cursor:pointer}
+.kontrol-gift-check input[type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 20px;margin:0;padding:0;accent-color:var(--accent);box-shadow:none}
+.kontrol-gift-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.kontrol-gift-btns .btn{min-height:46px;gap:7px;padding:9px 8px;box-shadow:none}
+.kontrol-gift-btns .btn svg{width:17px;height:17px;flex:none}
+.kontrol-gift-btns .btn.kontrol-report{color:#b42318;border-color:#f3c6c0}
+.kontrol-queue{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.kontrol-qitem{display:flex;gap:12px;border:1px solid #e2e8f2;border-radius:13px;background:#fbfcfe;padding:12px}
+.kontrol-qnum{flex:none;width:30px;height:30px;border-radius:50%;background:#0a1128;color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.kontrol-qmain{flex:1;min-width:0}
+.kontrol-qtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.kontrol-qwho{font-size:14.5px;line-height:1.35;color:#1d2939;min-width:0}
+.kontrol-qtype{display:inline-block;background:#eef1f6;color:#344054;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}
+.kontrol-qtitle{display:block;margin-top:3px;font-size:15px;font-weight:800;color:#0a1128;line-height:1.35;overflow-wrap:break-word}
+.kontrol-qamount{flex:none;text-align:right;font-size:15px;font-weight:800;color:#0a1128;line-height:1.3;font-variant-numeric:tabular-nums}
+.kontrol-qamount span{display:block;font-size:12.5px;font-weight:600;color:#667085}
+.kontrol-qmsg{margin-top:8px;background:#fff;border:1px solid #eaecf0;border-radius:10px;padding:9px 11px;font-size:14px;line-height:1.55;color:#1d2939;overflow-wrap:break-word}
+.kontrol-qmeta{margin-top:7px;font-size:12.5px;color:#667085;line-height:1.45}
+.kontrol-song-now{margin-top:10px;border:1px solid #e2e8f2;border-radius:13px;background:#fbfcfe;padding:12px}
+.kontrol-song-row{display:flex;gap:12px;align-items:center}
+.kontrol-song-row .cover{width:48px;height:48px;border-radius:12px;background:#0a1128;color:var(--accent);font-size:22px}
+.kontrol-song-main{flex:1;min-width:0}
+.kontrol-song-title{font-size:16px;font-weight:800;color:#0a1128;line-height:1.3;overflow-wrap:break-word}
+.kontrol-song-from{margin-top:2px;font-size:13.5px;color:#475467;line-height:1.45}
+.kontrol-goal-card,.kontrol-timer-card{margin-top:10px;border:1px solid #e2e8f2;border-radius:14px;background:#fbfcfe;padding:16px}
+.kontrol-goal-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.kontrol-goal-title{font-size:20px;font-weight:800;color:#0a1128;line-height:1.3}
+.kontrol-state{flex:none;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;font-size:12px;font-weight:800;border-radius:999px;padding:5px 10px}
+.kontrol-goal-amount{margin-top:14px;font-size:30px;font-weight:800;letter-spacing:-.02em;color:#0a1128;line-height:1.15;font-variant-numeric:tabular-nums}
+.kontrol-goal-amount span{font-size:15px;font-weight:700;color:#667085;letter-spacing:0}
+.kontrol-goal-progress{height:14px;background:#eaecf0;border-radius:999px;overflow:hidden;margin-top:12px}
+.kontrol-goal-progress span{display:block;height:100%;background:var(--accent);border-radius:999px}
+.kontrol-goal-scale{display:flex;justify-content:space-between;gap:12px;margin-top:7px;font-size:12.5px;font-weight:700;color:#667085;font-variant-numeric:tabular-nums}
+.kontrol-detail-grid{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kontrol-detail{border:1px solid #e2e8f2;border-radius:12px;background:#fff;padding:11px 12px;min-width:0}
+.kontrol-detail span{display:block;font-size:12.5px;font-weight:700;color:#667085;line-height:1.35}
+.kontrol-detail b{display:block;margin-top:3px;font-size:17px;font-weight:800;color:#0a1128;line-height:1.3;overflow-wrap:break-word}
+.kontrol-panel-note{margin-top:12px;font-size:13px;line-height:1.5;color:#667085}
+.kontrol-timer-big{margin-top:10px;font-size:54px;font-weight:800;letter-spacing:.01em;color:#0a1128;line-height:1;font-variant-numeric:tabular-nums}
+.kontrol-timer-rule{margin-top:9px;font-size:14px;line-height:1.5;color:#475467}
+.kontrol-manual{margin-top:14px;max-width:480px}
+.kontrol-manual label{margin-top:0;font-size:13.5px}
+.kontrol-manual input{height:46px;margin-top:5px;border-radius:11px;background:#fff}
+.kontrol-manual-btns{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kontrol-manual-btns .btn{min-height:44px;padding:9px 8px;box-shadow:none}
+@media(min-width:1100px){
+  #panel-video.kontrol-panel.show{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}
+  #panel-video .kontrol-queue-toggle{grid-column:1/-1}
+  .kontrol-song-grid{grid-template-columns:repeat(6,1fr)}
+}
+@media(max-width:700px){
+  .sidebar{display:block}
+  .sidebar nav{display:grid;grid-template-columns:repeat(var(--nav-count,6),1fr)}
+  .sidebar nav [data-nav="keluar"]{margin-top:0;border-top:0;padding-top:7px}
+  body.kontrol-mode .wrap{padding:0}
+  body.kontrol-mode .content{padding-bottom:76px}
+  .kontrol-mobile-head{display:flex;align-items:center;gap:10px;background:#0a1128;color:#fff;padding:16px 18px;position:sticky;top:0;z-index:9;font-size:21px;font-weight:800;letter-spacing:-.02em}
+  .kontrol-card{border:0;border-radius:0;box-shadow:none;min-height:calc(100vh - 57px)}
+  .kontrol-body{padding:18px 18px 24px}
+  .kontrol-summary{grid-template-columns:1fr 1fr}
+  .kontrol-stat{padding:11px}
+  .kontrol-stat b{font-size:19px}
+  .kontrol-vgrid{grid-template-columns:repeat(4,1fr);gap:6px}
+  .kontrol-vgrid .kontrol-cbtn{font-size:12px;padding:0 2px;gap:4px}
+  .kontrol-vgrid .kontrol-cbtn svg{width:15px;height:15px}
+  .kontrol-song-grid .kontrol-cbtn{font-size:12.5px;gap:4px;padding:0 3px}
+  .kontrol-song-grid .kontrol-cbtn svg{width:15px;height:15px}
+  .kontrol-gift-amount{font-size:24px}
+  .kontrol-qitem{gap:10px;padding:11px}
+  .kontrol-qnum{width:27px;height:27px;font-size:13px}
+  .kontrol-qamount{font-size:14px}
+  .kontrol-qwho{font-size:14px}
+  .kontrol-song-now{padding:11px}
+  .kontrol-song-row .cover{width:44px;height:44px}
+  .kontrol-goal-card,.kontrol-timer-card{padding:13px}
+  .kontrol-goal-title{font-size:18px}
+  .kontrol-goal-amount{font-size:26px}
+  .kontrol-detail-grid{gap:6px}
+  .kontrol-detail{padding:10px}
+  .kontrol-detail b{font-size:15px}
+  .kontrol-timer-big{font-size:44px}
+  .kontrol-sub-grid .kontrol-cbtn{font-size:13px;gap:4px;padding:0 3px}
+  .kontrol-sub-grid .kontrol-cbtn svg{width:15px;height:15px}
+}
+:root[data-theme="gelap"] .kontrol-head-row h1.page-title,:root[data-theme="gelap"] .kontrol-stat b,:root[data-theme="gelap"] .kontrol-section h2,:root[data-theme="gelap"] .kontrol-section h3,:root[data-theme="gelap"] .kontrol-gift-amount,:root[data-theme="gelap"] .kontrol-qamount,:root[data-theme="gelap"] .kontrol-qtitle,:root[data-theme="gelap"] .kontrol-song-title,:root[data-theme="gelap"] .kontrol-goal-title,:root[data-theme="gelap"] .kontrol-goal-amount,:root[data-theme="gelap"] .kontrol-detail b,:root[data-theme="gelap"] .kontrol-timer-big{color:#eef3fb}
+:root[data-theme="gelap"] .kontrol-stat,:root[data-theme="gelap"] .kontrol-qitem,:root[data-theme="gelap"] .kontrol-song-now,:root[data-theme="gelap"] .kontrol-goal-card,:root[data-theme="gelap"] .kontrol-timer-card{background:#0f1930;border-color:#2b3d5c}
+:root[data-theme="gelap"] .kontrol-tabs{background:#0a1128}
+:root[data-theme="gelap"] .kontrol-cbtn{background:#0f1930;border-color:#3b4f6e;color:#eef3fb}
+:root[data-theme="gelap"] .kontrol-msg-box,:root[data-theme="gelap"] .kontrol-qmsg,:root[data-theme="gelap"] .kontrol-detail{background:#0a1128;border-color:#2b3d5c;color:#eef3fb}
+:root[data-theme="gelap"] .kontrol-section p,:root[data-theme="gelap"] .kontrol-qwho,:root[data-theme="gelap"] .kontrol-song-from,:root[data-theme="gelap"] .kontrol-timer-rule{color:#aebdd2}
