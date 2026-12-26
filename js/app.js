@@ -345,9 +345,14 @@ function itemListHtml(name,label,values,opts={}){
 }
 function sliderHtml(tab){
   if(!tab.sliderMax) return '';
-  return `<label>${tab.sliderLabel} · maksimal ${rp(tab.sliderMax)}
-    <input class="slider" type="range" min="${tab.min}" max="${tab.sliderMax}" step="500" value="${tab.sliderValue}"></label>
-    <p class="slider-result"><b>${rp(tab.sliderValue)}</b> · diputar ${Math.floor(tab.sliderValue/(tab.pricePerSecond||DEFAULTS.pricePerSecond))} detik</p>`;
+  // Maksimum dan nilai awal diselaraskan ke langkah Rp500 dari minimum,
+  // supaya tombol geser selalu bisa digeser sampai habis ke ujung kanan
+  // walau minimum gift diubah streamer.
+  const max=tab.min+Math.floor((tab.sliderMax-tab.min)/500)*500;
+  const value=Math.min(max,tab.min+Math.round((tab.sliderValue-tab.min)/500)*500);
+  return `<label>${tab.sliderLabel} · maksimal ${rp(max)}
+    <input class="slider" type="range" min="${tab.min}" max="${max}" step="500" value="${value}"></label>
+    <p class="slider-result"><b>${rp(value)}</b> · diputar ${Math.floor(value/(tab.pricePerSecond||DEFAULTS.pricePerSecond))} detik</p>`;
 }
 function giftForm(tab){
   const linkLabel = tab.id==='teks' ? 'Link video/lagu (boleh kosong, streamer putar manual)' :
@@ -1851,4 +1856,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,pages};
