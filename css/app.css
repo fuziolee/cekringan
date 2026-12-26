@@ -874,3 +874,39 @@ body.auth-mode .wrap,body.streamer-mode .wrap{width:min(768px,100%);max-width:76
    yang menahan ujung slider). */
 .streamer-card .gift-form label.toggle-row{margin-top:3px;min-height:30px}
 .streamer-card .gift-form input.slider{width:100%;height:24px;margin:6px 0 0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer}
+
+/* v31 halaman streamer: pencet ceklis syarat/tombol lain tidak
+   meninggalkan bayangan oranye; kolom pesan terkunci tidak bisa
+   ditarik melebar. */
+.streamer-card{-webkit-tap-highlight-color:transparent}
+.streamer-card *:focus,.streamer-card *:focus-visible,.streamer-card *:active{outline:none;box-shadow:none}
+.streamer-card .switch input:focus-visible+.switch-track{outline:none;box-shadow:none}
+.streamer-card .btn,.streamer-card .tab.on,.streamer-card .gift button.on{box-shadow:none}
+.streamer-card .gift-form input:focus,.streamer-card .gift-form textarea:focus{border-color:#94a3b8;box-shadow:none;outline:none}
+.streamer-card .gift-form textarea{resize:none;width:100%;max-width:100%}
+
+
+/* v32 standar semua halaman: tanpa bayangan/halo oranye saat dipencet
+   atau fokus (ceklis, tombol, tab, katalog, toggle, kolom), ceklis
+   normal 20x20, textarea terkunci tidak bisa ditarik melebar.
+   Kolom pesan cukup tinggi supaya 150 huruf kelihatan semua tanpa
+   menggulir: 4 baris di web, 6 baris di HP, hitungan huruf tampil. */
+*{-webkit-tap-highlight-color:transparent}
+*:active{box-shadow:none}
+:focus-visible{outline:2px solid rgba(100,116,139,.55);outline-offset:2px;box-shadow:none}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#94a3b8;box-shadow:none}
+.switch input:focus-visible+.switch-track{outline:2px solid rgba(100,116,139,.55);outline-offset:2px;box-shadow:none}
+.auth-slug:focus-within{border-color:#94a3b8;box-shadow:none}
+.auth-eye:focus-visible{outline:2px solid rgba(100,116,139,.55);outline-offset:1px;box-shadow:none}
+.btn,.tab.on,nav a[aria-current="page"],.gift button.on,.streamer-card .tab.on,.streamer-card .gift button.on{box-shadow:none}
+.check input[type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 20px;padding:0;box-shadow:none}
+.check input[type=checkbox]:focus,.check input[type=checkbox]:active{outline:none;box-shadow:none}
+textarea{resize:none;max-width:100%}
+.message-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.message-count{font-size:13px;font-weight:600;color:#667085;white-space:nowrap}
+.message-field textarea{height:calc(4*1.55em + 24px);min-height:calc(4*1.55em + 24px);line-height:1.55;overflow:auto}
+.streamer-card .gift-form .message-field textarea{height:calc(4*1.55em + 22px);min-height:calc(4*1.55em + 22px);padding:11px 14px;resize:none}
+@media(max-width:760px){
+  .message-field textarea{height:calc(6*1.55em + 24px);min-height:calc(6*1.55em + 24px)}
+  .streamer-card .gift-form .message-field textarea{height:calc(6*1.55em + 22px);min-height:calc(6*1.55em + 22px)}
+}
