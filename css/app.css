@@ -722,3 +722,47 @@ body.auth-mode .wrap{max-width:none;padding:0}
 .auth-daftar .auth-form .auth-terms input[type=checkbox]:focus{outline:none;box-shadow:none;border-color:#c3cede}
 .auth-daftar .auth-form .auth-terms input[type=checkbox]:checked:focus{border-color:var(--accent)}
 .auth-daftar .auth-form .auth-terms input[type=checkbox]:focus-visible{outline:2px solid rgba(100,116,139,.55);outline-offset:2px;box-shadow:none}
+
+/* v24 login sama: Masuk/Daftar/Lupa satu tampilan sama web dan HP.
+   Satu kartu tengah, panel hitam menyatu di atas kolom formulir,
+   tanpa panel navy kiri dan tanpa navigasi. Isi formulir tidak berubah. */
+body.auth-mode{background:#eef1f6}
+:root[data-theme="gelap"] body.auth-mode{background:#0b1322}
+.auth-shell-sama{display:block;min-height:0;max-width:600px;margin:0 auto;padding:36px 20px 44px}
+.auth-sama-card{width:100%;max-width:600px;margin:0 auto;padding:0;background:#fff;border:1px solid #e4e9f2;border-radius:20px;box-shadow:0 18px 44px rgba(16,24,40,.10);overflow:hidden}
+:root[data-theme="gelap"] .auth-sama-card{background:#101a2c;border-color:#2b3d5c}
+.auth-card-head{background:#0a1128;color:#fff;padding:22px 34px;display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.auth-card-head .brand-dot{width:14px;height:14px;flex:none;box-shadow:0 0 0 4px rgba(249,115,22,.22)}
+.auth-card-body{padding:32px 34px 30px}
+.auth-sama-card h1{font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:0;color:#0a1128}
+:root[data-theme="gelap"] .auth-sama-card h1{color:#eef3fb}
+.auth-sama-card .auth-subtitle{margin-top:8px;font-size:15px;line-height:1.6;color:#475467}
+:root[data-theme="gelap"] .auth-sama-card .auth-subtitle{color:#aebdd2}
+.auth-sama-card .auth-form{margin-top:6px}
+.auth-sama-card .auth-form label{margin-top:20px;font-size:14px;font-weight:700;color:#1d2939}
+:root[data-theme="gelap"] .auth-sama-card .auth-form label{color:#dbe5f3}
+.auth-sama-card .auth-form input,.auth-sama-card .auth-form select{height:50px;margin-top:7px;border:1px solid #d0d7e4;border-radius:12px;background:#fbfcfe;padding:0 16px;font-size:15px}
+:root[data-theme="gelap"] .auth-sama-card .auth-form input,:root[data-theme="gelap"] .auth-sama-card .auth-form select{background:#0a1128;border-color:#2b3d5c;color:#eef3fb}
+.auth-sama-card .auth-pw{margin-top:7px}
+.auth-sama-card .auth-form .auth-pw input{margin:0;padding-right:52px}
+.auth-sama-card .auth-slug{height:50px;margin-top:7px;border-color:#d0d7e4;border-radius:12px;background:#fbfcfe}
+.auth-sama-card .auth-slug input{height:48px;margin-top:0}
+.auth-sama-card .auth-status{margin-top:20px;padding:15px 18px 15px 40px;border-radius:14px}
+.auth-sama-card .auth-status::before{left:18px;top:22px}
+.auth-sama-card .auth-rules{margin-top:11px;gap:7px}
+.auth-sama-card .auth-rules li{font-size:14px;min-height:0}
+.auth-sama-card .auth-terms{margin-top:22px;font-size:14.5px;font-weight:500}
+.auth-sama-card .auth-form fieldset>p.auth-forgot{margin:8px 0 0}
+.auth-sama-card .auth-form fieldset>p.auth-submit{margin:26px 0 0}
+.auth-sama-card .auth-submit .btn{width:100%;min-height:52px;font-size:16px}
+.auth-sama-card .auth-note{margin:20px 0 0;padding-top:18px;border-top:1px solid #eaeef5;text-align:center}
+:root[data-theme="gelap"] .auth-sama-card .auth-note{border-top-color:#2b3d5c}
+.auth-sama-card .auth-back{margin:20px 0 0}
+@media(max-width:560px){
+  .auth-shell-sama{padding:18px 14px 36px}
+  .auth-sama-card{border-radius:18px}
+  .auth-card-head{padding:20px 22px}
+  .auth-card-body{padding:28px 22px 26px}
+  .auth-sama-card h1{font-size:27px}
+}
+.auth-sama-card .auth-slug input{border:0;background:transparent;padding-left:2px;box-shadow:none}
