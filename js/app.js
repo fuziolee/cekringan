@@ -373,11 +373,43 @@ function overlayExample(tab){
 }
 
 const REGISTRATION_OPEN=false; // Pendaftaran streamer ditutup dulu selama perbaikan.
+function validateRegistration({slug='',password='',confirmPassword=''}={}){
+  const namaHalaman=String(slug).trim();
+  if(!/^[a-z0-9][a-z0-9-]{1,18}[a-z0-9]$/.test(namaHalaman))
+    return {ok:false,reason:'Nama halaman harus 3-20 karakter, hanya huruf kecil, angka, dan tanda hubung, serta tidak diawali atau diakhiri tanda hubung.'};
+  const kataSandi=String(password);
+  if(kataSandi.length<8 || !/[A-Za-z]/.test(kataSandi) || !/[0-9]/.test(kataSandi))
+    return {ok:false,reason:'Kata sandi harus minimal 8 karakter dan mengandung huruf dan angka.'};
+  if(kataSandi!==String(confirmPassword))
+    return {ok:false,reason:'Konfirmasi kata sandi tidak sama.'};
+  return {ok:true};
+}
+// Aturan centang Daftar: hidup saat mengetik, satu sumber dengan validateRegistration.
+function registrationRules({slug='',password='',confirmPassword=''}={}){
+  const nama=String(slug), sandi=String(password), konfirmasi=String(confirmPassword);
+  return {
+    slugLength:nama.length>=3 && nama.length<=20,
+    slugChars:/^[a-z0-9-]+$/.test(nama),
+    slugEnds:nama.length>0 && !nama.startsWith('-') && !nama.endsWith('-'),
+    passwordLength:sandi.length>=8,
+    passwordLetter:/[A-Za-z]/.test(sandi),
+    passwordNumber:/[0-9]/.test(sandi),
+    confirmSame:konfirmasi.length>0 && konfirmasi===sandi
+  };
+}
+const EYE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.1 12.4a1 1 0 0 1 0-.8C3.6 7.7 7.3 5 12 5s8.4 2.7 9.9 6.6a1 1 0 0 1 0 .8C20.4 16.3 16.7 19 12 19s-8.4-2.7-9.9-6.6Z"/><circle cx="12" cy="12" r="3"/></svg>';
+function ruleListHtml(items){
+  return `<ul class="auth-rules">${items.map(([key,text])=>`<li data-rule="${key}"><span class="auth-rule-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></span>${text}</li>`).join('')}</ul>`;
+}
+function passwordFieldHtml(name,label,placeholder,extra=''){
+  return `<label>${label}<span class="auth-pw"><input name="${name}" type="password" placeholder="${placeholder}" ${extra} autocomplete="new-password" required><button class="auth-eye" type="button" data-eye="${name}" aria-label="Tampilkan ${label.toLowerCase()}" title="Tampilkan ${label.toLowerCase()}">${EYE_SVG}</button></span></label>`;
+}
 function hashLocal(text){ let h=5381; for(const c of String(text)) h=((h*33)^c.charCodeAt(0))>>>0; return String(h); }
 // Keadaan masuk lokal untuk pengujian; versi live diganti sesi server Supabase.
-function loginLocal(store,{mode='masuk',email='',password='',name='',slug=''}={}){
+function loginLocal(store,{mode='masuk',email='',password='',confirmPassword='',name='',slug=''}={}){
   ensureState(store);
   const cleanEmail=String(email).trim().toLowerCase();
+  if(mode==='daftar' && !validateRegistration({slug,password,confirmPassword}).ok) return null;
   if(mode==='daftar' && !REGISTRATION_OPEN) return null;
   if(mode==='daftar'){
     store.profile.name=String(name).trim()||store.profile.name;
@@ -594,7 +626,7 @@ const pages = {
     const daftar = mode==='daftar';
     const lupa = mode==='lupa';
     const fitur=['0% potongan, uang gift 100% milikmu','Bayar langsung, gift langsung tampil','Teks, video, Song Share, Milestone, Subathon'];
-    return `<div class="auth-shell">
+    return `<div class="auth-shell${daftar?' auth-shell-daftar':''}">
       <section class="auth-intro">
         <div class="auth-brand"><span class="brand-dot"></span>Cekringan</div>
         <div class="auth-intro-main">
@@ -604,17 +636,21 @@ const pages = {
         </div>
         <div class="auth-price"><div class="price">Rp29.000<span>/bulan</span></div><p><b>Gratis 14 hari pertama.</b><br>Tanpa potongan gift, tanpa fee penarikan.</p></div>
       </section>
-      <section class="auth-panel"><div class="auth-card">
-        <h1>${lupa?'Lupa kata sandi?':daftar?'Pendaftaran belum dibuka':'Selamat datang kembali'}</h1>
-        <p class="auth-subtitle">${lupa?'Masukkan email akun streamer kamu. Tautan untuk membuat kata sandi baru akan dikirim ke email itu.':daftar?'Pendaftaran streamer ditutup dulu karena Cekringan masih diperbaiki. Akun baru belum bisa dibuat.':'Masuk dengan akun streamer kamu.'}</p>
-        ${daftar?'<div class="notice"><b>Pendaftaran belum dibuka.</b> Formulir di bawah dimatikan. Streamer yang sudah punya akun uji dapat masuk lewat tautan Masuk di bawah formulir.</div>':''}
+      <section class="auth-panel"><div class="auth-card${daftar?' auth-daftar':''}">
+        <h1>${lupa?'Lupa kata sandi?':daftar?'Buat akun streamer':'Selamat datang kembali'}</h1>
+        <p class="auth-subtitle">${lupa?'Masukkan email akun streamer kamu. Tautan untuk membuat kata sandi baru akan dikirim ke email itu.':daftar?'Satu akun untuk halaman gift, overlay, dan Kontrol Live kamu.':'Masuk dengan akun streamer kamu.'}</p>
+        ${daftar?'<div class="notice auth-status"><b>Pendaftaran belum dibuka.</b><span>Cekringan masih diperbaiki, jadi akun baru belum bisa dibuat.</span></div>':''}
         <form class="auth-form" data-mode="${mode}" novalidate>
-          <fieldset ${daftar?'disabled':''}>
-          ${daftar?'<label>Nama streamer<input name="streamerName" maxlength="30" autocomplete="name" required></label><label>Nama halaman<input name="slug" pattern="[a-z0-9-]+" placeholder="contoh: rakaplay" autocomplete="off" required></label>':''}
+          <fieldset>
+          ${daftar?`<label>Nama streamer<input name="streamerName" maxlength="30" placeholder="Nama streamer kamu" autocomplete="name" required></label>
+          <label>Nama halaman<span class="auth-slug"><span>cekringan.id/</span><input name="slug" minlength="3" maxlength="20" pattern="[a-z0-9][a-z0-9-]{1,18}[a-z0-9]" title="3-20 karakter, hanya huruf kecil, angka, dan tanda hubung, tidak diawali atau diakhiri tanda hubung" placeholder="rakaplay" autocomplete="off" required></span>${ruleListHtml([['slugLength','3–20 karakter'],['slugChars','Hanya huruf kecil, angka, dan tanda hubung'],['slugEnds','Tidak diawali atau diakhiri tanda hubung']])}</label>`:''}
           <label>Email<input name="email" type="email" placeholder="nama@email.com" autocomplete="email" required></label>
-          ${lupa?'':`<label>Kata sandi<input name="password" type="password" placeholder="Kata sandi" minlength="8" autocomplete="${daftar?'new-password':'current-password'}" required></label>`}
+          ${lupa?'':daftar?passwordFieldHtml('password','Kata sandi','Kata sandi','minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="Minimal 8 karakter, mengandung huruf dan angka"')+ruleListHtml([['passwordLength','Minimal 8 karakter'],['passwordLetter','Mengandung huruf'],['passwordNumber','Mengandung angka']]):`<label>Kata sandi<input name="password" type="password" placeholder="Kata sandi" autocomplete="current-password" required></label>`}
+          ${daftar?passwordFieldHtml('confirmPassword','Konfirmasi kata sandi','Ulangi kata sandi','minlength="8"')+ruleListHtml([['confirmSame','Sama dengan kata sandi']]):''}
+          ${daftar?'<label>Wilayah<select name="region" required><option selected>Indonesia</option><option>Malaysia</option><option>Singapura</option><option>Brunei Darussalam</option><option>Thailand</option><option>Filipina</option><option>Vietnam</option><option>Lainnya</option></select></label>':''}
+          ${daftar?'<label class="check auth-terms"><input type="checkbox" name="terms" required><span>Saya berumur 17 tahun ke atas dan menyetujui syarat penggunaan Cekringan.</span></label>':''}
           ${mode==='masuk'?'<p class="auth-forgot"><a href="#/lupa-kata-sandi">Lupa kata sandi?</a></p>':''}
-          <p class="auth-submit"><button class="btn" type="submit" ${daftar?'disabled':''}>${lupa?'Kirim tautan reset':daftar?'Pendaftaran belum dibuka':'Masuk'}</button></p>
+          <p class="auth-submit"><button class="btn" type="submit" ${daftar?'disabled':''}>${lupa?'Kirim tautan reset':daftar?'Daftar':'Masuk'}</button></p>
           </fieldset>
           <div class="form-result"></div>
         </form>
@@ -1412,6 +1448,25 @@ function syncOverlay(){
 }
 
 function bind(){
+  const daftarForm=document.querySelector('.auth-form[data-mode="daftar"]');
+  if(daftarForm){
+    const updateRules=()=>{
+      const rules=registrationRules({slug:daftarForm.slug.value,password:daftarForm.password.value,confirmPassword:daftarForm.confirmPassword.value});
+      daftarForm.querySelectorAll('[data-rule]').forEach(li=>li.classList.toggle('ok',!!rules[li.dataset.rule]));
+    };
+    ['slug','password','confirmPassword'].forEach(name=>daftarForm[name].addEventListener('input',updateRules));
+    updateRules();
+    daftarForm.querySelectorAll('[data-eye]').forEach(btn=>btn.addEventListener('click',()=>{
+      const input=daftarForm[btn.dataset.eye];
+      const tampil=input.type==='password';
+      input.type=tampil?'text':'password';
+      const label=btn.dataset.eye==='password'?'kata sandi':'konfirmasi kata sandi';
+      btn.setAttribute('aria-label',(tampil?'Sembunyikan ':'Tampilkan ')+label);
+      btn.title=(tampil?'Sembunyikan ':'Tampilkan ')+label;
+      btn.classList.toggle('on',tampil);
+      input.focus();
+    }));
+  }
   document.querySelectorAll('[data-control]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); applyControl(store,btn.dataset.control); render();
   }));
@@ -1674,6 +1729,10 @@ function bind(){
         });
         return;
       }
+      if(mode==='daftar'){
+        const valid=validateRegistration({slug:data.get('slug'),password:data.get('password'),confirmPassword:data.get('confirmPassword')});
+        if(!valid.ok){ result.innerHTML=`<p class="error">${esc(valid.reason)}</p>`; return; }
+      }
       if(mode==='daftar'||!REGISTRATION_OPEN && mode!=='masuk'){
         result.innerHTML='<p class="error">Pendaftaran belum dibuka.</p>'; return; }
       result.innerHTML=notice('Memeriksa akun…');
@@ -1735,4 +1794,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase};
