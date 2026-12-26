@@ -419,8 +419,10 @@ async function checkSlugAvailable(slug,client){
   try{
     if(client&&typeof client.from==='function'){
       const {data,error}=await client.from('streamers').select('slug').eq('slug',nama).maybeSingle();
-      if(error) return {available:false,checked:false,reason:'gagal-cek'};
-      return data?{available:false,checked:true,reason:'sudah-dipakai'}:{available:true,checked:true,reason:'tersedia'};
+      if(!error) return data?{available:false,checked:true,reason:'sudah-dipakai'}:{available:true,checked:true,reason:'tersedia'};
+      if(clientDiberikan) return {available:false,checked:false,reason:'gagal-cek'};
+      // Client live gagal (mis. grant anon belum ada): coba REST langsung
+      // di bawah sebelum menyerah, supaya satu jalur gagal tidak mematikan cek.
     }
     // Cadangan bila library Supabase (CDN) belum/gagal termuat: baca slug
     // langsung lewat REST dengan anon key publik yang sama, policy
