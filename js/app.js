@@ -366,12 +366,6 @@ function giftForm(tab){
     <div class="form-result"></div>
   </form>`;
 }
-function overlayExample(tab){
-  if(tab.id==='video') return `<div class="overlay"><div class="video">▶</div><p><b>Contoh: Budi mengirim Rp7.500</b><br>Video diputar 75 detik · TTS sebelum video</p></div>`;
-  if(tab.id==='lagu') return `<div class="overlay"><div class="song"><div class="cover">♪</div><div><b>Song Share terbuka</b><br><span>Contoh lagu dari Budi · daftar lagu berikutnya tampil di bawah kartu ini</span></div></div></div>`;
-  return `<div class="overlay"><b>Contoh: Budi mengirim Rp1.000</b><p>“Semangat live-nya bang!”</p><p>Tampil 10 detik · belum dibacakan TTS</p></div>`;
-}
-
 const REGISTRATION_OPEN=false; // Pendaftaran streamer ditutup dulu selama perbaikan.
 function validateRegistration({slug='',password='',confirmPassword=''}={}){
   const namaHalaman=String(slug).trim();
@@ -627,13 +621,14 @@ async function saveStreamerToSupabase(store){
 }
 function navItems(store,route=''){
   ensureState(store);
-  if(route==='masuk' || route==='daftar' || route==='lupa-kata-sandi') return [];
+  if(route==='masuk' || route==='daftar' || route==='lupa-kata-sandi' || route==='streamer') return [];
   if(!store.account.loggedIn) return ['masuk','daftar'];
-  return ['streamer','kontrol','profil','overlay','pendukung',
+  return ['kontrol','profil','overlay','pendukung',
     ...(store.account.isAdmin?['admin']:[]),'keluar'];
 }
 function updateNav(store,route=''){
   document.body.classList.toggle('auth-mode',route==='masuk' || route==='daftar' || route==='lupa-kata-sandi');
+  document.body.classList.toggle('streamer-mode',route==='streamer');
   const items=navItems(store,route);
   document.querySelectorAll('[data-nav]').forEach(el=>{ el.hidden=!items.includes(el.dataset.nav); });
   document.querySelectorAll('[data-nav-group]').forEach(el=>{
@@ -701,12 +696,15 @@ const pages = {
     const tab={...base,pricePerSecond:set.pricePerSecond,minTts:set.minTts,
       min:base.id==='teks'?set.minText:set.minMedia,
       catalog:base.id==='teks'?set.textCatalog:set.catalog};
-    return `<div class="label">Halaman streamer publik · contoh data</div>
-      <section class="card"><div class="profile-head streamer-head">${avatarHtml(store)}<div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)}</p></div></div>
-      <p>Antrean contoh 7 · perkiraan tunggu contoh 6 menit · QRIS tidak tampil di halaman ini.</p>
+    return `<div class="page-shell"><section class="auth-sama-card page-card streamer-card">
+      <div class="auth-card-head streamer-card-head"><span class="streamer-brand"><span class="brand-dot"></span>Cekringan</span><span class="streamer-auth-actions"><button type="button" class="streamer-lang" data-lang-toggle aria-label="Bahasa: ${store.account.language==='en'?'English':'Indonesia'}. Ganti bahasa" title="Ganti bahasa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/></svg><span>${store.account.language==='en'?'EN':'ID'}</span></button><a href="#/masuk">${store.account.language==='en'?'Sign in':'Masuk'}</a><a class="streamer-daftar" href="#/daftar">${store.account.language==='en'?'Sign up':'Daftar'}</a></span></div>
+      <div class="auth-card-body streamer-card-body">
+      <div class="profile-head streamer-head">${avatarHtml(store)}<div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)} · contoh halaman streamer</p></div></div>
+      <p class="streamer-queue">Antrean contoh <b>7 gift</b> · perkiraan tunggu contoh <b>6 menit</b>.</p>
       <div class="tabs" role="tablist">${TABS.map(t=>`<button type="button" class="tab ${t.id===activeTab?'on':''}" data-tab="${t.id}">${t.label}</button>`).join('')}</div>
-      <p>Minimal ${rp(tab.min)} · harga ${rp(set.pricePerSecond)}/detik · durasi maksimal ${Math.round(set.maxDuration/60)} menit${tab.id==='teks'?' · tanpa batas maksimal':' · boleh gift di atas harga durasi'}</p>
-      ${giftForm(tab)}${overlayExample(tab)}</section>`;
+      <p class="streamer-rule">Minimal ${rp(tab.min)} · harga ${rp(set.pricePerSecond)}/detik · durasi maksimal ${Math.round(set.maxDuration/60)} menit${tab.id==='teks'?' · tanpa batas maksimal':' · boleh gift di atas harga durasi'}</p>
+      ${giftForm(tab)}
+      </div></section></div>`;
   },
   profil(){
     const store=loadStore();
@@ -1558,6 +1556,12 @@ function bind(){
   document.querySelectorAll('[data-milestone-reset]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); store.milestone.collected=0; saveStore(store); render();
   }));
+  document.querySelectorAll('[data-lang-toggle]').forEach(btn=>btn.addEventListener('click',()=>{
+    const store=loadStore();
+    store.account.language=store.account.language==='en'?'id':'en';
+    document.documentElement.lang=store.account.language;
+    saveStore(store); render();
+  }));
   document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{activeTab=btn.dataset.tab;render();}));
   document.querySelectorAll('.catalog').forEach(btn=>btn.addEventListener('click',()=>{
     btn.parentElement.querySelectorAll('.catalog').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
@@ -1847,4 +1851,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,pages};
