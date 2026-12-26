@@ -192,8 +192,8 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,
     alertAccent:DEFAULTS.alertAccent,alertTextSize:DEFAULTS.alertTextSize,alertPosition:DEFAULTS.alertPosition,
     alertAnimation:DEFAULTS.alertAnimation,alertSound:DEFAULTS.alertSound},
   profile:{name:'RakaPlay',slug:'rakaplay',photo:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><rect width="240" height="240" fill="url(#g)"/><circle cx="120" cy="92" r="42" fill="#fff" opacity=".92"/><path d="M42 240c8-58 42-84 78-84s70 26 78 84z" fill="#fff" opacity=".92"/></svg>'),
-    wallet:{provider:'DANA',number:'0812-3456-7890',owner:'RakaPlay Contoh'}},
-  account:{email:'raka@contoh.id',passwordHash:null,pendingEmail:null,emailCode:null,language:'id',theme:'terang',loggedIn:false,isAdmin:true},
+    wallet:{provider:'DANA',number:'0812-3456-7890',owner:'RakaPlay Contoh'},qrisName:'',qrisCity:'',qrisProvider:'',qrisMerchantId:''},
+  account:{id:null,email:'raka@contoh.id',passwordHash:null,pendingEmail:null,emailCode:null,language:'id',theme:'terang',loggedIn:false,isAdmin:false},
   milestone:{title:DEFAULTS.milestoneTitle,target:DEFAULTS.milestoneTarget,collected:0},
   subathon:{enabled:false,running:false,remainingSeconds:3600,addedSeconds:0,
     ruleAmount:DEFAULTS.subathonRuleAmount,ruleMinutes:DEFAULTS.subathonRuleMinutes,
@@ -372,11 +372,13 @@ function overlayExample(tab){
   return `<div class="overlay"><b>Contoh: Budi mengirim Rp1.000</b><p>“Semangat live-nya bang!”</p><p>Tampil 10 detik · belum dibacakan TTS</p></div>`;
 }
 
+const REGISTRATION_OPEN=false; // Pendaftaran streamer ditutup dulu selama perbaikan.
 function hashLocal(text){ let h=5381; for(const c of String(text)) h=((h*33)^c.charCodeAt(0))>>>0; return String(h); }
 // Keadaan masuk lokal untuk pengujian; versi live diganti sesi server Supabase.
 function loginLocal(store,{mode='masuk',email='',password='',name='',slug=''}={}){
   ensureState(store);
   const cleanEmail=String(email).trim().toLowerCase();
+  if(mode==='daftar' && !REGISTRATION_OPEN) return null;
   if(mode==='daftar'){
     store.profile.name=String(name).trim()||store.profile.name;
     store.profile.slug=String(slug).trim().toLowerCase()||store.profile.slug;
@@ -394,6 +396,148 @@ function loginLocal(store,{mode='masuk',email='',password='',name='',slug=''}={}
 function logoutLocal(store){
   ensureState(store); store.account.loggedIn=false; saveStore(store); return store.account;
 }
+
+// ===== Supabase: Auth + profil streamer =====
+// Anon key memang publik untuk browser; keamanan dijaga RLS. Service role
+// tidak pernah ada di web. Pendaftaran tetap ditutup: tidak ada pembuatan akun di sini.
+const SUPABASE_URL='https://rwjlxhxcafwuckjwgoyj.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ3amx4aHhjYWZ3dWNrandnb3lqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyODQ4MzYsImV4cCI6MjExMzg2MDgzNn0.8Cd4th8jnGFgqazUVcFGdhS_kzz1aZ5QsEzxMD2RyDg';
+let supabaseClient=null, supabaseReady=false;
+function getSupabase(){
+  if(supabaseClient) return supabaseClient;
+  if(typeof window==='undefined' || !window.supabase) return null;
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  return supabaseClient;
+}
+function slugFromUser(user){
+  const meta=user.user_metadata||{};
+  const base=String(meta.slug||meta.display_name||meta.name||String(user.email||'streamer').split('@')[0])
+    .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24)||'streamer';
+  return base;
+}
+function applyStreamerRows(store,user,streamer,settings){
+  ensureState(store);
+  store.account.id=user.id; store.account.email=user.email||store.account.email;
+  store.account.loggedIn=true;
+  store.account.isAdmin=!!((user.app_metadata||{}).is_admin||(user.user_metadata||{}).is_admin);
+  if(streamer){
+    store.profile.name=streamer.display_name||store.profile.name;
+    store.profile.slug=streamer.slug||store.profile.slug;
+    store.profile.qrisName=streamer.qris_recipient_name||'';
+    store.profile.qrisCity=streamer.qris_city||'';
+    store.profile.qrisProvider=streamer.qris_provider||'';
+    store.profile.qrisMerchantId=streamer.qris_merchant_id||'';
+  }
+  if(settings){
+    const set=store.settings;
+    set.pricePerSecond=settings.price_per_second; set.minText=settings.min_text_amount;
+    set.minMedia=settings.min_media_amount; set.minTts=settings.min_tts_amount;
+    set.maxDuration=settings.max_duration_seconds; set.autoplayLimit=settings.autoplay_limit;
+    set.queueMode=settings.queue_mode==='unlimited'?'tanpa-batas':settings.queue_mode;
+    set.ttsOn=settings.tts_enabled; set.ttsBeforeVideo=settings.tts_timing!=='after';
+    if(Array.isArray(settings.catalog_amounts)&&settings.catalog_amounts.length) set.catalog=settings.catalog_amounts;
+    if(Array.isArray(settings.text_catalog_amounts)&&settings.text_catalog_amounts.length) set.textCatalog=settings.text_catalog_amounts;
+    if(Array.isArray(settings.banned_words)) store.bannedWords=settings.banned_words;
+    set.songStay=settings.song_share_stay_enabled; set.songListOn=settings.song_queue_list_enabled;
+    set.songListMax=settings.song_queue_list_max;
+    store.subathon.enabled=settings.subathon_enabled;
+    store.subathon.remainingSeconds=settings.subathon_start_seconds;
+    store.subathon.ruleAmount=settings.subathon_amount;
+    store.subathon.ruleMinutes=Math.round(settings.subathon_added_seconds/60);
+  }
+  saveStore(store); return store;
+}
+// Baca profil streamer akun yang masuk; buat baris streamers +
+// streamer_settings bila belum ada (akun uji dibuat admin, pendaftaran tutup).
+async function ensureStreamerProfile(client,user){
+  let {data:streamer,error}=await client.from('streamers').select('*').eq('id',user.id).maybeSingle();
+  if(error) throw error;
+  if(!streamer){
+    const meta=user.user_metadata||{};
+    const display=String(meta.display_name||meta.name||slugFromUser(user)).slice(0,30);
+    let slug=slugFromUser(user);
+    for(let attempt=0;attempt<3 && !streamer;attempt++){
+      const res=await client.from('streamers')
+        .insert({id:user.id,slug,display_name:display}).select().single();
+      if(!res.error) streamer=res.data;
+      else if(attempt<2) slug=slugFromUser(user)+'-'+user.id.replace(/-/g,'').slice(0,6+attempt*2);
+      else throw res.error;
+    }
+  }
+  let {data:settings,error:settingsError}=await client.from('streamer_settings')
+    .select('*').eq('streamer_id',user.id).maybeSingle();
+  if(settingsError) throw settingsError;
+  if(!settings){
+    const res=await client.from('streamer_settings')
+      .insert({streamer_id:user.id}).select().single();
+    if(res.error) throw res.error;
+    settings=res.data;
+  }
+  return {streamer,settings};
+}
+async function syncSupabaseSession(session){
+  const store=loadStore();
+  if(!session||!session.user){
+    store.account.id=null; store.account.loggedIn=false; store.account.isAdmin=false;
+    saveStore(store); return store;
+  }
+  const client=getSupabase();
+  try{
+    const {streamer,settings}=await ensureStreamerProfile(client,session.user);
+    return applyStreamerRows(store,session.user,streamer,settings);
+  }catch(e){
+    // Sesi tetap sah walau tabel belum siap; profil lokal dipakai sementara.
+    store.account.id=session.user.id; store.account.email=session.user.email||store.account.email;
+    store.account.loggedIn=true; saveStore(store); return store;
+  }
+}
+async function initSupabaseAuth(){
+  const client=getSupabase();
+  if(!client||supabaseReady) return;
+  supabaseReady=true;
+  const {data}=await client.auth.getSession();
+  await syncSupabaseSession(data.session);
+  client.auth.onAuthStateChange(async(_event,session)=>{
+    await syncSupabaseSession(session); render();
+  });
+  render();
+}
+async function signInSupabase(email,password){
+  const client=getSupabase();
+  if(!client) return {ok:false,reason:'Koneksi akun belum siap, coba lagi sebentar.'};
+  const {data,error}=await client.auth.signInWithPassword({
+    email:String(email).trim().toLowerCase(),password:String(password)});
+  if(error) return {ok:false,reason:'Email atau kata sandi salah, atau akun uji belum dibuat admin.'};
+  await syncSupabaseSession(data.session);
+  return {ok:true};
+}
+async function signOutSupabase(){
+  const client=getSupabase();
+  if(client) await client.auth.signOut();
+  const store=loadStore();
+  store.account.id=null; store.account.loggedIn=false; store.account.isAdmin=false;
+  saveStore(store);
+}
+// Simpan profil/pengaturan streamer ke Supabase bila sedang masuk.
+async function saveStreamerToSupabase(store){
+  const client=getSupabase();
+  if(!client||!store.account.id) return false;
+  const set=store.settings;
+  const a=await client.from('streamers').update({
+    slug:store.profile.slug,display_name:store.profile.name})
+    .eq('id',store.account.id);
+  const b=await client.from('streamer_settings').upsert({
+    streamer_id:store.account.id,price_per_second:set.pricePerSecond,
+    min_text_amount:set.minText,min_media_amount:set.minMedia,min_tts_amount:set.minTts,
+    max_duration_seconds:set.maxDuration,autoplay_limit:set.autoplayLimit,
+    tts_enabled:set.ttsOn,tts_timing:set.ttsBeforeVideo?'before':'after',
+    catalog_amounts:set.catalog,text_catalog_amounts:set.textCatalog,
+    banned_words:store.bannedWords,song_share_stay_enabled:set.songStay,
+    song_queue_list_enabled:set.songListOn,song_queue_list_max:set.songListMax,
+    subathon_enabled:store.subathon.enabled,subathon_amount:store.subathon.ruleAmount,
+    subathon_added_seconds:store.subathon.ruleMinutes*60});
+  return !a.error&&!b.error;
+}
 function navItems(store){
   ensureState(store);
   if(!store.account.loggedIn) return ['streamer','masuk','daftar'];
@@ -409,7 +553,7 @@ function updateNav(store){
   const nav=document.querySelector('.sidebar nav');
   if(nav) nav.style.setProperty('--nav-count',items.length);
   const keluar=document.querySelector('[data-nav="keluar"]');
-  if(keluar) keluar.onclick=()=>{ logoutLocal(loadStore()); location.hash='#/'; render(); };
+  if(keluar) keluar.onclick=async()=>{ await signOutSupabase(); location.hash='#/'; render(); };
 }
 function avatarHtml(store,cls='avatar'){
   return store.profile.photo?`<img class="${cls} avatar-photo" src="${store.profile.photo}" alt="Foto profil ${esc(store.profile.name)}">`
@@ -422,7 +566,7 @@ const pages = {
       <div class="label">Contoh tampilan ronde 1</div>
       <h1>Gift penonton masuk langsung ke streamer.</h1>
       <p>Tanpa potongan 5%, tanpa fee penarikan. Penonton memilih gift, membayar ke QRIS streamer lewat link khusus, lalu teks, video, atau lagu tampil di overlay.</p>
-      <p>${masuk?'<a class="btn" href="#/kontrol">Buka Kontrol Live</a>':'<a class="btn" href="#/daftar">Mulai gratis 14 hari</a>'} <a class="btn ghost" href="#/streamer">Lihat contoh halaman streamer</a></p></div>
+      <p>${masuk?'<a class="btn" href="#/kontrol">Buka Kontrol Live</a>':'<a class="btn" href="#/daftar">Pendaftaran belum dibuka</a>'} <a class="btn ghost" href="#/streamer">Lihat contoh halaman streamer</a></p></div>
       <div class="mini"><div class="price">Rp29.000<span style="font-size:16px">/bulan</span></div>
       <p>Gratis 14 hari pertama. Langganan dibayar ke QRIS Cekringan pada ronde pembayaran.</p>
       <p><b>0% potongan gift</b><br>Uang penonton 100% ke streamer.</p></div></section>
@@ -441,16 +585,19 @@ const pages = {
       <p><b>Gratis 14 hari pertama.</b> Sesudah itu langganan Rp29.000/bulan, uang gift penonton tetap 100% ke streamer.</p></div>
       <p><b>0% potongan gift</b> · Song Share, Milestone, dan Subathon termasuk.</p></section>
       <section class="card auth-card"><div class="label">${daftar?'Daftar streamer':'Masuk streamer'}</div>
-      <h1>${daftar?'Buat akun streamer':'Selamat datang lagi'}</h1>
-      <p>${daftar?'Tanpa KYC. Sesudah daftar, verifikasi email dikirim; akun aktif sesudah email diverifikasi.':'Masuk dengan email dan kata sandi akun streamer.'}</p>
+      <h1>${daftar?'Pendaftaran belum dibuka':'Selamat datang lagi'}</h1>
+      <p>${daftar?'Pendaftaran streamer ditutup dulu karena Cekringan masih diperbaiki. Akun baru belum bisa dibuat.':'Masuk dengan email dan kata sandi akun streamer.'}</p>
+      ${daftar?'<div class="notice"><b>Pendaftaran belum dibuka.</b><br>Formulir di bawah dimatikan. Streamer yang sudah punya akun uji dapat masuk lewat menu Masuk.</div>':''}
       <form class="auth-form" data-mode="${mode}" novalidate>
+        <fieldset ${daftar?'disabled':''}>
         ${daftar?'<label>Nama streamer<input name="streamerName" maxlength="30" required></label><label>Nama halaman<input name="slug" pattern="[a-z0-9-]+" placeholder="contoh: rakaplay" required></label>':''}
         <label>Email<input name="email" type="email" required></label>
         <label>Kata sandi<input name="password" type="password" minlength="8" required></label>
-        <p><button class="btn" type="submit">${daftar?'Daftar dan kirim verifikasi email':'Masuk'}</button></p>
+        <p><button class="btn" type="submit" ${daftar?'disabled':''}>${daftar?'Pendaftaran belum dibuka':'Masuk'}</button></p>
+        </fieldset>
         <div class="form-result"></div>
       </form>
-      <p>${daftar?'Sudah punya akun? <a href="#/masuk">Masuk</a>':'Belum punya akun? <a href="#/daftar">Daftar streamer</a>'}</p></section></div>`;
+      <p>${daftar?'Sudah punya akun uji? <a href="#/masuk">Masuk</a>':'Pendaftaran streamer belum dibuka. <a href="#/daftar">Lihat keterangan</a>'}</p></section></div>`;
   },
   streamer(){
     const store=loadStore(), set=store.settings;
@@ -498,8 +645,8 @@ const pages = {
       </form></section>
       <section class="card"><h2>QRIS streamer</h2>
       <p>Unggah QRIS menyusul ronde pembayaran. Sesudah diunggah, web menampilkan nama penerima, kota, penyedia, dan ID merchant/NMID dari QRIS supaya streamer yakin itu miliknya. Tidak ada verifikasi pembayaran kecil.</p>
-      <div class="row"><span><b>Nama di QRIS contoh</b></span><b>${esc(MERCHANT.name)}</b></div>
-      <div class="row"><span><b>Kota</b></span><b>${esc(MERCHANT.city)}</b></div>
+      <div class="row"><span><b>Nama di QRIS${store.profile.qrisName?'':' contoh'}</b></span><b>${esc(store.profile.qrisName||MERCHANT.name)}</b></div>
+      <div class="row"><span><b>Kota</b></span><b>${esc(store.profile.qrisCity||MERCHANT.city)}</b></div>
       <div class="notice">Gift penonton dibayar ke QRIS ini lewat link gift khusus. Wallet/bank di atas bukan pengganti QRIS tujuan gift.</div></section>
       <section class="card"><h2>Tampilan dan bahasa</h2>
       <form class="display-form" novalidate>
@@ -516,7 +663,7 @@ const pages = {
         <p><button class="btn" type="submit">Simpan tampilan dan bahasa</button></p><div class="form-result"></div>
       </form></section>
       <section class="card"><h2>Akun: email dan kata sandi</h2>
-      <p class="hint">Pengujian lokal. Di versi live verifikasi email dan kata sandi diproses server. Kata sandi contoh lokal: contoh123.</p>
+      <p class="hint">Akun terhubung Supabase. Ubah email dan kata sandi diproses server.</p>
       <div class="row"><span><b>Email sekarang</b></span><b>${esc(store.account.email)}</b></div>
       <form class="email-form" novalidate>
         <label>Email baru<input name="newEmail" type="email" required placeholder="email-baru@contoh.id"></label>
@@ -545,6 +692,7 @@ const pages = {
     return `<div class="label">Pengaturan overlay live stream · contoh data</div>
       <section class="card"><h1 class="page-title">Overlay</h1>
       <p>Link untuk OBS, atur nominal Teks dan Video, kata terlarang, dan tampilan gift saat live. Profil, QRIS, dan langganan ada di menu Profil.</p>
+      <div class="notice">Akun dan profil sudah terhubung Supabase. Gift dan antrean masih pengujian lokal di browser ini; real-time server menyusul.</div>
       <h3>Link overlay OBS</h3>
       <p>Tambahkan sebagai Browser Source di OBS. Latar transparan, hanya gift yang tampil ke penonton.</p>
       <p class="link-box">${esc(base)}#/overlay</p>
@@ -1388,7 +1536,7 @@ function bind(){
       store.settings.minTts=Math.max(2000,Math.round((Number(data.get('minTts'))||DEFAULTS.minTts)/500)*500);
       store.settings.textCatalog=parseCatalog(data.getAll('textCatalog'),DEFAULTS.textCatalog);
       store.bannedWords=data.getAll('words').map(w=>String(w).trim()).filter(Boolean);
-      saveStore(store); render(); return;
+      saveStore(store); saveStreamerToSupabase(store); render(); return;
     }
     if(form.classList.contains('video-settings-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -1401,14 +1549,14 @@ function bind(){
       store.settings.videoTiktok=!!data.get('videoTiktok');
       store.settings.videoVolume=Math.min(100,Math.max(0,Number(data.get('videoVolume'))||0));
       store.settings.ttsBeforeVideo=data.get('ttsTiming')!=='sesudah';
-      saveStore(store); render(); return;
+      saveStore(store); saveStreamerToSupabase(store); render(); return;
     }
     if(form.classList.contains('song-settings-form')){
       const store=loadStore(); const data=new FormData(form);
       store.settings.songStay=!!data.get('songStay');
       store.settings.songListOn=!!data.get('songListOn');
       store.settings.songListMax=Math.min(10,Math.max(1,Number(data.get('songListMax'))||4));
-      saveStore(store); render(); return;
+      saveStore(store); saveStreamerToSupabase(store); render(); return;
     }
     if(form.classList.contains('milestone-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -1428,7 +1576,7 @@ function bind(){
       const store=loadStore(); const data=new FormData(form);
       store.profile.name=String(data.get('profileName')).trim();
       store.profile.slug=String(data.get('profileSlug')).trim().toLowerCase();
-      saveStore(store); render(); return;
+      saveStore(store); saveStreamerToSupabase(store); render(); return;
     }
     if(form.classList.contains('wallet-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -1445,8 +1593,13 @@ function bind(){
     if(form.classList.contains('email-form')){
       const store=loadStore(); const email=String(new FormData(form).get('newEmail')).trim().toLowerCase();
       if(email===store.account.email){ result.innerHTML='<p class="error">Email baru sama dengan email sekarang.</p>'; return; }
-      store.account.pendingEmail=email; store.account.emailCode=String(100000+Math.floor(Math.random()*900000));
-      saveStore(store); render(); return;
+      const client=getSupabase();
+      if(!client){ result.innerHTML='<p class="error">Koneksi akun belum siap.</p>'; return; }
+      client.auth.updateUser({email}).then(({error})=>{
+        result.innerHTML=error?'<p class="error">Email belum bisa diubah, periksa lagi.</p>'
+          :notice('Tautan verifikasi dikirim ke email baru. Email berubah sesudah tautan dibuka.');
+      });
+      return;
     }
     if(form.classList.contains('email-verify-form')){
       const store=loadStore();
@@ -1457,12 +1610,18 @@ function bind(){
     }
     if(form.classList.contains('password-form')){
       const store=loadStore(); const data=new FormData(form);
-      if(hashLocal(data.get('oldPassword'))!==store.account.passwordHash){
-        result.innerHTML='<p class="error">Kata sandi lama salah.</p>'; return; }
       if(data.get('newPassword')!==data.get('repeatPassword')){
         result.innerHTML='<p class="error">Kata sandi baru dan ulangannya tidak sama.</p>'; return; }
-      store.account.passwordHash=hashLocal(data.get('newPassword')); saveStore(store);
-      result.innerHTML=notice('Kata sandi berhasil diubah. Pengujian lokal; versi live diproses server.'); form.reset(); return;
+      const client=getSupabase();
+      if(!client){ result.innerHTML='<p class="error">Koneksi akun belum siap.</p>'; return; }
+      // Kata sandi lama diverifikasi server dengan masuk ulang.
+      signInSupabase(store.account.email,data.get('oldPassword')).then(async res=>{
+        if(!res.ok){ result.innerHTML='<p class="error">Kata sandi lama salah.</p>'; return; }
+        const {error}=await client.auth.updateUser({password:String(data.get('newPassword'))});
+        result.innerHTML=error?'<p class="error">Kata sandi belum bisa diubah.</p>'
+          :notice('Kata sandi berhasil diubah.'); if(!error) form.reset();
+      });
+      return;
     }
     if(form.classList.contains('appearance-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -1480,10 +1639,15 @@ function bind(){
       render(); return;
     }
     if(form.classList.contains('auth-form')){
-      const store=loadStore(); const data=new FormData(form); const mode=form.dataset.mode;
-      loginLocal(store,{mode,email:data.get('email'),password:data.get('password'),
-        name:data.get('streamerName'),slug:data.get('slug')});
-      location.hash=mode==='daftar'?'#/profil':'#/kontrol'; render(); return;
+      const data=new FormData(form); const mode=form.dataset.mode;
+      if(mode==='daftar'||!REGISTRATION_OPEN && mode!=='masuk'){
+        result.innerHTML='<p class="error">Pendaftaran belum dibuka.</p>'; return; }
+      result.innerHTML=notice('Memeriksa akun…');
+      signInSupabase(data.get('email'),data.get('password')).then(res=>{
+        if(!res.ok){ result.innerHTML=`<p class="error">${esc(res.reason)}</p>`; return; }
+        location.hash='#/kontrol'; render();
+      });
+      return;
     }
     result.innerHTML=notice('Formulir valid. Akun dan verifikasi email live menyusul ronde akun dan Supabase.');
   }));
@@ -1535,6 +1699,6 @@ if(typeof document!=='undefined'){
     if(route.startsWith('overlay')){ updateNav(loadStore()); syncOverlay(); }
     else render();
   });
-  render();
+  render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,normalizeTheme,applyTheme,DAY,SUB_PRICE};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile};
