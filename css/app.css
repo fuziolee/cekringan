@@ -556,3 +556,27 @@ body.auth-mode .wrap{max-width:none;padding:0}
   .auth-card{max-width:none}
   .auth-card h1{font-size:27px}
 }
+
+/* v11: HP/portrait selalu satu kolom, panel hitam hanya layar lebar landscape.
+   Ini juga menolong bila browser HP melaporkan lebar viewport besar
+   (mode desktop), karena rasio portrait tetap memaksa tampilan HP. */
+.auth-shell{grid-template-columns:minmax(0,1fr);min-height:0}
+.auth-intro{background:none;color:var(--ink);padding:24px 22px 0}
+.auth-intro .auth-brand{color:var(--ink);font-size:23px}
+.auth-intro-main,.auth-price{display:none}
+.auth-panel{padding:26px 22px 40px;align-items:flex-start}
+.auth-card{max-width:none}
+.auth-card h1{font-size:27px}
+@media(min-width:861px) and (orientation:landscape){
+  .auth-shell{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);min-height:100vh;min-height:100dvh}
+  .auth-intro{background:radial-gradient(720px 420px at 85% -10%,rgba(249,115,22,.28),transparent 60%),linear-gradient(160deg,#0d1730,#0a1128 55%,#0c1429);color:#eef3fb;padding:44px 56px}
+  .auth-intro .auth-brand{color:#fff;font-size:26px}
+  .auth-intro-main{display:block}
+  .auth-price{display:flex}
+  .auth-panel{padding:44px 40px;align-items:center}
+  .auth-card{max-width:430px}
+  .auth-card h1{font-size:32px}
+}
+.auth-shell{max-width:560px;margin:0 auto}
+.auth-submit,.auth-note,.auth-forgot{max-width:none}
+@media(min-width:861px) and (orientation:landscape){.auth-shell{max-width:none}}
