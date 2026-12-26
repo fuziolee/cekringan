@@ -511,6 +511,18 @@ async function signInSupabase(email,password){
   await syncSupabaseSession(data.session);
   return {ok:true};
 }
+async function resetPasswordSupabase(email,client=getSupabase()){
+  const alamat=String(email||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alamat))
+    return {ok:false,reason:'Alamat email belum benar. Periksa lagi email kamu.'};
+  if(!client||!client.auth||typeof client.auth.resetPasswordForEmail!=='function')
+    return {ok:false,reason:'Tautan reset belum bisa dikirim. Coba lagi sebentar.'};
+  const redirectTo=typeof location!=='undefined'
+    ? location.origin+location.pathname+'#/masuk' : undefined;
+  const {error}=await client.auth.resetPasswordForEmail(alamat,{redirectTo});
+  if(error) return {ok:false,reason:'Tautan reset belum bisa dikirim. Periksa email kamu lalu coba lagi.'};
+  return {ok:true};
+}
 async function signOutSupabase(){
   const client=getSupabase();
   if(client) await client.auth.signOut();
@@ -538,17 +550,19 @@ async function saveStreamerToSupabase(store){
     subathon_added_seconds:store.subathon.ruleMinutes*60});
   return !a.error&&!b.error;
 }
-function navItems(store){
+function navItems(store,route=''){
   ensureState(store);
-  if(!store.account.loggedIn) return ['streamer','masuk','daftar'];
+  if(route==='masuk' || route==='daftar' || route==='lupa-kata-sandi') return [];
+  if(!store.account.loggedIn) return ['masuk','daftar'];
   return ['streamer','kontrol','profil','overlay','pendukung',
     ...(store.account.isAdmin?['admin']:[]),'keluar'];
 }
-function updateNav(store){
-  const items=navItems(store);
+function updateNav(store,route=''){
+  document.body.classList.toggle('auth-mode',route==='masuk' || route==='daftar' || route==='lupa-kata-sandi');
+  const items=navItems(store,route);
   document.querySelectorAll('[data-nav]').forEach(el=>{ el.hidden=!items.includes(el.dataset.nav); });
   document.querySelectorAll('[data-nav-group]').forEach(el=>{
-    el.hidden=!store.account.loggedIn && el.dataset.navGroup==='streamer';
+    el.hidden=!store.account.loggedIn && el.dataset.navGroup!=='akun';
   });
   const nav=document.querySelector('.sidebar nav');
   if(nav) nav.style.setProperty('--nav-count',items.length);
@@ -578,26 +592,36 @@ const pages = {
   },
   auth(mode){
     const daftar = mode==='daftar';
-    return `<div class="auth-layout"><section class="card auth-intro"><div class="label">Cekringan untuk streamer</div>
-      <h1>Gift penonton masuk langsung ke streamer.</h1>
-      <p>Tanpa potongan 5%, tanpa fee penarikan. Penonton membayar ke QRIS streamer lewat link khusus, lalu teks, video, atau lagu tampil di overlay.</p>
-      <div class="mini"><div class="price">Rp29.000<span style="font-size:16px">/bulan</span></div>
-      <p><b>Gratis 14 hari pertama.</b> Sesudah itu langganan Rp29.000/bulan, uang gift penonton tetap 100% ke streamer.</p></div>
-      <p><b>0% potongan gift</b> · Song Share, Milestone, dan Subathon termasuk.</p></section>
-      <section class="card auth-card"><div class="label">${daftar?'Daftar streamer':'Masuk streamer'}</div>
-      <h1>${daftar?'Pendaftaran belum dibuka':'Selamat datang lagi'}</h1>
-      <p>${daftar?'Pendaftaran streamer ditutup dulu karena Cekringan masih diperbaiki. Akun baru belum bisa dibuat.':'Masuk dengan email dan kata sandi akun streamer.'}</p>
-      ${daftar?'<div class="notice"><b>Pendaftaran belum dibuka.</b><br>Formulir di bawah dimatikan. Streamer yang sudah punya akun uji dapat masuk lewat menu Masuk.</div>':''}
-      <form class="auth-form" data-mode="${mode}" novalidate>
-        <fieldset ${daftar?'disabled':''}>
-        ${daftar?'<label>Nama streamer<input name="streamerName" maxlength="30" required></label><label>Nama halaman<input name="slug" pattern="[a-z0-9-]+" placeholder="contoh: rakaplay" required></label>':''}
-        <label>Email<input name="email" type="email" required></label>
-        <label>Kata sandi<input name="password" type="password" minlength="8" required></label>
-        <p><button class="btn" type="submit" ${daftar?'disabled':''}>${daftar?'Pendaftaran belum dibuka':'Masuk'}</button></p>
-        </fieldset>
-        <div class="form-result"></div>
-      </form>
-      <p>${daftar?'Sudah punya akun uji? <a href="#/masuk">Masuk</a>':'Pendaftaran streamer belum dibuka. <a href="#/daftar">Lihat keterangan</a>'}</p></section></div>`;
+    const lupa = mode==='lupa';
+    const fitur=['0% potongan, uang gift 100% milikmu','Bayar langsung, gift langsung tampil','Teks, video, Song Share, Milestone, Subathon'];
+    return `<div class="auth-shell">
+      <section class="auth-intro">
+        <div class="auth-brand"><span class="brand-dot"></span>Cekringan</div>
+        <div class="auth-intro-main">
+          <h1>Gift penonton, langsung ke kamu.</h1>
+          <p class="auth-lead">Penonton bayar langsung ke kamu lewat link khusus. Pesan, video, dan lagu tampil di overlay live.</p>
+          <ul class="auth-features">${fitur.map(f=>`<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span>${f}</span></li>`).join('')}</ul>
+        </div>
+        <div class="auth-price"><div class="price">Rp29.000<span>/bulan</span></div><p><b>Gratis 14 hari pertama.</b><br>Tanpa potongan gift, tanpa fee penarikan.</p></div>
+      </section>
+      <section class="auth-panel"><div class="auth-card">
+        <h1>${lupa?'Lupa kata sandi?':daftar?'Pendaftaran belum dibuka':'Selamat datang kembali'}</h1>
+        <p class="auth-subtitle">${lupa?'Masukkan email akun streamer kamu. Tautan untuk membuat kata sandi baru akan dikirim ke email itu.':daftar?'Pendaftaran streamer ditutup dulu karena Cekringan masih diperbaiki. Akun baru belum bisa dibuat.':'Masuk dengan akun streamer kamu.'}</p>
+        ${daftar?'<div class="notice"><b>Pendaftaran belum dibuka.</b> Formulir di bawah dimatikan. Streamer yang sudah punya akun uji dapat masuk lewat tautan Masuk di bawah formulir.</div>':''}
+        <form class="auth-form" data-mode="${mode}" novalidate>
+          <fieldset ${daftar?'disabled':''}>
+          ${daftar?'<label>Nama streamer<input name="streamerName" maxlength="30" autocomplete="name" required></label><label>Nama halaman<input name="slug" pattern="[a-z0-9-]+" placeholder="contoh: rakaplay" autocomplete="off" required></label>':''}
+          <label>Email<input name="email" type="email" placeholder="nama@email.com" autocomplete="email" required></label>
+          ${lupa?'':`<label>Kata sandi<input name="password" type="password" placeholder="Kata sandi" minlength="8" autocomplete="${daftar?'new-password':'current-password'}" required></label>`}
+          ${mode==='masuk'?'<p class="auth-forgot"><a href="#/lupa-kata-sandi">Lupa kata sandi?</a></p>':''}
+          <p class="auth-submit"><button class="btn" type="submit" ${daftar?'disabled':''}>${lupa?'Kirim tautan reset':daftar?'Pendaftaran belum dibuka':'Masuk'}</button></p>
+          </fieldset>
+          <div class="form-result"></div>
+        </form>
+        ${lupa?'<p class="auth-back"><a class="btn ghost" href="#/masuk">Kembali ke Masuk</a></p>'
+          :`<p class="auth-note">${daftar?'Sudah punya akun uji? <a href="#/masuk">Masuk</a>':'Pendaftaran belum dibuka. <a href="#/daftar">Lihat keterangan</a>'}</p>`}
+      </div></section>
+    </div>`;
   },
   streamer(){
     const store=loadStore(), set=store.settings;
@@ -1640,6 +1664,16 @@ function bind(){
     }
     if(form.classList.contains('auth-form')){
       const data=new FormData(form); const mode=form.dataset.mode;
+      if(mode==='lupa'){
+        result.innerHTML=notice('Mengirim tautan reset…');
+        resetPasswordSupabase(data.get('email')).then(res=>{
+          result.innerHTML=res.ok
+            ? notice('Tautan reset kata sandi sudah dikirim. Periksa email kamu, termasuk folder spam.')
+            : `<p class="error">${esc(res.reason)}</p>`;
+          if(res.ok) form.reset();
+        });
+        return;
+      }
       if(mode==='daftar'||!REGISTRATION_OPEN && mode!=='masuk'){
         result.innerHTML='<p class="error">Pendaftaran belum dibuka.</p>'; return; }
       result.innerHTML=notice('Memeriksa akun…');
@@ -1657,13 +1691,13 @@ function render(){
   applyTheme(store.account.theme);
   let route=(location.hash.replace('#/','')||'').split('?')[0];
   const streamerRoutes=['kontrol','profil','pengaturan','pengaturan-overlay','pendukung','admin'];
-  if(store.account.loggedIn && (route==='masuk' || route==='daftar')) route='profil';
+  if(store.account.loggedIn && (route==='masuk' || route==='daftar' || route==='lupa-kata-sandi')) route='profil';
   else if(!store.account.loggedIn && streamerRoutes.includes(route)) route='masuk';
   else if(store.account.loggedIn && route==='admin' && !store.account.isAdmin) route='profil';
-  updateNav(store);
+  updateNav(store,route);
   const app=$('#app');
   document.body.classList.toggle('overlay-mode', route.startsWith('overlay'));
-  app.innerHTML = route==='masuk' ? pages.auth('masuk') : route==='daftar' ? pages.auth('daftar') :
+  app.innerHTML = route==='masuk' ? pages.auth('masuk') : route==='daftar' ? pages.auth('daftar') : route==='lupa-kata-sandi' ? pages.auth('lupa') :
     route==='streamer' ? pages.streamer() : route==='profil' || route==='pengaturan' ? pages.profil() :
     route==='pengaturan-overlay' ? pages.overlaySettings() :
     route==='overlay' ? pages.overlay(false) : route==='overlay-contoh' ? pages.overlay(true) :
@@ -1696,9 +1730,9 @@ if(typeof document!=='undefined'){
     if(e.key!=='cekringan-ronde2') return;
     const route=(location.hash.replace('#/','')||'');
     applyTheme(loadStore().account.theme);
-    if(route.startsWith('overlay')){ updateNav(loadStore()); syncOverlay(); }
+    if(route.startsWith('overlay')){ updateNav(loadStore(),route); syncOverlay(); }
     else render();
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase};
