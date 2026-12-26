@@ -386,8 +386,8 @@ function validateRegistration({slug='',password='',confirmPassword=''}={}){
 }
 // Aturan centang Daftar: hidup saat mengetik, satu sumber dengan validateRegistration.
 // slugAvailable hanya true sesudah checkSlugAvailable membuktikan nama halaman
-// belum dipakai; selama pendaftaran ditutup cek database tidak dijalankan,
-// jadi centang "Nama halaman tersedia" belum hijau dan tidak mengklaim cek live.
+// belum dipakai di Supabase. Cek ini tetap jalan walau pendaftaran ditutup
+// (hanya membaca ketersediaan, tidak membuat akun; tombol Daftar tetap mati).
 function registrationRules({slug='',password='',confirmPassword='',slugAvailable=false}={}){
   const nama=String(slug), sandi=String(password), konfirmasi=String(confirmPassword);
   const slugFormat=nama.length>=3 && nama.length<=20 && /^[a-z0-9-]+$/.test(nama)
@@ -405,22 +405,34 @@ function registrationRules({slug='',password='',confirmPassword='',slugAvailable
 }
 // Nama halaman yang tidak boleh dipakai streamer karena bentrok rute web.
 const RESERVED_SLUGS=new Set(['admin','masuk','daftar','lupa-kata-sandi','streamer','kontrol','profil','overlay','pengaturan-overlay','pendukung','gift','cekringan']);
-// Cek ketersediaan nama halaman ke Supabase (tabel streamers, kolom slug unik).
-// Siap dipakai saat pendaftaran dibuka: selama REGISTRATION_OPEN=false fungsi
-// ini tidak menyentuh database dan mengembalikan checked:false, supaya UI
-// tidak mengklaim nama tersedia sebelum benar-benar dicek.
-async function checkSlugAvailable(slug,client,registrationOpen){
+// Cek ketersediaan nama halaman ke Supabase (tabel streamers, kolom slug unik,
+// policy streamers_public_read mengizinkan baca slug). Tetap dicek walau
+// pendaftaran ditutup supaya centang "Nama halaman tersedia" jujur hijau
+// bila memang belum dipakai; ini hanya membaca, akun tidak dibuat dan
+// tombol Daftar tetap mati selama REGISTRATION_OPEN=false.
+async function checkSlugAvailable(slug,client){
   const nama=String(slug||'').trim();
-  if(registrationOpen===undefined) registrationOpen=REGISTRATION_OPEN;
-  if(!registrationOpen) return {available:false,checked:false,reason:'pendaftaran-ditutup'};
+  const clientDiberikan=client!==undefined;
   if(!/^[a-z0-9][a-z0-9-]{1,18}[a-z0-9]$/.test(nama)) return {available:false,checked:false,reason:'format'};
   if(RESERVED_SLUGS.has(nama)) return {available:false,checked:true,reason:'terlarang'};
   if(client===undefined) client=typeof getSupabase==='function'?getSupabase():null;
-  if(!client||typeof client.from!=='function') return {available:false,checked:false,reason:'belum-terhubung'};
   try{
-    const {data,error}=await client.from('streamers').select('slug').eq('slug',nama).maybeSingle();
-    if(error) return {available:false,checked:false,reason:'gagal-cek'};
-    return data?{available:false,checked:true,reason:'sudah-dipakai'}:{available:true,checked:true,reason:'tersedia'};
+    if(client&&typeof client.from==='function'){
+      const {data,error}=await client.from('streamers').select('slug').eq('slug',nama).maybeSingle();
+      if(error) return {available:false,checked:false,reason:'gagal-cek'};
+      return data?{available:false,checked:true,reason:'sudah-dipakai'}:{available:true,checked:true,reason:'tersedia'};
+    }
+    // Cadangan bila library Supabase (CDN) belum/gagal termuat: baca slug
+    // langsung lewat REST dengan anon key publik yang sama, policy
+    // streamers_public_read. Hanya membaca, tidak membuat akun.
+    if(!clientDiberikan && typeof fetch==='function' && typeof SUPABASE_URL!=='undefined'){
+      const res=await fetch(SUPABASE_URL+'/rest/v1/streamers?select=slug&slug=eq.'+encodeURIComponent(nama),
+        {headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,Accept:'application/json'}});
+      if(!res.ok) return {available:false,checked:false,reason:'gagal-cek'};
+      const rows=await res.json();
+      return Array.isArray(rows)&&rows.length?{available:false,checked:true,reason:'sudah-dipakai'}:{available:true,checked:true,reason:'tersedia'};
+    }
+    return {available:false,checked:false,reason:'belum-terhubung'};
   }catch(e){
     return {available:false,checked:false,reason:'gagal-cek'};
   }
@@ -1480,7 +1492,7 @@ function bind(){
   const daftarForm=document.querySelector('.auth-form[data-mode="daftar"]');
   if(daftarForm){
     // Ketersediaan nama halaman hanya hijau sesudah cek Supabase membuktikan
-    // belum dipakai. Selama pendaftaran ditutup cek tidak dijalankan.
+    // belum dipakai. Cek tetap jalan walau pendaftaran ditutup.
     let slugAvailable=false, slugCheckTimer=null, slugCheckToken=0;
     const updateRules=()=>{
       const rules=registrationRules({slug:daftarForm.slug.value,password:daftarForm.password.value,confirmPassword:daftarForm.confirmPassword.value,slugAvailable});
@@ -1489,7 +1501,6 @@ function bind(){
     const scheduleSlugCheck=()=>{
       slugAvailable=false; updateRules();
       clearTimeout(slugCheckTimer);
-      if(!REGISTRATION_OPEN) return;
       const nama=daftarForm.slug.value, token=++slugCheckToken;
       slugCheckTimer=setTimeout(async()=>{
         const hasil=await checkSlugAvailable(nama);
