@@ -354,6 +354,10 @@ function sliderHtml(tab){
     <input class="slider" type="range" min="${tab.min}" max="${max}" step="500" value="${value}"></label>
     <p class="slider-result"><b>${rp(value)}</b> · diputar ${Math.floor(value/(tab.pricePerSecond||DEFAULTS.pricePerSecond))} detik</p>`;
 }
+function messageFieldHtml(value,labelText='Pesan (1 sampai 150 huruf)'){
+  const text=String(value||'');
+  return `<label class="message-field"><span class="message-head"><span>${labelText}</span><span class="message-count" data-message-count aria-live="polite">${text.length}/150 huruf</span></span><textarea name="message" minlength="1" maxlength="150" rows="6" data-message-input required>${esc(text)}</textarea></label>`;
+}
 function giftForm(tab){
   const linkLabel = tab.id==='teks' ? 'Link video/lagu (boleh kosong, streamer putar manual)' :
     tab.id==='video' ? 'Link video YouTube/TikTok' : 'Tempel link lagu/video';
@@ -364,7 +368,7 @@ function giftForm(tab){
     ${toggleHtml('anonymous','Kirim sebagai anonim',false)}
     <label>Email (wajib)<input name="email" type="email" value="budi@contoh.id" required></label>
     ${toggleHtml('hideEmail','Sembunyikan email dari streamer',false)}
-    <label>Pesan (1 sampai 150 huruf)<textarea name="message" minlength="1" maxlength="150" rows="2" required>Semangat live-nya bang!</textarea></label>
+    ${messageFieldHtml('Semangat live-nya bang!')}
     <label>${linkLabel}<input name="link" type="url" placeholder="https://"></label>
     <label class="check"><input type="checkbox" name="consent" required>Saya berumur 17 tahun ke atas dan setuju gift bersifat sukarela, tidak dapat dikembalikan, bukan transaksi komersial atau ilegal.</label>
     <p><button class="btn" type="submit">Ambil link gift</button></p>
@@ -997,7 +1001,7 @@ pages.giftLink=function(id){
         <label>Kode unik media<input name="code" value="${esc(link.code)}" required></label>
         <label>Nama<input name="name" maxlength="30" value="${esc(link.anonymous?'Anonim':link.name)}" required></label>
         <label>Email<input name="email" type="email" value="${esc(link.email)}" required></label>
-        <label>Pesan<textarea name="message" maxlength="150" rows="2" required>${esc(link.message)}</textarea></label>
+        ${messageFieldHtml(link.message,'Pesan')}
         <label>Link media<input name="mediaLink" type="url" value="${esc(link.mediaLink)}"></label>
         <p><button class="btn" type="submit">Kirim gift ke antrean</button></p>
         <div class="form-result"></div>
@@ -1572,6 +1576,10 @@ function bind(){
     btn.parentElement.querySelectorAll('.catalog').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
     const custom=btn.closest('form').querySelector('[name=custom]'); if(custom) custom.value=btn.dataset.amount;
   }));
+  document.querySelectorAll('[data-message-input]').forEach(input=>input.addEventListener('input',()=>{
+    const count=input.closest('.message-field')?.querySelector('[data-message-count]');
+    if(count) count.textContent=input.value.length+'/150 huruf';
+  }));
   document.querySelectorAll('.slider').forEach(slider=>slider.addEventListener('input',()=>{
     const result=slider.closest('form').querySelector('.slider-result');
     result.innerHTML=`<b>${rp(slider.value)}</b> · diputar ${slider.value/DEFAULTS.pricePerSecond} detik`; const c=slider.closest('form').querySelector('[name=custom]'); if(c) c.value=slider.value;
@@ -1856,4 +1864,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,pages};
