@@ -630,19 +630,27 @@ body.auth-mode .wrap{max-width:none;padding:0}
 .auth-slug>span{height:100%;display:flex;align-items:center;padding-left:15px;color:#7a8699;font-size:14px;font-weight:500;white-space:nowrap}
 .auth-daftar .auth-slug input{border:0;background:transparent;height:48px;margin-top:0;padding-left:2px;box-shadow:none}
 .auth-slug:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(249,115,22,.16)}
-.auth-pw{position:relative;display:block}
-.auth-daftar .auth-pw input{padding-right:52px}
-.auth-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;margin:4px 0 0;padding:0;border:0;border-radius:10px;background:transparent;color:#7a8699;display:grid;place-items:center;cursor:pointer}
-.auth-eye svg{width:21px;height:21px}
-.auth-eye:hover,.auth-eye.on{color:var(--accent-dark)}
-.auth-rules{list-style:none;margin:9px 0 0;padding:0;display:grid;gap:5px}
-.auth-rules li{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;line-height:1.35;color:#98a2b3}
-.auth-rule-mark{width:17px;height:17px;flex:0 0 17px;border-radius:50%;display:grid;place-items:center;border:1.5px solid #cfd8e6;background:#fff;color:transparent}
+/* v19 mata + centang: jarak label ke kolom dipindah ke pembungkus,
+   jadi tombol mata tepat di tengah kolom (bukan bergeser margin input). */
+.auth-pw{position:relative;display:block;margin-top:8px}
+.auth-daftar .auth-form .auth-pw input{margin:0;padding-right:54px}
+.auth-eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:40px;height:40px;margin:0;padding:0;border:0;border-radius:11px;background:transparent;color:#667085;display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s}
+.auth-eye svg{width:22px;height:22px;display:block}
+.auth-eye:hover{background:var(--soft);color:var(--ink)}
+.auth-eye.on{background:var(--soft);color:var(--accent-dark)}
+.auth-eye:focus-visible{outline:3px solid rgba(249,115,22,.45);outline-offset:1px}
+:root[data-theme="gelap"] .auth-eye{color:#8fa1ba}
+:root[data-theme="gelap"] .auth-eye:hover,:root[data-theme="gelap"] .auth-eye.on{background:#3a2413;color:#fdba74}
+.auth-rules{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+.auth-rules li{display:flex;align-items:center;gap:9px;min-height:20px;font-size:13px;font-weight:550;line-height:1.4;color:#667085;transition:color .15s}
+.auth-rule-text{flex:1;min-width:0}
+.auth-rule-mark{width:19px;height:19px;flex:0 0 19px;border-radius:50%;display:grid;place-items:center;border:1.5px solid #c3cede;background:#f8fafc;color:transparent;transition:background .15s,border-color .15s,box-shadow .15s}
+:root[data-theme="gelap"] .auth-rules li{color:#8fa1ba}
 :root[data-theme="gelap"] .auth-rule-mark{background:#0a1128;border-color:#344a6b}
-.auth-rule-mark svg{width:10px;height:10px}
+.auth-rule-mark svg{width:11px;height:11px;display:block}
 .auth-rules li.ok{color:#027a48;font-weight:650}
 :root[data-theme="gelap"] .auth-rules li.ok{color:#32d583}
-.auth-rules li.ok .auth-rule-mark{background:#12b76a;border-color:#12b76a;color:#fff}
+.auth-rules li.ok .auth-rule-mark{background:linear-gradient(180deg,#12b76a,#039855);border-color:#039855;color:#fff;box-shadow:0 2px 6px rgba(3,152,85,.28)}
 .auth-daftar .auth-terms{margin-top:22px;align-items:flex-start;gap:11px;font-size:13.5px;font-weight:500;line-height:1.5}
 .auth-daftar .auth-terms input[type=checkbox]{margin-top:1px}
 .auth-daftar .auth-submit{margin-top:24px}
@@ -664,8 +672,11 @@ body.auth-mode .wrap{max-width:none;padding:0}
   .auth-daftar .auth-form label{margin-top:8px}
   .auth-daftar .auth-form input,.auth-daftar .auth-form select,.auth-slug{height:42px}
   .auth-daftar .auth-slug input{height:40px}
-  .auth-eye{width:36px;height:34px}
-  .auth-rules{margin-top:7px;gap:4px}
+  .auth-pw{margin-top:6px}
+  .auth-eye{width:36px;height:36px;right:4px}
+  .auth-rules{margin-top:6px;gap:3px}
+  .auth-rules li{min-height:18px;font-size:12.5px}
+  .auth-rule-mark{width:18px;height:18px;flex-basis:18px}
   .auth-daftar .auth-terms{margin-top:15px}
   .auth-daftar .auth-submit{margin-top:17px}
   .auth-daftar .auth-submit .btn{min-height:48px}
@@ -693,3 +704,11 @@ body.auth-mode .wrap{max-width:none;padding:0}
   .auth-daftar .auth-submit{margin-top:14px}
   .auth-daftar .auth-note{margin-top:12px;padding-top:12px}
 }
+
+/* v20 syarat + mata: checkbox syarat ukuran normal (min-height input umum
+   48px membuatnya memanjang tinggi di HP), ikon mata netral saat aktif. */
+.auth-daftar .auth-terms{align-items:flex-start}
+.auth-daftar .auth-form .auth-terms input[type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 20px;margin:2px 0 0;padding:0;border-radius:5px;align-self:flex-start}
+.auth-eye:hover,.auth-eye.on{background:#eef2f7;color:#475467}
+.auth-eye:focus-visible{outline:3px solid rgba(100,116,139,.35)}
+:root[data-theme="gelap"] .auth-eye:hover,:root[data-theme="gelap"] .auth-eye.on{background:#1e293b;color:#cbd5e1}
