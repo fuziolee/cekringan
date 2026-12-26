@@ -712,3 +712,13 @@ body.auth-mode .wrap{max-width:none;padding:0}
 .auth-eye:hover,.auth-eye.on{background:#eef2f7;color:#475467}
 .auth-eye:focus-visible{outline:3px solid rgba(100,116,139,.35)}
 :root[data-theme="gelap"] .auth-eye:hover,:root[data-theme="gelap"] .auth-eye.on{background:#1e293b;color:#cbd5e1}
+
+/* v22 syarat + tersedia: checkbox syarat custom supaya tidak ada halo/kotak
+   oranye pucat dari bayangan fokus input umum di HP; ukuran normal 20px,
+   centang putih di kotak oranye saat dipilih, fokus keyboard abu tipis. */
+.auth-daftar .auth-form .auth-terms input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;min-height:0;flex:0 0 20px;margin:2px 0 0;padding:0;border:1.5px solid #c3cede;border-radius:6px;background:#fff;box-shadow:none;cursor:pointer;align-self:flex-start}
+:root[data-theme="gelap"] .auth-daftar .auth-form .auth-terms input[type=checkbox]{background:#0a1128;border-color:#344a6b}
+.auth-daftar .auth-form .auth-terms input[type=checkbox]:checked{background-color:var(--accent);border-color:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 12.5 5 5 10-11'/%3E%3C/svg%3E");background-size:13px 13px;background-repeat:no-repeat;background-position:center}
+.auth-daftar .auth-form .auth-terms input[type=checkbox]:focus{outline:none;box-shadow:none;border-color:#c3cede}
+.auth-daftar .auth-form .auth-terms input[type=checkbox]:checked:focus{border-color:var(--accent)}
+.auth-daftar .auth-form .auth-terms input[type=checkbox]:focus-visible{outline:2px solid rgba(100,116,139,.55);outline-offset:2px;box-shadow:none}
