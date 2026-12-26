@@ -385,24 +385,53 @@ function validateRegistration({slug='',password='',confirmPassword=''}={}){
   return {ok:true};
 }
 // Aturan centang Daftar: hidup saat mengetik, satu sumber dengan validateRegistration.
-function registrationRules({slug='',password='',confirmPassword=''}={}){
+// slugAvailable hanya true sesudah checkSlugAvailable membuktikan nama halaman
+// belum dipakai; selama pendaftaran ditutup cek database tidak dijalankan,
+// jadi centang "Nama halaman tersedia" belum hijau dan tidak mengklaim cek live.
+function registrationRules({slug='',password='',confirmPassword='',slugAvailable=false}={}){
   const nama=String(slug), sandi=String(password), konfirmasi=String(confirmPassword);
+  const slugFormat=nama.length>=3 && nama.length<=20 && /^[a-z0-9-]+$/.test(nama)
+    && !nama.startsWith('-') && !nama.endsWith('-');
   return {
     slugLength:nama.length>=3 && nama.length<=20,
     slugChars:/^[a-z0-9-]+$/.test(nama),
     slugEnds:nama.length>0 && !nama.startsWith('-') && !nama.endsWith('-'),
+    slugAvailable:slugFormat && slugAvailable===true,
     passwordLength:sandi.length>=8,
     passwordLetter:/[A-Za-z]/.test(sandi),
     passwordNumber:/[0-9]/.test(sandi),
     confirmSame:konfirmasi.length>0 && konfirmasi===sandi
   };
 }
-const EYE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.1 12.4a1 1 0 0 1 0-.8C3.6 7.7 7.3 5 12 5s8.4 2.7 9.9 6.6a1 1 0 0 1 0 .8C20.4 16.3 16.7 19 12 19s-8.4-2.7-9.9-6.6Z"/><circle cx="12" cy="12" r="3"/></svg>';
+// Nama halaman yang tidak boleh dipakai streamer karena bentrok rute web.
+const RESERVED_SLUGS=new Set(['admin','masuk','daftar','lupa-kata-sandi','streamer','kontrol','profil','overlay','pengaturan-overlay','pendukung','gift','cekringan']);
+// Cek ketersediaan nama halaman ke Supabase (tabel streamers, kolom slug unik).
+// Siap dipakai saat pendaftaran dibuka: selama REGISTRATION_OPEN=false fungsi
+// ini tidak menyentuh database dan mengembalikan checked:false, supaya UI
+// tidak mengklaim nama tersedia sebelum benar-benar dicek.
+async function checkSlugAvailable(slug,client,registrationOpen){
+  const nama=String(slug||'').trim();
+  if(registrationOpen===undefined) registrationOpen=REGISTRATION_OPEN;
+  if(!registrationOpen) return {available:false,checked:false,reason:'pendaftaran-ditutup'};
+  if(!/^[a-z0-9][a-z0-9-]{1,18}[a-z0-9]$/.test(nama)) return {available:false,checked:false,reason:'format'};
+  if(RESERVED_SLUGS.has(nama)) return {available:false,checked:true,reason:'terlarang'};
+  if(client===undefined) client=typeof getSupabase==='function'?getSupabase():null;
+  if(!client||typeof client.from!=='function') return {available:false,checked:false,reason:'belum-terhubung'};
+  try{
+    const {data,error}=await client.from('streamers').select('slug').eq('slug',nama).maybeSingle();
+    if(error) return {available:false,checked:false,reason:'gagal-cek'};
+    return data?{available:false,checked:true,reason:'sudah-dipakai'}:{available:true,checked:true,reason:'tersedia'};
+  }catch(e){
+    return {available:false,checked:false,reason:'gagal-cek'};
+  }
+}
+const EYE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.1 12.4a1 1 0 0 1 0-.8C3.6 7.7 7.3 5 12 5s8.4 2.7 9.9 6.6a1 1 0 0 1 0 .8C20.4 16.3 16.7 19 12 19s-8.4-2.7-9.9-6.6Z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c4.7 0 8.4 2.7 9.9 6.6a1 1 0 0 1 0 .8 11.4 11.4 0 0 1-3.4 4.1M6.6 6.9A11.3 11.3 0 0 0 2.1 11.6a1 1 0 0 0 0 .8C3.6 16.3 7.3 19 12 19c1.5 0 2.9-.3 4.2-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 function ruleListHtml(items){
-  return `<ul class="auth-rules">${items.map(([key,text])=>`<li data-rule="${key}"><span class="auth-rule-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></span>${text}</li>`).join('')}</ul>`;
+  return `<ul class="auth-rules">${items.map(([key,text])=>`<li data-rule="${key}"><span class="auth-rule-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></span><span class="auth-rule-text">${text}</span></li>`).join('')}</ul>`;
 }
 function passwordFieldHtml(name,label,placeholder,extra=''){
-  return `<label>${label}<span class="auth-pw"><input name="${name}" type="password" placeholder="${placeholder}" ${extra} autocomplete="new-password" required><button class="auth-eye" type="button" data-eye="${name}" aria-label="Tampilkan ${label.toLowerCase()}" title="Tampilkan ${label.toLowerCase()}">${EYE_SVG}</button></span></label>`;
+  return `<label>${label}<span class="auth-pw"><input name="${name}" type="password" placeholder="${placeholder}" ${extra} autocomplete="new-password" required><button class="auth-eye" type="button" data-eye="${name}" aria-pressed="false" aria-label="Tampilkan ${label.toLowerCase()}" title="Tampilkan ${label.toLowerCase()}">${EYE_SVG}</button></span></label>`;
 }
 function hashLocal(text){ let h=5381; for(const c of String(text)) h=((h*33)^c.charCodeAt(0))>>>0; return String(h); }
 // Keadaan masuk lokal untuk pengujian; versi live diganti sesi server Supabase.
@@ -643,7 +672,7 @@ const pages = {
         <form class="auth-form" data-mode="${mode}" novalidate>
           <fieldset>
           ${daftar?`<label>Nama streamer<input name="streamerName" maxlength="30" placeholder="Nama streamer kamu" autocomplete="name" required></label>
-          <label>Nama halaman<span class="auth-slug"><span>cekringan.id/</span><input name="slug" minlength="3" maxlength="20" pattern="[a-z0-9][a-z0-9-]{1,18}[a-z0-9]" title="3-20 karakter, hanya huruf kecil, angka, dan tanda hubung, tidak diawali atau diakhiri tanda hubung" placeholder="rakaplay" autocomplete="off" required></span>${ruleListHtml([['slugLength','3–20 karakter'],['slugChars','Hanya huruf kecil, angka, dan tanda hubung'],['slugEnds','Tidak diawali atau diakhiri tanda hubung']])}</label>`:''}
+          <label>Nama halaman<span class="auth-slug"><span>cekringan.id/</span><input name="slug" minlength="3" maxlength="20" pattern="[a-z0-9][a-z0-9-]{1,18}[a-z0-9]" title="3-20 karakter, hanya huruf kecil, angka, dan tanda hubung, tidak diawali atau diakhiri tanda hubung" placeholder="rakaplay" autocomplete="off" required></span>${ruleListHtml([['slugLength','3–20 karakter'],['slugChars','Hanya huruf kecil, angka, dan tanda hubung'],['slugEnds','Tidak diawali atau diakhiri tanda hubung'],['slugAvailable','Nama halaman tersedia']])}</label>`:''}
           <label>Email<input name="email" type="email" placeholder="nama@email.com" autocomplete="email" required></label>
           ${lupa?'':daftar?passwordFieldHtml('password','Kata sandi','Kata sandi','minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="Minimal 8 karakter, mengandung huruf dan angka"')+ruleListHtml([['passwordLength','Minimal 8 karakter'],['passwordLetter','Mengandung huruf'],['passwordNumber','Mengandung angka']]):`<label>Kata sandi<input name="password" type="password" placeholder="Kata sandi" autocomplete="current-password" required></label>`}
           ${daftar?passwordFieldHtml('confirmPassword','Konfirmasi kata sandi','Ulangi kata sandi','minlength="8"')+ruleListHtml([['confirmSame','Sama dengan kata sandi']]):''}
@@ -1450,11 +1479,27 @@ function syncOverlay(){
 function bind(){
   const daftarForm=document.querySelector('.auth-form[data-mode="daftar"]');
   if(daftarForm){
+    // Ketersediaan nama halaman hanya hijau sesudah cek Supabase membuktikan
+    // belum dipakai. Selama pendaftaran ditutup cek tidak dijalankan.
+    let slugAvailable=false, slugCheckTimer=null, slugCheckToken=0;
     const updateRules=()=>{
-      const rules=registrationRules({slug:daftarForm.slug.value,password:daftarForm.password.value,confirmPassword:daftarForm.confirmPassword.value});
+      const rules=registrationRules({slug:daftarForm.slug.value,password:daftarForm.password.value,confirmPassword:daftarForm.confirmPassword.value,slugAvailable});
       daftarForm.querySelectorAll('[data-rule]').forEach(li=>li.classList.toggle('ok',!!rules[li.dataset.rule]));
     };
-    ['slug','password','confirmPassword'].forEach(name=>daftarForm[name].addEventListener('input',updateRules));
+    const scheduleSlugCheck=()=>{
+      slugAvailable=false; updateRules();
+      clearTimeout(slugCheckTimer);
+      if(!REGISTRATION_OPEN) return;
+      const nama=daftarForm.slug.value, token=++slugCheckToken;
+      slugCheckTimer=setTimeout(async()=>{
+        const hasil=await checkSlugAvailable(nama);
+        if(token!==slugCheckToken || daftarForm.slug.value!==nama) return;
+        slugAvailable=hasil.available===true && hasil.checked===true;
+        updateRules();
+      },400);
+    };
+    daftarForm.slug.addEventListener('input',scheduleSlugCheck);
+    ['password','confirmPassword'].forEach(name=>daftarForm[name].addEventListener('input',updateRules));
     updateRules();
     daftarForm.querySelectorAll('[data-eye]').forEach(btn=>btn.addEventListener('click',()=>{
       const input=daftarForm[btn.dataset.eye];
@@ -1462,7 +1507,9 @@ function bind(){
       input.type=tampil?'text':'password';
       const label=btn.dataset.eye==='password'?'kata sandi':'konfirmasi kata sandi';
       btn.setAttribute('aria-label',(tampil?'Sembunyikan ':'Tampilkan ')+label);
+      btn.setAttribute('aria-pressed',String(tampil));
       btn.title=(tampil?'Sembunyikan ':'Tampilkan ')+label;
+      btn.innerHTML=tampil?EYE_OFF_SVG:EYE_SVG;
       btn.classList.toggle('on',tampil);
       input.focus();
     }));
@@ -1794,4 +1841,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase};
