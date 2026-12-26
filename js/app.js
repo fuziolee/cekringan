@@ -444,8 +444,8 @@ const EYE_OFF_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 function ruleListHtml(items){
   return `<ul class="auth-rules">${items.map(([key,text])=>`<li data-rule="${key}"><span class="auth-rule-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></span><span class="auth-rule-text">${text}</span></li>`).join('')}</ul>`;
 }
-function passwordFieldHtml(name,label,placeholder,extra=''){
-  return `<label>${label}<span class="auth-pw"><input name="${name}" type="password" placeholder="${placeholder}" ${extra} autocomplete="new-password" required><button class="auth-eye" type="button" data-eye="${name}" aria-pressed="false" aria-label="Tampilkan ${label.toLowerCase()}" title="Tampilkan ${label.toLowerCase()}">${EYE_SVG}</button></span></label>`;
+function passwordFieldHtml(name,label,placeholder,extra='',autocomplete='new-password'){
+  return `<label>${label}<span class="auth-pw"><input name="${name}" type="password" placeholder="${placeholder}" ${extra} autocomplete="${autocomplete}" required><button class="auth-eye" type="button" data-eye="${name}" aria-pressed="false" aria-label="Tampilkan ${label.toLowerCase()}" title="Tampilkan ${label.toLowerCase()}">${EYE_SVG}</button></span></label>`;
 }
 function hashLocal(text){ let h=5381; for(const c of String(text)) h=((h*33)^c.charCodeAt(0))>>>0; return String(h); }
 // Keadaan masuk lokal untuk pengujian; versi live diganti sesi server Supabase.
@@ -668,27 +668,19 @@ const pages = {
   auth(mode){
     const daftar = mode==='daftar';
     const lupa = mode==='lupa';
-    const fitur=['0% potongan, uang gift 100% milikmu','Bayar langsung, gift langsung tampil','Teks, video, Song Share, Milestone, Subathon'];
-    return `<div class="auth-shell${daftar?' auth-shell-daftar':''}">
-      <section class="auth-intro">
-        <div class="auth-brand"><span class="brand-dot"></span>Cekringan</div>
-        <div class="auth-intro-main">
-          <h1>Gift penonton, langsung ke kamu.</h1>
-          <p class="auth-lead">Penonton bayar langsung ke kamu lewat link khusus. Pesan, video, dan lagu tampil di overlay live.</p>
-          <ul class="auth-features">${fitur.map(f=>`<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg><span>${f}</span></li>`).join('')}</ul>
-        </div>
-        <div class="auth-price"><div class="price">Rp29.000<span>/bulan</span></div><p><b>Gratis 14 hari pertama.</b><br>Tanpa potongan gift, tanpa fee penarikan.</p></div>
-      </section>
-      <section class="auth-panel"><div class="auth-card${daftar?' auth-daftar':''}">
+    return `<div class="auth-shell auth-shell-sama">
+      <section class="auth-card auth-sama-card${daftar?' auth-daftar':''}">
+        <div class="auth-card-head"><span class="brand-dot"></span>Cekringan</div>
+        <div class="auth-card-body">
         <h1>${lupa?'Lupa kata sandi?':daftar?'Buat akun streamer':'Selamat datang kembali'}</h1>
-        <p class="auth-subtitle">${lupa?'Masukkan email akun streamer kamu. Tautan untuk membuat kata sandi baru akan dikirim ke email itu.':daftar?'Satu akun untuk halaman gift, overlay, dan Kontrol Live kamu.':'Masuk dengan akun streamer kamu.'}</p>
+        <p class="auth-subtitle">${lupa?'Masukkan email akun streamer kamu. Tautan untuk membuat kata sandi baru akan dikirim ke email itu.':daftar?'Satu akun untuk halaman gift, overlay, dan Kontrol Live kamu.':'Masuk untuk mengatur halaman gift, overlay, dan Kontrol Live kamu.'}</p>
         ${daftar?'<div class="notice auth-status"><b>Pendaftaran belum dibuka.</b><span>Cekringan masih diperbaiki, jadi akun baru belum bisa dibuat.</span></div>':''}
         <form class="auth-form" data-mode="${mode}" novalidate>
           <fieldset>
           ${daftar?`<label>Nama streamer<input name="streamerName" maxlength="30" placeholder="Nama streamer kamu" autocomplete="name" required></label>
           <label>Nama halaman<span class="auth-slug"><span>cekringan.id/</span><input name="slug" minlength="3" maxlength="20" pattern="[a-z0-9][a-z0-9-]{1,18}[a-z0-9]" title="3-20 karakter, hanya huruf kecil, angka, dan tanda hubung, tidak diawali atau diakhiri tanda hubung" placeholder="rakaplay" autocomplete="off" required></span>${ruleListHtml([['slugLength','3–20 karakter'],['slugChars','Hanya huruf kecil, angka, dan tanda hubung'],['slugEnds','Tidak diawali atau diakhiri tanda hubung'],['slugAvailable','Nama halaman tersedia']])}</label>`:''}
           <label>Email<input name="email" type="email" placeholder="nama@email.com" autocomplete="email" required></label>
-          ${lupa?'':daftar?passwordFieldHtml('password','Kata sandi','Kata sandi','minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="Minimal 8 karakter, mengandung huruf dan angka"')+ruleListHtml([['passwordLength','Minimal 8 karakter'],['passwordLetter','Mengandung huruf'],['passwordNumber','Mengandung angka']]):`<label>Kata sandi<input name="password" type="password" placeholder="Kata sandi" autocomplete="current-password" required></label>`}
+          ${lupa?'':daftar?passwordFieldHtml('password','Kata sandi','Kata sandi','minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="Minimal 8 karakter, mengandung huruf dan angka"')+ruleListHtml([['passwordLength','Minimal 8 karakter'],['passwordLetter','Mengandung huruf'],['passwordNumber','Mengandung angka']]):passwordFieldHtml('password','Kata sandi','Kata sandi','','current-password')}
           ${daftar?passwordFieldHtml('confirmPassword','Konfirmasi kata sandi','Ulangi kata sandi','minlength="8"')+ruleListHtml([['confirmSame','Sama dengan kata sandi']]):''}
           ${daftar?'<label>Wilayah<select name="region" required><option selected>Indonesia</option><option>Malaysia</option><option>Singapura</option><option>Brunei Darussalam</option><option>Thailand</option><option>Filipina</option><option>Vietnam</option><option>Lainnya</option></select></label>':''}
           ${daftar?'<label class="check auth-terms"><input type="checkbox" name="terms" required><span>Saya berumur 17 tahun ke atas dan menyetujui syarat penggunaan Cekringan.</span></label>':''}
@@ -698,8 +690,9 @@ const pages = {
           <div class="form-result"></div>
         </form>
         ${lupa?'<p class="auth-back"><a class="btn ghost" href="#/masuk">Kembali ke Masuk</a></p>'
-          :`<p class="auth-note">${daftar?'Sudah punya akun uji? <a href="#/masuk">Masuk</a>':'Pendaftaran belum dibuka. <a href="#/daftar">Lihat keterangan</a>'}</p>`}
-      </div></section>
+          :`<p class="auth-note">${daftar?'Sudah punya akun uji? <a href="#/masuk">Masuk</a>':'Pendaftaran streamer belum dibuka.<br>Belum punya akun? <a href="#/daftar">Daftar</a>'}</p>`}
+        </div>
+      </section>
     </div>`;
   },
   streamer(){
@@ -1514,19 +1507,19 @@ function bind(){
     daftarForm.slug.addEventListener('input',scheduleSlugCheck);
     ['password','confirmPassword'].forEach(name=>daftarForm[name].addEventListener('input',updateRules));
     updateRules();
-    daftarForm.querySelectorAll('[data-eye]').forEach(btn=>btn.addEventListener('click',()=>{
-      const input=daftarForm[btn.dataset.eye];
-      const tampil=input.type==='password';
-      input.type=tampil?'text':'password';
-      const label=btn.dataset.eye==='password'?'kata sandi':'konfirmasi kata sandi';
-      btn.setAttribute('aria-label',(tampil?'Sembunyikan ':'Tampilkan ')+label);
-      btn.setAttribute('aria-pressed',String(tampil));
-      btn.title=(tampil?'Sembunyikan ':'Tampilkan ')+label;
-      btn.innerHTML=tampil?EYE_OFF_SVG:EYE_SVG;
-      btn.classList.toggle('on',tampil);
-      input.focus();
-    }));
   }
+  document.querySelectorAll('.auth-form [data-eye]').forEach(btn=>btn.addEventListener('click',()=>{
+    const form=btn.closest('.auth-form'), input=form[btn.dataset.eye];
+    const tampil=input.type==='password';
+    input.type=tampil?'text':'password';
+    const label=btn.dataset.eye==='password'?'kata sandi':'konfirmasi kata sandi';
+    btn.setAttribute('aria-label',(tampil?'Sembunyikan ':'Tampilkan ')+label);
+    btn.setAttribute('aria-pressed',String(tampil));
+    btn.title=(tampil?'Sembunyikan ':'Tampilkan ')+label;
+    btn.innerHTML=tampil?EYE_OFF_SVG:EYE_SVG;
+    btn.classList.toggle('on',tampil);
+    input.focus();
+  }));
   document.querySelectorAll('[data-control]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); applyControl(store,btn.dataset.control); render();
   }));
