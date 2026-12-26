@@ -20,6 +20,7 @@ const TABS = [
   {id:'lagu', label:'Song Share', min:DEFAULTS.minMedia, catalog:DEFAULTS.catalog, sliderMax:24000, sliderValue:12000, sliderLabel:'Geser nominal lagu contoh 4 menit'}
 ];
 let activeTab = 'teks';
+let kontrolTab = 'video';
 
 // ===== Ronde 2: alur link gift lokal untuk pengujian =====
 // PENTING: pemeriksaan bukti di sini hanya pengujian lokal di browser.
@@ -632,12 +633,13 @@ function navItems(store,route=''){
   ensureState(store);
   if(route==='masuk' || route==='daftar' || route==='lupa-kata-sandi' || route==='streamer') return [];
   if(!store.account.loggedIn) return ['masuk','daftar'];
-  return ['kontrol','profil','overlay','pendukung',
+  return ['kontrol','overlay','pendukung','profil',
     ...(store.account.isAdmin?['admin']:[]),'keluar'];
 }
 function updateNav(store,route=''){
   document.body.classList.toggle('auth-mode',route==='masuk' || route==='daftar' || route==='lupa-kata-sandi');
   document.body.classList.toggle('streamer-mode',route==='streamer');
+  document.body.classList.toggle('kontrol-mode',route==='kontrol' || route==='kontrol-contoh');
   const items=navItems(store,route);
   document.querySelectorAll('[data-nav]').forEach(el=>{ el.hidden=!items.includes(el.dataset.nav); });
   document.querySelectorAll('[data-nav-group]').forEach(el=>{
@@ -800,7 +802,8 @@ const pages = {
       <p>Tambahkan sebagai Browser Source di OBS. Latar transparan, hanya gift yang tampil ke penonton.</p>
       <p class="link-box">${esc(base)}#/overlay</p>
       <p><a class="btn" href="#/overlay" target="_blank" rel="noopener">Buka overlay</a>
-      <button class="btn ghost" type="button" data-test-overlay>Tes overlay</button></p>
+      <button class="btn ghost" type="button" data-test-overlay>Tes overlay</button>
+      <button class="btn ghost" type="button" data-test-besar>Contoh gift besar</button></p>
       <h3>Link Kontrol Live untuk dock OBS</h3>
       <p>Tambahkan sebagai Custom Browser Dock di OBS, atau buka di HP. Panel ini hanya terlihat streamer, tidak masuk ke live.</p>
       <p class="link-box">${esc(base)}#/kontrol</p>
@@ -880,6 +883,8 @@ const pages = {
         <label>Setiap gift sebesar (Rp)<input name="ruleAmount" type="number" min="500" step="500" value="${store.subathon.ruleAmount}" required></label>
         <label>Waktu bertambah (menit)<input name="ruleMinutes" type="number" min="1" step="1" value="${store.subathon.ruleMinutes}" required></label>
         <label>Maksimal tambah waktu dari gift (menit, 0 = tanpa batas)<input name="maxAddedMinutes" type="number" min="0" step="1" value="${store.subathon.maxAddedMinutes}" required></label>
+        <label>Kalkulator dukungan: jika ada yang dukung sebesar (Rp)<input name="subathonCalc" type="number" min="0" step="500" value="20000" data-subathon-calc></label>
+        <p>Waktu akan bertambah <b data-subathon-calc-result>${formatClock(subathonAddedSeconds(store,20000))}</b></p>
         <p><button class="btn" type="submit">Simpan Subathon</button></p><div class="form-result"></div>
       </form></section>
       </div>`;
@@ -1301,6 +1306,38 @@ pages.overlay=function(contoh=false){
       ${item.mediaLink && item.tab==='teks'?'<p class="alert-meta">Streamer dapat memutar link manual di atas.</p>':''}
     </div></div>`;
 };
+// Ikon tombol kontrol: satu sumber simbol, semua tombol bersimbol.
+const KONTROL_ICONS={
+  pause:'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  play:'<path d="M7 4.5v15l13-7.5Z"/>',
+  skip:'<path d="M5 4.5v15l11-7.5Z"/><path d="M19 5v14"/>',
+  kembali:'<path d="M19 4.5v15L8 12Z"/><path d="M5 5v14"/>',
+  stop:'<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+  mute:'<path d="M11 5 6 9H3v6h3l5 4Z"/><path d="m16 9 5 6M21 9l-5 6"/>',
+  blur:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  refresh:'<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
+  reset:'<path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 3v6h6"/>',
+  setujui:'<path d="M20 6 9 17l-5-5"/>',
+  laporkan:'<path d="M4 21V4"/><path d="M4 4h13l-2.5 4L17 12H4"/>'
+};
+function kontrolIcon(name){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KONTROL_ICONS[name]||''}</svg>`;
+}
+// Pesan penonton di Kontrol Live tampil penuh terbaca, hitungan huruf tampil.
+function kontrolMessageHtml(message,orange=false){
+  const text=String(message||'');
+  return `<div class="kontrol-msg-head${orange?' orange':''}"><span>Pesan penonton</span><b>${text.length}/150 huruf</b></div>
+    <div class="${orange?'kontrol-gift-msg':'kontrol-msg-box'}">“${esc(text)}”</div>`;
+}
+function kontrolQueueItemHtml(q,i,meta){
+  const type=q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Teks';
+  const dur=q.tab==='teks'?'tampil min. 10 detik':`diputar ${q.durationSeconds} detik`;
+  return `<div class="kontrol-qitem"><span class="kontrol-qnum">${i+1}</span><div class="kontrol-qmain">
+    <div class="kontrol-qtop"><span class="kontrol-qwho"><span class="kontrol-qtype">${type}</span>dari <b>${esc(q.name)}</b>${q.tab==='lagu'?`<span class="kontrol-qtitle">${esc(songTitle(q))}</span>`:''}</span>
+    <span class="kontrol-qamount">${rp(q.amount)}<span>${dur}</span></span></div>
+    <div class="kontrol-qmsg">“${esc(q.message)}”</div>
+    <div class="kontrol-qmeta">${meta}</div></div></div>`;
+}
 pages.kontrol=function(contoh=false){
   const store=loadStore(); if(contoh) seedContoh(store);
   const queue=mainQueue(store);
@@ -1310,63 +1347,117 @@ pages.kontrol=function(contoh=false){
   tickSubathon(store);
   const song=currentSong(store);
   const songWaiting=songQueue(store).filter(q=>q.status==='menunggu' && (!song||q.id!==song.id));
-  const btn=(action,label,extra='')=>`<button type="button" class="control-btn ${extra}" data-control="${action}">${label}</button>`;
-  const songBtn=(action,label)=>`<button type="button" class="control-btn" data-song-control="${action}">${label}</button>`;
-  const subBtn=(action,label)=>`<button type="button" class="control-btn" data-subathon-control="${action}">${label}</button>`;
-  return `<div class="label">Kontrol Live · pengujian lokal ronde 5</div>
-  <section class="card"><h1 class="page-title">Kontrol Live</h1>
-    <p>Antrean utama ${queue.filter(q=>['menunggu','diputar'].includes(q.status)).length} · antrean lagu ${songQueue(store).filter(q=>['menunggu','diputar'].includes(q.status)).length} · gift besar ditahan ${held.length} · antrean ${store.control.queuePaused?'dijeda':'berjalan'} · TTS ${store.settings.ttsOn?'nyala':'mati'} minimal ${rp(store.settings.minTts)}.</p>
-    <p class="hint">Halaman ini sama untuk PC, HP, dan dock OBS. Overlay ditambahkan sebagai Browser Source, Kontrol Live sebagai Custom Browser Dock.</p>
-    <p><button class="btn" type="button" data-test-overlay>Tes overlay</button>
-    <button class="btn ghost" type="button" data-test-besar>Contoh gift besar</button>
-    <a class="btn ghost" href="#/overlay" target="_blank" rel="noopener">Buka overlay</a></p>
-    <div class="form-result"></div></section>
-  <section class="card"><h2>${current?(current.tab==='video'?'Video':'Teks')+' sedang diputar':'Tidak ada gift diputar'}</h2>
-    ${current?`<p><b>${esc(current.name)} mengirim ${rp(current.amount)}</b> · “${esc(current.message)}”${current.durationSeconds?` · ${current.durationSeconds} detik`:''}</p>
-    ${current.tab==='video'?`<div class="media-wrap ${store.control.blur?'blurred':''}">${mediaEmbedHtml(current,store.control.muted)}</div>`:''}`
-    :'<p>Tekan Tes overlay untuk mengirim gift contoh ke overlay.</p>'}
-    <div class="control-grid">
-      ${btn('pause','Pause')}${btn('play','Play')}${btn('skip','Skip')}${btn('stop','Stop')}
-      ${btn('mute',store.control.muted?'Mute menyala':'Mute')}${btn('blur',store.control.blur?'👁 Blur menyala':'👁 Blur','big')}
-      ${btn('refresh','Refresh')}${btn('jeda-antrean',store.control.queuePaused?'Lanjut antrean':'Jeda antrean')}
-    </div></section>
-  <section class="card"><h2>Gift besar menunggu persetujuan</h2>
-    ${held.length?held.map(q=>`<div class="row"><span><b>${rp(q.amount)} dari ${esc(q.name)}</b><br><span class="hint">“${esc(q.message)}” · periksa uang masuk ke dompet/rekening sebelum menyetujui.</span></span>
-      <span class="approve-actions"><button class="btn btn-small" type="button" data-approve="${q.id}">Uang masuk, setujui</button>
-      <button class="btn ghost btn-small" type="button" data-report="${q.id}">Tidak masuk, laporkan</button></span></div>`).join('')
-    :'<p>Tidak ada gift besar yang ditahan.</p>'}</section>
-  <section class="card"><h2>Antrean berikutnya</h2>
-    ${waiting.length?waiting.map((q,i)=>`<div class="row"><span>${i+1}. ${q.tab==='video'?'Video':'Teks'} dari ${esc(q.name)}<br><span class="hint">“${esc(q.message)}”</span></span><b>${rp(q.amount)}${q.durationSeconds?` · ${q.durationSeconds} detik`:''}</b></div>`).join('')
-    :'<p>Antrean berikutnya kosong.</p>'}</section>
-  <section class="card"><h2>Lagu sedang diputar</h2>
-    ${song?`<div class="song kontrol-song"><div class="cover">♪</div><div>
-      <b>${esc(songTitle(song))}</b><br><span>dari ${esc(song.name)} · ${rp(song.amount)} · ${song.durationSeconds} detik${songPausedByVideo(store)?' · berhenti sementara, video diputar':store.control.song.paused?' · dijeda':''}</span>
-      <br><span class="hint">“${esc(song.message)}” · harga ikut video ${rp(DEFAULTS.pricePerSecond)}/detik</span></div></div>`
-    :'<p>Belum ada lagu. Song Share memakai link lagu saja, antrean lagu terpisah urutan bayar.</p>'}
-    <div class="control-grid">
-      ${songBtn('pause','Pause lagu')}${songBtn('play','Play lagu')}${songBtn('skip','Skip lagu')}
-      ${songBtn('kembali','Kembali')}${songBtn('mute',store.control.song.muted?'Mute lagu menyala':'Mute lagu')}${songBtn('refresh','Refresh lagu')}
+  const mainCount=queue.filter(q=>['menunggu','diputar'].includes(q.status)).length;
+  const btn=(action,label,icon)=>`<button type="button" class="kontrol-cbtn" data-control="${action}">${kontrolIcon(icon)}${label}</button>`;
+  const songBtn=(action,label)=>`<button type="button" class="kontrol-cbtn" data-song-control="${action}">${kontrolIcon(action)}${label}</button>`;
+  const subBtn=(action,label,icon)=>`<button type="button" class="kontrol-cbtn" data-subathon-control="${action}">${kontrolIcon(icon)}${label}</button>`;
+  const tabBtn=(id,label)=>`<button type="button" class="${kontrolTab===id?'active':''}" data-kontrol-tab="${id}" role="tab" aria-selected="${kontrolTab===id}">${label}</button>`;
+  const panel=(id,inner)=>`<div class="kontrol-panel${kontrolTab===id?' show':''}" id="panel-${id}" ${kontrolTab===id?'':'hidden'}>${inner}</div>`;
+  const lastGift=[...store.queue].filter(q=>q.status!=='dilaporkan').sort((a,b)=>b.createdAt-a.createdAt)[0];
+  const giftCount=store.queue.filter(q=>q.status!=='dilaporkan').length;
+  const kurang=Math.max(0,store.milestone.target-store.milestone.collected);
+  return `<div class="kontrol-mobile-head"><span class="brand-dot"></span>Cekringan</div>
+  <section class="card kontrol-card"><div class="kontrol-body">
+    <div class="kontrol-head-row"><h1 class="page-title">Kontrol Live</h1>${contoh?'<span class="kontrol-contoh">data contoh</span>':''}</div>
+    <div class="kontrol-summary">
+      <div class="kontrol-stat"><span class="kontrol-stat-label">Antrean utama</span><b>${mainCount} gift</b><span class="kontrol-stat-note">${waiting[0]?'berikutnya '+esc(waiting[0].name):current?'sedang diputar':'kosong'}</span></div>
+      <div class="kontrol-stat"><span class="kontrol-stat-label">Antrean lagu</span><b>${songWaiting.length} lagu</b><span class="kontrol-stat-note">${songWaiting[0]?'berikutnya '+esc(songWaiting[0].name):song?'sedang diputar':'kosong'}</span></div>
+      <div class="kontrol-stat${held.length?' warn':''}"><span class="kontrol-stat-label">Gift besar ditahan</span><b>${held.length} gift</b><span class="kontrol-stat-note">${held.length?'menunggu persetujuan':'tidak ada'}</span></div>
+      <div class="kontrol-stat"><span class="kontrol-stat-label">TTS</span><b>${store.settings.ttsOn?'Nyala':'Mati'}</b><span class="kontrol-stat-note">minimal ${rp(store.settings.minTts)}</span></div>
     </div>
-    <h3>Antrean lagu berikutnya</h3>
-    ${songWaiting.length?songWaiting.map((q,i)=>`<div class="row"><span>${i+1}. ${esc(songTitle(q))}<br><span class="hint">dari ${esc(q.name)} · “${esc(q.message)}”</span></span><b>${rp(q.amount)} · ${q.durationSeconds} detik</b></div>`).join('')
-    :'<p>Antrean lagu berikutnya kosong.</p>'}
-    <p class="hint">Kartu lagu stay ${store.settings.songStay?'nyala':'mati'} · daftar lagu overlay ${store.settings.songListOn?'nyala, maksimal '+store.settings.songListMax:'mati'} · diatur di menu Overlay.</p></section>
-  <section class="card"><h2>Milestone &amp; Goal</h2>
-    <p><b>${esc(store.milestone.title)}</b> · terkumpul ${rp(store.milestone.collected)} dari ${rp(store.milestone.target)} · ${milestoneProgress(store)}%</p>
-    <div class="progress kontrol-progress"><span style="width:${milestoneProgress(store)}%"></span></div>
-    <p class="hint">Judul dan target diatur di menu Overlay. Semua gift menambah jumlah terkumpul.</p></section>
-  <section class="card"><h2>Subathon</h2>
-    <p class="subathon-timer" data-subathon-timer>${formatClock(store.subathon.remainingSeconds)}</p>
-    <p>${store.subathon.enabled?(store.subathon.running?'Timer berjalan':'Timer dijeda'):'Subathon mati sebagai bawaan'} · aturan ${rp(store.subathon.ruleAmount)} = tambah ${store.subathon.ruleMinutes} menit sebanding · maksimal tambah waktu ${store.subathon.maxAddedMinutes?store.subathon.maxAddedMinutes+' menit':'tanpa batas'} · sudah bertambah ${formatClock(store.subathon.addedSeconds)}.</p>
-    <div class="control-grid">
-      ${subBtn('mulai','Mulai Timer')}${subBtn('pause','Pause')}${subBtn('reset','Reset')}
-    </div>
-    <label>Tambah/kurang manual (menit)<input name="subathonMinutes" type="number" min="1" step="1" value="5"></label>
-    <p><button class="btn btn-small" type="button" data-subathon-control="tambah">+ Tambah menit</button>
-    <button class="btn ghost btn-small" type="button" data-subathon-control="kurang">− Kurang menit</button></p>
-    <label>Kalkulator: jika ada yang dukung sebesar (Rp)<input name="subathonCalc" type="number" min="0" step="500" value="20000" data-subathon-calc></label>
-    <p>Waktu akan bertambah <b data-subathon-calc-result>${formatClock(subathonAddedSeconds(store,20000))}</b></p>
-    <p class="hint">Aturan dan maksimal tambah waktu diatur di menu Overlay. Semua jenis gift menambah waktu bila Subathon nyala.</p></section>`;
+    <div class="kontrol-tabs" role="tablist">${tabBtn('video','Video')}${tabBtn('lagu','Lagu')}${tabBtn('milestone','Milestone')}${tabBtn('subathon','Subathon')}</div>
+    ${panel('video',`
+      <label class="toggle-row kontrol-queue-toggle"><span>Antrean berjalan</span>${switchHtml('queueRunning',!store.control.queuePaused,'data-queue-toggle')}</label>
+      <section class="kontrol-section">
+        <h2>${current?(current.tab==='video'?'Video':'Teks')+' sedang diputar':'Tidak ada gift diputar'}</h2>
+        ${current?`<p><b>${esc(current.name)} mengirim ${rp(current.amount)}</b>${current.durationSeconds?` · ${current.durationSeconds} detik`:''}</p>
+        ${kontrolMessageHtml(current.message)}
+        ${current.tab==='video'?`<div class="media-wrap kontrol-media ${store.control.blur?'blurred':''}">${mediaEmbedHtml(current,store.control.muted)}</div>`
+          :current.mediaLink?`<p class="hint">Link manual penonton: ${esc(current.mediaLink)}</p>`:''}`
+        :'<p>Antrean utama kosong. Gift yang masuk akan tampil di sini.</p>'}
+        <div class="kontrol-vgrid">
+          ${btn('pause','Pause','pause')}${btn('play','Play','play')}${btn('skip','Skip','skip')}${btn('stop','Stop','stop')}
+          ${btn('mute',store.control.muted?'Mute menyala':'Mute','mute')}${btn('blur',store.control.blur?'Blur menyala':'Blur','blur')}${btn('refresh','Refresh','refresh')}
+        </div>
+      </section>
+      <section class="kontrol-section">
+        <h2>Gift besar menunggu persetujuan</h2>
+        ${held.length?held.map(q=>`<div class="kontrol-gift-card">
+          <div class="kontrol-gift-top"><div><div class="kontrol-gift-amount">${rp(q.amount)}</div>
+          <div class="kontrol-gift-from">dari <b>${esc(q.name)}</b></div></div>
+          <span class="kontrol-gift-badge">Di atas batas<br>${rp(store.settings.autoplayLimit)}</span></div>
+          ${kontrolMessageHtml(q.message,true)}
+          <p class="kontrol-gift-note">${q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Teks'} belum diputar. Periksa dulu uangnya sudah masuk ke dompet/rekening kamu.</p>
+          <label class="kontrol-gift-check check"><input type="checkbox" data-approve-check><span>Sudah kuperiksa, uangnya masuk</span></label>
+          <div class="kontrol-gift-btns">
+            <button class="btn" type="button" data-approve="${q.id}" disabled>${kontrolIcon('setujui')}Setujui</button>
+            <button class="btn ghost kontrol-report" type="button" data-report="${q.id}">${kontrolIcon('laporkan')}Laporkan</button>
+          </div></div>`).join('')
+        :'<p>Tidak ada gift besar yang ditahan.</p>'}
+      </section>
+      <section class="kontrol-section">
+        <h2>Antrean berikutnya</h2>
+        ${waiting.length?`<div class="kontrol-queue">${waiting.map((q,i)=>kontrolQueueItemHtml(q,i,
+          i===0?'Berikutnya tampil':'Tampil sesudah nomor '+i)).join('')}</div>`
+        :'<p>Antrean berikutnya kosong.</p>'}
+      </section>`)}
+    ${panel('lagu',`
+      <section class="kontrol-section kontrol-first">
+        <h2>Lagu sedang diputar</h2>
+        ${song?`<div class="kontrol-song-now"><div class="kontrol-song-row"><div class="cover">♪</div>
+          <div class="kontrol-song-main"><div class="kontrol-song-title">${esc(songTitle(song))}</div>
+          <div class="kontrol-song-from">dari <b>${esc(song.name)}</b>${songPausedByVideo(store)?' · berhenti sementara, video diputar':store.control.song.paused?' · dijeda':''}${store.control.song.muted?' · mute':''}</div></div>
+          <span class="kontrol-qamount">${rp(song.amount)}<span>diputar ${song.durationSeconds} detik</span></span></div>
+          <div class="kontrol-qmsg">“${esc(song.message)}”</div></div>`
+        :'<p>Belum ada lagu. Song Share memakai link lagu saja, antrean lagu terpisah urutan bayar.</p>'}
+        <div class="kontrol-song-grid">
+          ${songBtn('pause','Pause')}${songBtn('play','Play')}${songBtn('skip','Skip')}
+          ${songBtn('kembali','Kembali')}${songBtn('mute',store.control.song.muted?'Mute menyala':'Mute')}${songBtn('refresh','Refresh')}
+        </div>
+        <h3>Antrean lagu berikutnya</h3>
+        ${songWaiting.length?`<div class="kontrol-queue">${songWaiting.map((q,i)=>kontrolQueueItemHtml(q,i,
+          i===0?'Berikutnya diputar · sesudah lagu sekarang selesai':'Diputar sesudah nomor '+i)).join('')}</div>`
+        :'<p>Antrean lagu berikutnya kosong.</p>'}
+      </section>`)}
+    ${panel('milestone',`
+      <section class="kontrol-section kontrol-first">
+        <h2>Milestone &amp; Goal</h2>
+        <div class="kontrol-goal-card">
+          <div class="kontrol-goal-top"><div class="kontrol-goal-title">${esc(store.milestone.title)}</div>
+          <span class="kontrol-state">${kurang?'Sedang berjalan':'Target tercapai'}</span></div>
+          <div class="kontrol-goal-amount">${rp(store.milestone.collected)} <span>dari ${rp(store.milestone.target)}</span></div>
+          <div class="kontrol-goal-progress" aria-label="Kemajuan ${milestoneProgress(store)} persen"><span style="width:${milestoneProgress(store)}%"></span></div>
+          <div class="kontrol-goal-scale"><span>${milestoneProgress(store)}% terkumpul</span><span>${kurang?'kurang '+rp(kurang):'target tercapai'}</span></div>
+          <div class="kontrol-detail-grid">
+            <div class="kontrol-detail"><span>Gift masuk</span><b>${giftCount} gift</b></div>
+            <div class="kontrol-detail"><span>Gift terakhir</span><b>${lastGift?rp(lastGift.amount):'—'}</b></div>
+            <div class="kontrol-detail"><span>Dari</span><b>${lastGift?esc(lastGift.name):'—'}</b></div>
+          </div>
+          <p class="kontrol-panel-note">Semua gift yang terverifikasi menambah jumlah terkumpul. Judul dan target diatur di menu Overlay; target diubah saat berjalan, terkumpul tetap sama, hanya persenan dan kekurangan yang berubah.</p>
+        </div>
+      </section>`)}
+    ${panel('subathon',`
+      <section class="kontrol-section kontrol-first">
+        <h2>Subathon</h2>
+        <div class="kontrol-timer-card">
+          <div class="kontrol-goal-top"><div class="kontrol-goal-title">Sisa waktu live</div>
+          <span class="kontrol-state">${store.subathon.enabled?(store.subathon.running?'Timer berjalan':'Timer dijeda'):'Subathon mati'}</span></div>
+          <div class="kontrol-timer-big" data-subathon-timer>${formatClock(store.subathon.remainingSeconds)}</div>
+          <p class="kontrol-timer-rule">Aturan <b>${rp(store.subathon.ruleAmount)} = tambah ${store.subathon.ruleMinutes} menit</b> sebanding · sudah bertambah <b>${formatClock(store.subathon.addedSeconds)}</b> · maksimal tambah waktu ${store.subathon.maxAddedMinutes?store.subathon.maxAddedMinutes+' menit':'tanpa batas'}.</p>
+          <div class="kontrol-sub-grid">
+            ${subBtn('mulai','Mulai','play')}${subBtn('pause','Pause','pause')}${subBtn('reset','Reset','reset')}
+          </div>
+          <div class="kontrol-manual">
+            <label>Tambah/kurang manual (menit)<input name="subathonMinutes" type="number" min="1" step="1" value="5"></label>
+            <div class="kontrol-manual-btns">
+              <button class="btn" type="button" data-subathon-control="tambah">+ Tambah</button>
+              <button class="btn ghost" type="button" data-subathon-control="kurang">− Kurang</button>
+            </div>
+          </div>
+          <p class="kontrol-panel-note">Tambah/kurang manual langsung mengubah sisa waktu, tidak perlu pencet Mulai lagi. Semua jenis gift menambah waktu bila Subathon nyala. Aturan, maksimal tambah waktu, dan kalkulator dukungan diatur di menu Overlay.</p>
+        </div>
+      </section>`)}
+  </div></section>`;
 };
 
 // Mesin putar overlay lokal. Timer teks/video, TTS browser, pause/skip/blur
@@ -1530,6 +1621,16 @@ function bind(){
   document.querySelectorAll('[data-control]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); applyControl(store,btn.dataset.control); render();
   }));
+  document.querySelectorAll('[data-kontrol-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+    kontrolTab=btn.dataset.kontrolTab; render();
+  }));
+  document.querySelectorAll('[data-queue-toggle]').forEach(input=>input.addEventListener('change',()=>{
+    const store=loadStore(); store.control.queuePaused=!input.checked; saveStore(store); render();
+  }));
+  document.querySelectorAll('[data-approve-check]').forEach(input=>input.addEventListener('change',()=>{
+    const btn=input.closest('.kontrol-gift-card')?.querySelector('[data-approve]');
+    if(btn) btn.disabled=!input.checked;
+  }));
   document.querySelectorAll('[data-approve]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); approveHeld(store,btn.dataset.approve); render();
   }));
@@ -1544,7 +1645,9 @@ function bind(){
   document.querySelectorAll('[data-test-besar]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore();
     enqueueGift(store,{tab:'video',amount:150000,name:'Budi',message:'Gift besar contoh',mediaLink:'https://youtube.com/watch?v=contoh'});
-    render();
+    const box=btn.closest('.card')?.querySelector('.form-result');
+    if(box) box.innerHTML=notice('Contoh gift besar masuk dan ditahan. Buka Kontrol Live untuk menyetujui atau melaporkan.');
+    else render();
   }));
   document.querySelectorAll('[data-tts-toggle]').forEach(input=>input.addEventListener('change',()=>{
     const store=loadStore(); store.settings.ttsOn=input.checked; saveStore(store); render();
