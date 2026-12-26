@@ -95,6 +95,28 @@ Pustaka gambar QR `js/qrcode.js` berlisensi MIT (Kazuhiko Arase).
 - Streamer sudah masuk: Beranda, Halaman streamer, Kontrol Live, Profil,
   Overlay, Pendukung, Admin bila akun admin, dan Keluar. Masuk dan Daftar
   tidak tampil lagi.
-- Masuk/Daftar lokal mengubah keadaan menjadi streamer masuk dan tersimpan
-  di browser; Keluar mengembalikan tampilan penonton. Rute streamer yang
+- Pendaftaran streamer ditutup dulu: halaman Daftar tetap menampilkan
+  pengenalan, formulir dan tombol Daftar dimatikan dengan keterangan
+  pendaftaran belum dibuka. Masuk tetap untuk akun uji.
+- Masuk memakai sesi Supabase; Keluar memakai signOut dan mengembalikan
+  tampilan penonton. Rute streamer yang
   dibuka sebelum masuk diarahkan ke Masuk.
+
+
+## Supabase (akun streamer)
+
+- Project Supabase `cekringan` terhubung dari browser dengan anon public key;
+  keamanan data dijaga RLS, service role tidak ada di web.
+- Masuk memakai Supabase Auth email + kata sandi (`signInWithPassword`),
+  Keluar memakai `signOut`, keadaan masuk mengikuti sesi Supabase
+  (`getSession` + `onAuthStateChange`).
+- Pendaftaran tetap ditutup: halaman Daftar dimatikan dan web tidak membuat
+  akun baru. Akun uji dibuat admin di dashboard Supabase.
+- Sesudah masuk, profil dibaca dari tabel `streamers` dan pengaturan dari
+  `streamer_settings`; bila barisnya belum ada, web membuatnya dengan
+  bawaan PRD. Simpan Profil/Teks/Video/Song Share/Subathon menulis kembali
+  ke kedua tabel itu.
+- Gift, antrean, overlay, dan OCR bukti masih pengujian lokal di browser;
+  real-time server dan OCR server menyusul. Skema di
+  `sql/01-skema-awal.sql` harus sudah dijalankan di project Supabase.
+- Uji mock Supabase: `node uji-supabase.js`.
