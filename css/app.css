@@ -910,3 +910,11 @@ textarea{resize:none;max-width:100%}
   .message-field textarea{height:calc(6*1.55em + 24px);min-height:calc(6*1.55em + 24px)}
   .streamer-card .gift-form .message-field textarea{height:calc(6*1.55em + 22px);min-height:calc(6*1.55em + 22px)}
 }
+
+/* v33 halaman streamer: tombol geser dan hitungan di bawahnya rapat.
+   Akar jarak lebar: min-height:48px kolom umum membuat kotak slider
+   48px (rel di tengah, ruang kosong atas-bawah), dan margin hitungan
+   tertimpa aturan .gift-form>p (16px). Keduanya dimatikan khusus
+   slider + hitungannya, selector lebih khusus dari aturan penimpa. */
+.streamer-card .gift-form input.slider{display:block;height:24px;min-height:0;margin:2px 0 0}
+.streamer-card .gift-form>p.slider-result{margin:1px 0 0;line-height:1.45}
