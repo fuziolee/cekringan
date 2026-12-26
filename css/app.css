@@ -461,3 +461,98 @@ fieldset:disabled{opacity:.62}
 .btn:disabled{cursor:not-allowed;box-shadow:none;filter:grayscale(.25)}
 input:disabled{cursor:not-allowed}
 .auth-form fieldset>p{margin:22px 0 0}
+
+/* Halaman Masuk: pengenalan kiri, formulir kanan, kolom sejajar */
+nav a.btn:not([aria-current="page"]){background:transparent;border-color:transparent;box-shadow:none;color:#aebdd2}
+nav a.btn:not([aria-current="page"]):hover{background:#18253f;color:#fff}
+.auth-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.auth-intro,.auth-card{display:flex;flex-direction:column}
+.auth-intro .label,.auth-card .label{align-self:flex-start}
+.auth-intro h1{font-size:32px;line-height:1.18;margin-bottom:12px}
+.auth-lead{font-size:15px;line-height:1.65;margin-bottom:0}
+.auth-intro .mini{margin-top:auto;padding:18px 20px}
+.auth-intro .price{font-size:32px;line-height:1.15}
+.auth-intro .price span{font-size:15px}
+.auth-intro .mini p{margin:8px 0 0;line-height:1.55}
+.auth-feature{margin:16px 0 0;font-size:14px;line-height:1.55}
+.auth-card h1{font-size:30px;line-height:1.2;margin-bottom:8px}
+.auth-subtitle{margin-bottom:0;line-height:1.6}
+.auth-form{margin-top:6px}
+.auth-form label{margin-top:18px}
+.auth-form input{height:50px;margin-top:7px}
+.auth-form .auth-submit{margin-top:24px}
+.auth-form .auth-submit .btn{width:100%;min-height:50px}
+.auth-note{margin:auto 0 0;padding-top:20px;font-size:14px;line-height:1.55}
+.auth-note a{color:var(--accent-dark);font-weight:700;white-space:nowrap}
+:root[data-theme="gelap"] .auth-note a{color:#fdba74}
+@media(max-width:700px){
+  .auth-layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  .auth-intro{padding:20px}
+  .auth-intro .label{margin-bottom:10px}
+  .auth-intro h1{font-size:24px;line-height:1.25;margin-bottom:8px}
+  .auth-lead{font-size:14.5px;line-height:1.55}
+  .auth-intro .mini{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:14px 16px}
+  .auth-intro .price{font-size:24px;white-space:nowrap}
+  .auth-intro .price span{font-size:13px}
+  .auth-intro .mini p{margin:0;text-align:right;font-size:13.5px;line-height:1.5}
+  .auth-feature{display:none}
+  .auth-card{padding:22px 20px}
+  .auth-card h1{font-size:27px}
+  .auth-note{padding-top:18px}
+}
+
+/* Masuk/Daftar: tanpa navigasi, hanya logo di atas */
+body.auth-mode .sidebar,body.auth-mode .footer{display:none}
+body.auth-mode .shell{display:block}
+body.auth-mode .content{padding:0}
+body.auth-mode .wrap{max-width:1040px}
+.auth-brand{display:flex;align-items:center;gap:10px;font-size:25px;font-weight:900;letter-spacing:-.02em;color:var(--ink);margin:0 0 28px}
+@media(max-width:700px){
+  body.auth-mode .wrap{padding:24px 16px 28px}
+  .auth-brand{margin-bottom:20px}
+}
+
+/* Masuk/Daftar v4: layar terbagi gaya OLE, panel navy + formulir */
+body.auth-mode .wrap{max-width:none;padding:0}
+.auth-shell{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);min-height:100vh}
+.auth-intro{background:radial-gradient(720px 420px at 85% -10%,rgba(249,115,22,.28),transparent 60%),linear-gradient(160deg,#0d1730,#0a1128 55%,#0c1429);color:#eef3fb;padding:44px 56px;display:flex;flex-direction:column}
+.auth-intro .auth-brand{color:#fff;margin:0;font-size:26px}
+.auth-intro-main{margin:auto 0;padding:48px 0}
+.auth-intro h1{font-size:44px;line-height:1.12;letter-spacing:-.025em;color:#fff;margin:0 0 16px;max-width:15ch}
+.auth-lead{font-size:16px;line-height:1.65;color:#aebdd2;margin:0;max-width:46ch}
+.auth-features{list-style:none;margin:32px 0 0;padding:0;display:grid;gap:14px}
+.auth-features li{display:flex;align-items:flex-start;gap:12px;font-size:15px;line-height:1.5;color:#dbe5f3}
+.auth-features svg{width:20px;height:20px;flex:none;color:var(--accent);margin-top:1px}
+.auth-price{display:flex;align-items:center;gap:24px;border-top:1px solid rgba(174,189,210,.22);padding-top:26px}
+.auth-price .price{font-size:34px;color:#fff;white-space:nowrap}
+.auth-price .price span{font-size:15px;color:#aebdd2}
+.auth-price p{margin:0;font-size:14px;line-height:1.55;color:#aebdd2}
+.auth-price p b{color:#fff}
+.auth-panel{display:flex;align-items:center;justify-content:center;padding:44px 40px;background:var(--bg)}
+:root[data-theme="gelap"] .auth-panel{background:#0b1322}
+.auth-card{width:100%;max-width:430px}
+.auth-card h1{font-size:32px;line-height:1.18;letter-spacing:-.02em;margin:0 0 10px}
+.auth-subtitle{font-size:15px;line-height:1.6;margin:0}
+.auth-card .notice{margin-top:20px}
+.auth-form{margin-top:8px}
+.auth-form label{margin-top:20px}
+.auth-form input{height:52px;margin-top:8px;background:#fff}
+:root[data-theme="gelap"] .auth-form input{background:#121e33;border-color:#2b3d5c;color:#eef3fb}
+.auth-form .auth-submit{margin-top:28px}
+.auth-form .auth-submit .btn{width:100%;min-height:52px;font-size:15.5px}
+.auth-forgot{margin:12px 0 0;text-align:right;font-size:14px}
+.auth-forgot a{color:var(--accent-dark);font-weight:700}
+:root[data-theme="gelap"] .auth-forgot a{color:#fdba74}
+.auth-back{margin:16px 0 0}
+.auth-back .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px}
+.auth-note{margin:24px 0 0;padding-top:22px;border-top:1px solid var(--line);font-size:14px;line-height:1.55;text-align:center}
+@media(max-width:860px){
+  .auth-shell{grid-template-columns:minmax(0,1fr);min-height:0}
+  /* HP: tanpa panel hitam, cukup logo Cekringan di atas formulir */
+  .auth-intro{background:none;color:var(--ink);padding:24px 22px 0}
+  .auth-intro .auth-brand{color:var(--ink);font-size:23px}
+  .auth-intro-main,.auth-price{display:none}
+  .auth-panel{padding:26px 22px 40px;align-items:flex-start}
+  .auth-card{max-width:none}
+  .auth-card h1{font-size:27px}
+}
