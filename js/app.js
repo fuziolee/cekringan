@@ -1476,6 +1476,7 @@ pages.kontrol=function(contoh=false){
       </section>`)}
     ${panel('lagu',`
       <section class="kontrol-section kontrol-first">
+        <div class="kontrol-song-card">
         <h2>Lagu sedang diputar</h2>
         ${song?`<div class="kontrol-song-now"><div class="kontrol-song-row"><div class="cover">♪</div>
           <div class="kontrol-song-main"><div class="kontrol-song-title">${esc(songTitle(song))}</div>
@@ -1490,6 +1491,7 @@ pages.kontrol=function(contoh=false){
         <h3>Antrean lagu berikutnya</h3>
         ${songWaiting.length?`<div class="kontrol-queue">${songWaiting.map((q,i)=>kontrolQueueItemHtml(q,i)).join('')}</div>`
         :'<p>Antrean lagu berikutnya kosong.</p>'}
+        </div>
       </section>`)}
     ${panel('milestone',`
       <section class="kontrol-section kontrol-first">
