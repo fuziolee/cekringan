@@ -1457,3 +1457,20 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 /* v57 Tab Overlay aktif langsung terlihat penuh, geser mendatar
    di barisnya tanpa animasi lambat yang memotong label tab. */
 .overlay-tabs{scroll-behavior:auto}
+
+/* v58 Jarak rapat sub menu ke kolom bawahnya: Kontrol Live panel
+   pertama langsung rapat di bawah sub menu (sebelumnya margin +
+   padding section + margin kartu menumpuk sampai 40px), Overlay
+   teks pertama sub menu Teks, Video, Lagu, Milestone, Subathon
+   rapat ke kolom sub menu di atasnya. Umum tidak diubah. */
+.kontrol-panel>.kontrol-queue-toggle{margin-top:8px}
+.kontrol-panel>.kontrol-section.kontrol-first{margin-top:8px;padding-top:0}
+.kontrol-first .kontrol-goal-card,.kontrol-first .kontrol-timer-card{margin-top:0}
+#overlay-panel-teks,#overlay-panel-video,#overlay-panel-lagu,
+#overlay-panel-milestone,#overlay-panel-subathon{margin-top:8px}
+#overlay-panel-teks>.card,#overlay-panel-video>.card,#overlay-panel-lagu>.card,
+#overlay-panel-milestone>.card,#overlay-panel-subathon>.card{padding-top:12px}
+#overlay-panel-teks>.card>.toggle-row:first-child,
+#overlay-panel-video>.card>.toggle-row:first-child{padding-top:2px}
+#overlay-panel-lagu>.card>p:first-child,#overlay-panel-milestone>.card>p:first-child,
+#overlay-panel-subathon>.card>p:first-child{margin-top:0}
