@@ -1275,7 +1275,7 @@ function parseMediaLink(link){
 }
 function mediaEmbedHtml(item, muted, frameClass='main-frame'){
   const media=parseMediaLink(item.mediaLink);
-  if(!media) return `<div class="video media-fallback">▶<span>Link video penonton: ${esc(item.mediaLink||'tidak ada link')}</span></div>`;
+  if(!media) return `<div class="video media-fallback">▶<span>${esc(item.mediaLink||'')}</span></div>`;
   const src=media.kind==='youtube'
     ? `https://www.youtube.com/embed/${media.id}?autoplay=1&mute=${muted?1:0}&enablejsapi=1&rel=0`
     : `https://www.tiktok.com/embed/v2/${media.id}`;
@@ -1329,8 +1329,7 @@ function heldHtml(store){
   if(!held.length) return '';
   return `<div class="held-stack">${held.map(q=>`<div class="held-card">
     <b><span class="alert-nama">${esc(q.name)}</span> mengirim <span class="alert-amount">${rp(q.amount)}</span></b>
-    <span>Gift besar menunggu persetujuan · “${esc(q.message)}”</span>
-    <span>${q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Teks'} ditahan. Streamer memeriksa uang masuk sebelum menyetujui.</span></div>`).join('')}</div>`;
+    <span>“${esc(q.message)}”</span></div>`).join('')}</div>`;
 }
 function milestoneHtml(store){
   const pct=milestoneProgress(store);
@@ -1341,8 +1340,7 @@ function milestoneHtml(store){
 function subathonHtml(store){
   if(!store.subathon.enabled) return '';
   return `<div class="subathon-card"><span>Waktu Tersisa</span>
-    <b data-subathon-timer>${formatClock(store.subathon.remainingSeconds)}</b>
-    <small>${rp(store.subathon.ruleAmount)} = tambah ${store.subathon.ruleMinutes} menit${store.subathon.running?'':' · dijeda'}</small></div>`;
+    <b data-subathon-timer>${formatClock(store.subathon.remainingSeconds)}</b></div>`;
 }
 function songCardHtml(store){
   const song=currentSong(store);
@@ -1350,7 +1348,6 @@ function songCardHtml(store){
   const noticeItem=store.songNotice && store.songNotice.expiresAt>Date.now()
     ? songQueue(store).find(q=>q.id===store.songNotice.itemId) : null;
   const next=nextSongs(store);
-  const pausedByVideo=songPausedByVideo(store);
   return `<div class="song-stack">
     ${noticeItem?`<div class="song-notice alert-bentuk-${store.settings.alertShape||'kartu'}">
       <b><span class="alert-nama">${esc(noticeItem.name)}</span> mengirim <span class="alert-amount">${rp(noticeItem.amount)}</span></b>
@@ -1360,11 +1357,11 @@ function songCardHtml(store){
     <div class="song-card">
       <div class="song-now"><div class="cover">♪</div><div class="song-text">
         <b>${song?esc(songTitle(song)):'Song Share terbuka'}</b>
-        <span>${song?`dari ${esc(song.name)} · ${song.durationSeconds} detik${pausedByVideo?' · berhenti sementara, video diputar':store.control.song.paused?' · dijeda':''}${store.control.song.muted?' · mute':''}`:'Belum ada lagu, kirim gift lagu untuk memutar'}</span>
+        <span>${song?`dari ${esc(song.name)}`:'Belum ada lagu, kirim gift lagu untuk memutar'}</span>
       </div></div>
       ${song?songAudioHtml(store,song):''}
-      ${store.settings.songListOn?`<div class="song-next"><b>Lagu berikutnya</b>
-        ${next.length?next.map((q,i)=>`<div class="song-next-row"><span>${i+1}. ${esc(songTitle(q))}</span><span>dari ${esc(q.name)}</span></div>`).join(''):'<div class="song-next-row"><span>Antrean lagu kosong</span></div>'}
+      ${store.settings.songListOn&&next.length?`<div class="song-next"><b>Lagu berikutnya</b>
+        ${next.map((q,i)=>`<div class="song-next-row"><span>${i+1}. ${esc(songTitle(q))}</span><span>dari ${esc(q.name)}</span></div>`).join('')}
       </div>`:''}
     </div></div>`;
 }
@@ -1392,13 +1389,11 @@ function overlayTestHtml(store,step){
   const alertCls=`alert-card ${step} alert-bentuk-${set.alertShape||'kartu'} alert-pos-bawah alert-size-${set.alertTextSize} alert-anim-${set.alertAnimation}`;
   if(step==='teks') return `<div class="${alertCls}">
       ${alertHeadHtml('Budi',10000)}
-      <p class="alert-message">“Semangat live-nya bang!”</p>
-      <p class="alert-meta">Teks tampil 10 detik${set.ttsOn?' · TTS dibacakan':''}</p></div>`;
+      <p class="alert-message">“Semangat live-nya bang!”</p></div>`;
   if(step==='video') return `<div class="${alertCls}">
       ${alertHeadHtml('Budi',20000)}
       <div class="media-wrap"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div></div>
-      <p class="alert-message">“Video ini lucu banget bang!”</p>
-      <p class="alert-meta">Video diputar 200 detik${set.ttsOn?' · TTS dibacakan':''}</p></div>`;
+      <p class="alert-message">“Video ini lucu banget bang!”</p></div>`;
   if(step==='lagu'){
     const contoh=structuredClone(store);
     contoh.settings={...set,songStay:true,songListOn:true,songListMax:Math.max(3,set.songListMax||4)};
@@ -1439,19 +1434,16 @@ pages.overlay=function(contoh=false){
   const item=claimCurrent(store);
   claimSong(store);
   const top=`${milestoneHtml(store)}${subathonHtml(store)}${heldHtml(store)}${songCardHtml(store)}`;
-  if(!item) return `<div class="overlay-stage ${contoh?'contoh-latar':''}" style="--alert-accent:${store.settings.alertAccent}">${top}
-    <div class="alert-card"><b>Overlay Cekringan siap</b><p>Menunggu gift masuk. Antrean utama kosong${store.control.queuePaused?' · antrean dijeda':''}.</p></div></div>`;
+  if(!item) return `<div class="overlay-stage ${contoh?'contoh-latar':''}" style="--alert-accent:${store.settings.alertAccent}">${top}</div>`;
   const tts=ttsEligible(store,item);
   const body=item.tab==='video'
-    ? `<div class="media-wrap ${store.control.blur?'blurred':''}" data-refresh="${store.control.refreshNonce}">${tts?'<div class="video media-fallback">♪<span>TTS dibacakan sebelum video</span></div>':mediaEmbedHtml(item,store.control.muted)}</div>`
-    : item.mediaLink?`<p class="manual-link">Link manual dari penonton: ${esc(item.mediaLink)}</p>`:'';
+    ? `<div class="media-wrap ${store.control.blur?'blurred':''}" data-refresh="${store.control.refreshNonce}">${tts?'<div class="video media-fallback" aria-hidden="true">♪</div>':mediaEmbedHtml(item,store.control.muted)}</div>`
+    : item.mediaLink?`<p class="manual-link">${esc(item.mediaLink)}</p>`:'';
   return `<div class="overlay-stage ${contoh?'contoh-latar':''}" style="--alert-accent:${store.settings.alertAccent}" data-current-id="${item.id}">${top}
     <div class="alert-card ${item.tab} ${(item.tab==='teks'||item.tab==='video')?'alert-bentuk-'+(store.settings.alertShape||'kartu'):''} alert-pos-${store.settings.alertPosition} alert-size-${store.settings.alertTextSize} alert-anim-${store.settings.alertAnimation}">
       ${alertHeadHtml(item.name,item.amount)}
       ${body}
       <p class="alert-message">“${esc(item.message)}”</p>
-      <p class="alert-meta">${item.tab==='video'?`Video diputar ${item.durationSeconds} detik`:'Teks tampil 10 detik'}${tts?' · TTS dibacakan':''}${store.control.paused?' · dijeda':''}${store.control.muted?' · mute':''}${store.control.blur?' · blur':''}</p>
-      ${item.mediaLink && item.tab==='teks'?'<p class="alert-meta">Streamer dapat memutar link manual di atas.</p>':''}
     </div></div>`;
 };
 // Ikon tombol kontrol: satu sumber simbol, semua tombol bersimbol.
