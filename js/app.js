@@ -879,7 +879,7 @@ function contohAlertHtml(set){
     ${card('teks',`<div class="contoh-card">${head('Budi','Rp10.000','Semangat live-nya bang!')}</div>`)}
     ${card('video',`<div class="contoh-card"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div>${head('Budi','Rp20.000','Video ini lucu banget bang!')}</div>`)}
     ${card('lagu',`<div class="contoh-notice"><b><span class="contoh-nama">Budi</span> mengirim <span class="contoh-nominal">Rp10.000</span></b><span>“Lagunya enak bang!”</span><span class="contoh-judul-lagu">Judul lagu pilihan penonton - Nama penyanyi</span><span class="contoh-antrean">Lagu sudah masuk daftar putar</span></div>
-    <div class="contoh-card contoh-song"><div class="contoh-song-now"><span class="contoh-song-icon" aria-hidden="true">♪</span><div class="contoh-song-text"><b>Judul lagu pilihan penonton</b><span>Nama penyanyi · dari Budi</span></div><span class="contoh-song-time">1:24 / 3:45</span></div>
+    <div class="contoh-card contoh-song"><div class="contoh-song-now"><span class="contoh-song-icon" aria-hidden="true">♪</span><div class="contoh-song-text"><b>Judul lagu pilihan penonton - Nama penyanyi</b><span>dari Budi</span></div><span class="contoh-song-time">1:24 / 3:45</span></div>
     <span class="contoh-bar"><span style="width:37%"></span></span>
     <div class="contoh-next"><b>Berikutnya</b>
       <div class="contoh-next-row"><span>Judul lagu berikutnya - Nama penyanyi</span><span>dari Rian</span></div>
@@ -1762,6 +1762,9 @@ function subathonHtml(store){
   return `<div class="subathon-card alert-bentuk-${store.settings.alertShape||'kartu'}"><span>Waktu Tersisa</span>
     <b data-subathon-timer>${formatClock(store.subathon.remainingSeconds)}</b></div>`;
 }
+// v117 user 2026-12-28: nama penyanyi lagu diputar di samping
+// judul (Judul - Penyanyi), dari + nama pengirim di bawahnya,
+// sama daftar berikutnya/Kontrol Live. Contoh alert ikut.
 // v112 Timer lagu di overlay penonton: sisa waktu + bar
 // kemajuan, sama seperti Kontrol Live (v110), bergerak tiap
 // detik lewat data-sisa-song/data-song-progress.
@@ -1781,8 +1784,8 @@ function songCardHtml(store){
       <span class="song-antrean">Lagu sudah masuk daftar putar</span></div>`:''}
     <div class="song-card">
       <div class="song-now"><div class="cover">♪</div><div class="song-text">
-        <b>${song?esc(songTitle(song)):'Song Share terbuka'}</b>
-        <span>${song?`${songArtist(song)?esc(songArtist(song))+' · ':''}dari ${esc(song.name)}`:'Belum ada lagu, kirim gift lagu untuk memutar'}</span>
+        <b>${song?esc(songTitleArtist(song)):'Song Share terbuka'}</b>
+        <span>${song?`dari ${esc(song.name)}`:'Belum ada lagu, kirim gift lagu untuk memutar'}</span>
       </div></div>
       ${song?`<div class="song-timer"><span>Sisa <b data-sisa-song>${formatSisa(sisaDetik(song,store.control.song.paused||songPausedByVideo(store)))}</b></span><span>dari ${formatSisa(song.durationSeconds)}</span></div>
       <div class="song-progress" role="progressbar" aria-label="Kemajuan lagu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${kemajuanLagu(song,store.control.song.paused||songPausedByVideo(store))}"><span data-song-progress style="width:${kemajuanLagu(song,store.control.song.paused||songPausedByVideo(store))}%"></span></div>`:''}
