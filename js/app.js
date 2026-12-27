@@ -1539,7 +1539,7 @@ pages.kontrol=function(contoh=false){
         ${held.length?held.map(q=>`<div class="kontrol-gift-card">
           <div class="kontrol-gift-top"><div><div class="kontrol-gift-amount">${rp(q.amount)}</div>
           <div class="kontrol-gift-from">dari <b>${esc(q.name)}</b></div></div>
-          <span class="kontrol-gift-badge">Di atas batas<br>${rp(store.settings.autoplayLimit)}</span></div>
+          <span class="kontrol-gift-limit">Di atas batas<br>${rp(store.settings.autoplayLimit)}</span></div>
           ${kontrolMessageHtml(q.message,true)}
           <p class="kontrol-gift-note">${q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Teks'} belum diputar. Periksa dulu uangnya sudah masuk ke dompet/rekening kamu.</p>
           <label class="kontrol-gift-check check"><input type="checkbox" data-approve-check><span>Sudah kuperiksa, uangnya masuk</span></label>
