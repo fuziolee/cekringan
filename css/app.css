@@ -1358,3 +1358,48 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 }
 :root[data-theme="gelap"] .contoh-alert-head span{color:#aebdd2}
 :root[data-theme="gelap"] .appearance-form .contoh-stage{background:repeating-conic-gradient(#16233c 0% 25%,#0f1930 0% 50%) 0 0/22px 22px}
+
+/* v47 Bentuk alert dropdown: Kartu gelap atau Tulisan saja
+   transparan tanpa kartu seperti Sociabuzz, untuk pemberitahuan
+   gift. Video dan kartu lagu yang diputar tetap tampil biasa.
+   Menu ubahnya dropdown custom yang sama seperti pilihan lain. */
+.overlay-five{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.overlay-five label{margin-top:12px}
+.appearance-form .contoh-stage.alert-bentuk-tulisan{background:repeating-conic-gradient(#8fa3ba 0% 25%,#aebfd2 0% 50%) 0 0/22px 22px}
+.contoh-stage.alert-bentuk-tulisan [data-contoh-panel="teks"] .contoh-card,
+.contoh-stage.alert-bentuk-tulisan .contoh-notice{background:transparent;border:0;box-shadow:none;text-align:center}
+.contoh-stage.alert-bentuk-tulisan [data-contoh-panel="teks"] .contoh-head b,
+.contoh-stage.alert-bentuk-tulisan .contoh-notice b{font-size:24px;color:#fff;text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
+.contoh-stage.alert-bentuk-tulisan [data-contoh-panel="teks"] .contoh-pesan,
+.contoh-stage.alert-bentuk-tulisan .contoh-notice>span{font-size:19px;color:#fff;text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
+.contoh-stage.alert-bentuk-tulisan.alert-size-kecil [data-contoh-panel="teks"] .contoh-head b,
+.contoh-stage.alert-bentuk-tulisan.alert-size-kecil .contoh-notice b{font-size:20px}
+.contoh-stage.alert-bentuk-tulisan.alert-size-kecil [data-contoh-panel="teks"] .contoh-pesan,
+.contoh-stage.alert-bentuk-tulisan.alert-size-kecil .contoh-notice>span{font-size:16.5px}
+.contoh-stage.alert-bentuk-tulisan.alert-size-besar [data-contoh-panel="teks"] .contoh-head b,
+.contoh-stage.alert-bentuk-tulisan.alert-size-besar .contoh-notice b{font-size:28px}
+.contoh-stage.alert-bentuk-tulisan.alert-size-besar [data-contoh-panel="teks"] .contoh-pesan,
+.contoh-stage.alert-bentuk-tulisan.alert-size-besar .contoh-notice>span{font-size:22px}
+.alert-card.alert-bentuk-tulisan{background:transparent;border:0;box-shadow:none}
+.alert-card.alert-bentuk-tulisan .alert-head,
+.alert-card.alert-bentuk-tulisan .alert-message,
+.alert-card.alert-bentuk-tulisan .alert-meta,
+.alert-card.alert-bentuk-tulisan .manual-link{text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
+.alert-card.alert-bentuk-tulisan .alert-meta{color:#fff}
+.alert-card.alert-bentuk-tulisan .alert-amount,
+.song-notice.alert-bentuk-tulisan .alert-amount{background:transparent;color:var(--alert-accent,var(--accent));padding:0}
+.song-notice.alert-bentuk-tulisan{background:transparent;border:0;box-shadow:none;color:#fff;text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
+@media(max-width:700px){
+  .overlay-five{grid-template-columns:1fr}
+  .contoh-stage.alert-bentuk-tulisan [data-contoh-panel="teks"] .contoh-head b,
+  .contoh-stage.alert-bentuk-tulisan .contoh-notice b{font-size:20px}
+  .contoh-stage.alert-bentuk-tulisan [data-contoh-panel="teks"] .contoh-pesan,
+  .contoh-stage.alert-bentuk-tulisan .contoh-notice>span{font-size:16.5px}
+  .contoh-stage.alert-bentuk-tulisan.alert-size-besar [data-contoh-panel="teks"] .contoh-head b,
+  .contoh-stage.alert-bentuk-tulisan.alert-size-besar .contoh-notice b{font-size:23px}
+  .contoh-stage.alert-bentuk-tulisan.alert-size-besar [data-contoh-panel="teks"] .contoh-pesan,
+  .contoh-stage.alert-bentuk-tulisan.alert-size-besar .contoh-notice>span{font-size:19px}
+}
+
+/* Nama pengirim ikut warna aksen alert supaya jelas. */
+.contoh-nama,.alert-nama{color:var(--alert-accent,var(--accent))}
