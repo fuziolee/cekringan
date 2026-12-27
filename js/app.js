@@ -6,6 +6,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const DEFAULTS = {
   pricePerSecond: 100, minText: 1000, minMedia: 2000, minTts: 2000,
   maxDuration: 300, autoplayLimit: 100000, queueMode: 'tanpa-batas',
+  queueMaxCount: 20, queueMaxWaitMinutes: 30,
   textOn: true, ttsOn: true, ttsBeforeVideo: true,
   videoOn: true, videoYoutube: true, videoTiktok: true, videoVolume: 70,
   songStay: true, songListOn: true, songListMax: 4,
@@ -21,6 +22,7 @@ const TABS = [
 ];
 let activeTab = 'teks';
 let kontrolTab = 'video';
+let overlayTab = 'umum';
 
 // ===== Ronde 2: alur link gift lokal untuk pengujian =====
 // PENTING: pemeriksaan bukti di sini hanya pengujian lokal di browser.
@@ -188,6 +190,7 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,
   settings:{textOn:DEFAULTS.textOn,minText:DEFAULTS.minText,pricePerSecond:DEFAULTS.pricePerSecond,minMedia:DEFAULTS.minMedia,
     maxDuration:DEFAULTS.maxDuration,catalog:[...DEFAULTS.catalog],textCatalog:[...DEFAULTS.textCatalog],
     ttsOn:DEFAULTS.ttsOn,ttsBeforeVideo:DEFAULTS.ttsBeforeVideo,minTts:DEFAULTS.minTts,autoplayLimit:DEFAULTS.autoplayLimit,
+    queueMode:DEFAULTS.queueMode,queueMaxCount:DEFAULTS.queueMaxCount,queueMaxWaitMinutes:DEFAULTS.queueMaxWaitMinutes,
     videoOn:DEFAULTS.videoOn,videoYoutube:DEFAULTS.videoYoutube,videoTiktok:DEFAULTS.videoTiktok,videoVolume:DEFAULTS.videoVolume,
     songStay:DEFAULTS.songStay,songListOn:DEFAULTS.songListOn,songListMax:DEFAULTS.songListMax,
     alertAccent:DEFAULTS.alertAccent,alertTextSize:DEFAULTS.alertTextSize,alertPosition:DEFAULTS.alertPosition,
@@ -512,7 +515,9 @@ function applyStreamerRows(store,user,streamer,settings){
     set.pricePerSecond=settings.price_per_second; set.minText=settings.min_text_amount;
     set.minMedia=settings.min_media_amount; set.minTts=settings.min_tts_amount;
     set.maxDuration=settings.max_duration_seconds; set.autoplayLimit=settings.autoplay_limit;
-    set.queueMode=settings.queue_mode==='unlimited'?'tanpa-batas':settings.queue_mode;
+    set.queueMode=settings.queue_mode==='max_count'?'jumlah':settings.queue_mode==='max_wait_seconds'?'waktu':'tanpa-batas';
+    if(settings.queue_limit>0){ if(set.queueMode==='jumlah') set.queueMaxCount=settings.queue_limit;
+      if(set.queueMode==='waktu') set.queueMaxWaitMinutes=Math.max(1,Math.round(settings.queue_limit/60)); }
     set.ttsOn=settings.tts_enabled; set.ttsBeforeVideo=settings.tts_timing!=='after';
     if(Array.isArray(settings.catalog_amounts)&&settings.catalog_amounts.length) set.catalog=settings.catalog_amounts;
     if(Array.isArray(settings.text_catalog_amounts)&&settings.text_catalog_amounts.length) set.textCatalog=settings.text_catalog_amounts;
@@ -621,6 +626,8 @@ async function saveStreamerToSupabase(store){
     streamer_id:store.account.id,price_per_second:set.pricePerSecond,
     min_text_amount:set.minText,min_media_amount:set.minMedia,min_tts_amount:set.minTts,
     max_duration_seconds:set.maxDuration,autoplay_limit:set.autoplayLimit,
+    queue_mode:set.queueMode==='jumlah'?'max_count':set.queueMode==='waktu'?'max_wait_seconds':'unlimited',
+    queue_limit:set.queueMode==='jumlah'?set.queueMaxCount:set.queueMode==='waktu'?set.queueMaxWaitMinutes*60:null,
     tts_enabled:set.ttsOn,tts_timing:set.ttsBeforeVideo?'before':'after',
     catalog_amounts:set.catalog,text_catalog_amounts:set.textCatalog,
     banned_words:store.bannedWords,song_share_stay_enabled:set.songStay,
@@ -640,6 +647,7 @@ function updateNav(store,route=''){
   document.body.classList.toggle('auth-mode',route==='masuk' || route==='daftar' || route==='lupa-kata-sandi');
   document.body.classList.toggle('streamer-mode',route==='streamer');
   document.body.classList.toggle('kontrol-mode',route==='kontrol' || route==='kontrol-contoh');
+  document.body.classList.toggle('overlay-settings-mode',route==='pengaturan-overlay');
   const items=navItems(store,route);
   document.querySelectorAll('[data-nav]').forEach(el=>{ el.hidden=!items.includes(el.dataset.nav); });
   document.querySelectorAll('[data-nav-group]').forEach(el=>{
@@ -719,14 +727,10 @@ const pages = {
   },
   profil(){
     const store=loadStore();
-    const rows = [
-      ['Batas putar otomatis', rp(store.settings.autoplayLimit), 'Gift di atas batas tetap masuk, video ditahan sampai streamer memeriksa uang masuk'],
-      ['Antrean', 'Tanpa batas', 'Streamer dapat mengatur jumlah atau perkiraan waktu tunggu']
-    ];
     const w=store.profile.wallet;
     return `<div class="label">Profil streamer · contoh data</div>
       <section class="card"><h1 class="page-title">Profil</h1>
-      <p>Identitas halaman, foto profil, wallet/bank, QRIS, tampilan, bahasa, akun, dan langganan. Atur nominal Teks dan Video ada di menu Overlay.</p>
+      <p>Identitas halaman, foto profil, wallet/bank, QRIS, tampilan, bahasa, akun, dan langganan. Nominal, gift besar, dan antrean diatur di menu Overlay.</p>
       <div class="profile-head">${avatarHtml(store)}
       <div><h2>${esc(store.profile.name)}</h2><p class="hint">cekringan.id/${esc(store.profile.slug)} · contoh nama halaman</p></div></div>
       <form class="profile-form" novalidate>
@@ -785,109 +789,144 @@ const pages = {
         <label>Ulangi kata sandi baru<input name="repeatPassword" type="password" minlength="8" required></label>
         <p><button class="btn" type="submit">Ubah kata sandi</button></p><div class="form-result"></div>
       </form></section>
-      <section class="card"><h2>Gift besar dan antrean</h2>
-      ${rows.map(([a,b,c])=>`<div class="row"><span><b>${a}</b><br><span class="hint">${c}</span></span><b>${b}</b></div>`).join('')}
-      <p class="hint">Atur nominal Teks, Video, dan kata terlarang ada di menu Overlay.</p></section>
       ${langgananHtml(store)}
       </div>`;
   },
-  overlaySettings(){
-    const store=loadStore();
+  overlaySettings(tab){
+    const store=loadStore(), set=store.settings;
+    if(['umum','teks','video','lagu','milestone','subathon'].includes(tab)) overlayTab=tab;
     const base=typeof location!=='undefined' ? location.href.split('#')[0] : '';
-    return `<div class="label">Pengaturan overlay live stream · contoh data</div>
-      <section class="card"><h1 class="page-title">Overlay</h1>
-      <p>Link untuk OBS, atur nominal Teks dan Video, kata terlarang, dan tampilan gift saat live. Profil, QRIS, dan langganan ada di menu Profil.</p>
-      <div class="notice">Akun dan profil sudah terhubung Supabase. Gift dan antrean masih pengujian lokal di browser ini; real-time server menyusul.</div>
-      <h3>Link overlay OBS</h3>
+    const tabBtn=(id,label)=>`<button type="button" class="${overlayTab===id?'active':''}" data-overlay-tab="${id}" role="tab" aria-selected="${overlayTab===id}">${label}</button>`;
+    const panel=(id,inner)=>`<div class="overlay-panel${overlayTab===id?' show':''}" id="overlay-panel-${id}" ${overlayTab===id?'':'hidden'}>${inner}</div>`;
+    const opt=(v,l,cur)=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`;
+    const terkumpul=store.milestone.collected, target=store.milestone.target;
+    return `<div class="kontrol-mobile-head"><span class="brand-dot"></span>Cekringan</div>
+      <section class="card overlay-card"><div class="overlay-body">
+      <div class="kontrol-head-row"><h1 class="page-title">Overlay</h1><span class="kontrol-contoh">data contoh</span></div>
+      <div class="overlay-tabs" role="tablist" aria-label="Sub menu Overlay">${tabBtn('umum','Umum')}${tabBtn('teks','Teks')}${tabBtn('video','Video')}${tabBtn('lagu','Lagu')}${tabBtn('milestone','Milestone')}${tabBtn('subathon','Subathon')}</div>
+      ${panel('umum',`<div class="overlay-grid">
+      <section class="card"><h2>Link overlay OBS</h2>
       <p>Tambahkan sebagai Browser Source di OBS. Latar transparan, hanya gift yang tampil ke penonton.</p>
       <p class="link-box">${esc(base)}#/overlay</p>
-      <p><a class="btn" href="#/overlay" target="_blank" rel="noopener">Buka overlay</a>
+      <p class="overlay-actions"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/overlay">Salin link</button>
+      <a class="btn" href="#/overlay" target="_blank" rel="noopener">Buka overlay</a>
       <button class="btn ghost" type="button" data-test-overlay>Tes overlay</button>
       <button class="btn ghost" type="button" data-test-besar>Contoh gift besar</button></p>
-      <h3>Link Kontrol Live untuk dock OBS</h3>
+      <div class="form-result"></div></section>
+      <section class="card"><h2>Link Kontrol Live</h2>
       <p>Tambahkan sebagai Custom Browser Dock di OBS, atau buka di HP. Panel ini hanya terlihat streamer, tidak masuk ke live.</p>
       <p class="link-box">${esc(base)}#/kontrol</p>
-      <p><a class="btn ghost" href="#/kontrol">Buka Kontrol Live</a></p>
+      <p class="overlay-actions"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/kontrol">Salin link</button>
+      <a class="btn ghost" href="#/kontrol">Buka Kontrol Live</a></p>
       <div class="form-result"></div></section>
-      <div class="settings-stack">
-      <section class="card"><h2>Teks</h2>
-      <form class="text-settings-form" novalidate>
-        ${toggleHtml('textOn','Teks penonton di overlay',store.settings.textOn)}
-        ${toggleHtml('ttsOn','Suara pesan (TTS)',store.settings.ttsOn)}
-        <label>Nominal minimal teks (Rp, kelipatan Rp500)<input name="minText" type="number" min="1000" step="500" value="${store.settings.minText}" required></label>
-        <label>Nominal minimal TTS (Rp, kelipatan Rp500)<input name="minTts" type="number" min="2000" step="500" value="${store.settings.minTts}" required></label>
-        ${itemListHtml('textCatalog','Katalog nominal teks (Rp, kelipatan Rp500)',store.settings.textCatalog,{type:'number',placeholder:'Contoh 5000',addLabel:'nominal'})}
+      <form class="card wide gift-queue-form" novalidate><h2>Gift besar dan antrean</h2>
+      <div class="overlay-two">
+        <label>Batas putar otomatis (Rp)<input name="autoplayLimit" type="number" min="0" step="500" value="${set.autoplayLimit}" required></label>
+        <label>Batas antrean<select name="queueMode">
+          ${opt('tanpa-batas','Tanpa batas',set.queueMode)}${opt('jumlah','Jumlah gift menunggu',set.queueMode)}${opt('waktu','Perkiraan waktu tunggu',set.queueMode)}
+        </select></label>
+        <label>Maksimal gift menunggu<input name="queueMaxCount" type="number" min="1" step="1" value="${set.queueMaxCount}" required></label>
+        <label>Maksimal perkiraan tunggu (menit)<input name="queueMaxWaitMinutes" type="number" min="1" step="1" value="${set.queueMaxWaitMinutes}" required></label>
+      </div>
+      <p class="overlay-note">Gift di atas batas tetap masuk, jumlah, pengirim, dan pesan tampil di overlay, media ditahan sampai streamer memeriksa uang masuk dan menyetujui di Kontrol Live. Bila batas antrean tercapai, gift baru ditolak sebelum bayar.</p>
+      <p><button class="btn" type="submit">Simpan gift besar dan antrean</button></p><div class="form-result"></div></form>
+      <form class="card wide appearance-form" novalidate><h2>Tampilan overlay</h2>
+      <div class="overlay-three">
+        <label>Warna aksen alert<select name="alertAccent">
+          ${[['#f97316','Orange'],['#0ea5e9','Biru'],['#22c55e','Hijau'],['#a855f7','Ungu'],['#ef4444','Merah']].map(([v,l])=>opt(v,l,set.alertAccent)).join('')}
+        </select></label>
+        <label>Ukuran teks alert<select name="alertTextSize">
+          ${[['kecil','Kecil'],['sedang','Sedang'],['besar','Besar']].map(([v,l])=>opt(v,l,set.alertTextSize)).join('')}
+        </select></label>
+        <label>Posisi alert<select name="alertPosition">
+          ${[['atas','Atas'],['tengah','Tengah'],['bawah','Bawah']].map(([v,l])=>opt(v,l,set.alertPosition)).join('')}
+        </select></label>
+        <label>Animasi alert<select name="alertAnimation">
+          ${[['muncul','Muncul'],['geser','Geser'],['pudar','Pudar']].map(([v,l])=>opt(v,l,set.alertAnimation)).join('')}
+        </select></label>
+      </div>
+      ${toggleHtml('alertSound','Suara alert',set.alertSound)}
+      <div class="appearance-preview alert-pos-${set.alertPosition} alert-size-${set.alertTextSize} alert-anim-${set.alertAnimation}" style="--alert-accent:${set.alertAccent}">
+        <span class="alert-amount">Rp10.000</span><b>Budi mengirim teks</b><span>“Semangat live-nya bang!”</span>
+      </div>
+      <p><button class="btn" type="submit">Simpan tampilan</button></p><div class="form-result"></div></form>
+      </div>`)}
+      ${panel('teks',`<form class="card text-settings-form" novalidate><h2>Teks</h2>
+        ${toggleHtml('textOn','Teks penonton di overlay',set.textOn)}
+        ${toggleHtml('ttsOn','Suara pesan (TTS)',set.ttsOn)}
+        <div class="overlay-two">
+        <label>Nominal minimal teks (Rp, kelipatan Rp500)<input name="minText" type="number" min="1000" step="500" value="${set.minText}" required></label>
+        <label>Nominal minimal TTS (Rp, kelipatan Rp500)<input name="minTts" type="number" min="2000" step="500" value="${set.minTts}" required></label>
+        </div>
+        ${itemListHtml('textCatalog','Katalog nominal teks (Rp, kelipatan Rp500)',set.textCatalog,{type:'number',placeholder:'Contoh 5000',addLabel:'nominal'})}
         <div class="notice">Teks tanpa TTS tampil <b>10 detik</b>. Teks dengan TTS tampil minimal 10 detik, atau sampai TTS selesai <b>+ 2 detik</b> bila bacaannya lebih lama.</div>
         <h3>Kata terlarang</h3>
         <p>Daftar bawaan platform ditambah kata pilihan streamer, tanpa AI. Nama dan pesan penonton diperiksa sebelum link gift dibuat; yang mengandung kata terlarang ditolak sebelum penonton membayar. Huruf besar, huruf berulang, pengganti angka/simbol, spasi/titik di antara huruf, dan kata gabungan tetap dikenali.</p>
         ${itemListHtml('words','Kata tambahan streamer, satu kata per kolom',store.bannedWords,{placeholder:'contoh: spamlink',addLabel:'kata'})}
         <p><button class="btn" type="submit">Simpan Teks</button></p><div class="form-result"></div>
-      </form></section>
-      <section class="card"><h2>Video</h2>
-      <form class="video-settings-form" novalidate>
-        ${toggleHtml('videoOn','Video penonton di overlay',store.settings.videoOn)}
-        ${toggleHtml('videoYoutube','Sumber YouTube',store.settings.videoYoutube)}
-        ${toggleHtml('videoTiktok','Sumber TikTok',store.settings.videoTiktok)}
-        <label>Harga video &amp; lagu per detik (Rp100 sampai Rp10.000)<input name="pricePerSecond" type="number" min="100" max="10000" step="100" value="${store.settings.pricePerSecond}" required></label>
-        <label>Nominal minimal video (Rp, kelipatan Rp500)<input name="minMedia" type="number" min="2000" step="500" value="${store.settings.minMedia}" required></label>
-        <label>Durasi maksimal video (menit, platform maksimal 10)<input name="maxDurationMinutes" type="number" min="1" max="10" step="1" value="${Math.round(store.settings.maxDuration/60)}" required></label>
-        ${itemListHtml('catalog','Katalog nominal video (Rp, kelipatan Rp500)',store.settings.catalog,{type:'number',placeholder:'Contoh 10000',addLabel:'nominal'})}
-        <p class="hint">Katalog sekarang: ${store.settings.catalog.map(n=>rp(n)+' = '+Math.floor(n/store.settings.pricePerSecond)+' detik').join(' · ')}</p>
-        <label>Volume video (${store.settings.videoVolume}%)<input name="videoVolume" type="range" min="0" max="100" step="5" value="${store.settings.videoVolume}"></label>
-        <label>TTS dibacakan<select name="ttsTiming">
-          <option value="sebelum" ${store.settings.ttsBeforeVideo?'selected':''}>Sebelum video</option>
-          <option value="sesudah" ${store.settings.ttsBeforeVideo?'':'selected'}>Sesudah video</option>
-        </select></label>
-        <div class="notice"><b>👁 Tombol mata Blur</b> ada di Kontrol Live. Tekan saat video sedang diputar untuk menyensor gambarnya di overlay, tekan lagi untuk menghilangkan blur.</div>
-        <p><button class="btn" type="submit">Simpan Video</button></p><div class="form-result"></div>
-      </form></section>
-      <section class="card"><h2>Tampilan overlay</h2>
-      <form class="appearance-form" novalidate>
-        <label>Warna aksen alert<select name="alertAccent">
-          ${[['#f97316','Orange'],['#0ea5e9','Biru'],['#22c55e','Hijau'],['#a855f7','Ungu'],['#ef4444','Merah']].map(([v,l])=>`<option value="${v}" ${store.settings.alertAccent===v?'selected':''}>${l}</option>`).join('')}
-        </select></label>
-        <label>Ukuran teks alert<select name="alertTextSize">
-          ${[['kecil','Kecil'],['sedang','Sedang'],['besar','Besar']].map(([v,l])=>`<option value="${v}" ${store.settings.alertTextSize===v?'selected':''}>${l}</option>`).join('')}
-        </select></label>
-        <label>Posisi alert<select name="alertPosition">
-          ${[['atas','Atas'],['tengah','Tengah'],['bawah','Bawah']].map(([v,l])=>`<option value="${v}" ${store.settings.alertPosition===v?'selected':''}>${l}</option>`).join('')}
-        </select></label>
-        <label>Animasi alert<select name="alertAnimation">
-          ${[['muncul','Muncul'],['geser','Geser'],['pudar','Pudar']].map(([v,l])=>`<option value="${v}" ${store.settings.alertAnimation===v?'selected':''}>${l}</option>`).join('')}
-        </select></label>
-        ${toggleHtml('alertSound','Suara alert',store.settings.alertSound)}
-        <div class="appearance-preview alert-pos-${store.settings.alertPosition} alert-size-${store.settings.alertTextSize} alert-anim-${store.settings.alertAnimation}" style="--alert-accent:${store.settings.alertAccent}">
-          <span class="alert-amount">Rp10.000</span><b>Budi mengirim teks</b><span>“Semangat live-nya bang!”</span>
+      </form>`)}
+      ${panel('video',`<form class="card video-settings-form" novalidate><h2>Video</h2>
+        ${toggleHtml('videoOn','Video penonton di overlay',set.videoOn)}
+        ${toggleHtml('videoYoutube','Sumber YouTube',set.videoYoutube)}
+        ${toggleHtml('videoTiktok','Sumber TikTok',set.videoTiktok)}
+        <div class="overlay-three">
+        <label>Harga video &amp; lagu per detik (Rp100 sampai Rp10.000)<input name="pricePerSecond" type="number" min="100" max="10000" step="100" value="${set.pricePerSecond}" required></label>
+        <label>Nominal minimal video (Rp, kelipatan Rp500)<input name="minMedia" type="number" min="2000" step="500" value="${set.minMedia}" required></label>
+        <label>Durasi maksimal video (menit, platform maksimal 10)<input name="maxDurationMinutes" type="number" min="1" max="10" step="1" value="${Math.round(set.maxDuration/60)}" required></label>
         </div>
-        <p><button class="btn" type="submit">Simpan tampilan</button></p><div class="form-result"></div>
-      </form></section>
-      <section class="card"><h2>Song Share</h2>
-      <form class="song-settings-form" novalidate>
-        ${toggleHtml('songStay','Kartu lagu stay di overlay walaupun antrean kosong',store.settings.songStay)}
-        ${toggleHtml('songListOn','Tampilkan daftar lagu berikutnya di overlay',store.settings.songListOn)}
-        <label>Maksimal daftar lagu (1 sampai 10)<input name="songListMax" type="number" min="1" max="10" step="1" value="${store.settings.songListMax}" required></label>
+        ${itemListHtml('catalog','Katalog nominal video (Rp, kelipatan Rp500)',set.catalog,{type:'number',placeholder:'Contoh 10000',addLabel:'nominal'})}
+        <p class="hint">Katalog sekarang: ${set.catalog.map(n=>rp(n)+' = '+Math.floor(n/set.pricePerSecond)+' detik').join(' · ')}</p>
+        <div class="overlay-two">
+        <div><label>Volume video <span data-volume-count>${set.videoVolume}%</span><input class="overlay-volume" name="videoVolume" type="range" min="0" max="100" step="5" value="${set.videoVolume}"></label>
+        <p class="overlay-slider-count">Geser sampai habis untuk volume penuh.</p></div>
+        <label>TTS dibacakan<select name="ttsTiming">
+          <option value="sebelum" ${set.ttsBeforeVideo?'selected':''}>Sebelum video</option>
+          <option value="sesudah" ${set.ttsBeforeVideo?'':'selected'}>Sesudah video</option>
+        </select></label>
+        </div>
+        <div class="notice"><b>Tombol mata Blur</b> ada di Kontrol Live. Tekan saat video sedang diputar untuk menyensor gambarnya di overlay, tekan lagi untuk menghilangkan blur.</div>
+        <p><button class="btn" type="submit">Simpan Video</button></p><div class="form-result"></div>
+      </form>`)}
+      ${panel('lagu',`<form class="card song-settings-form" novalidate><h2>Song Share</h2>
+        <p>Harga lagu per detik mengikuti harga video. Penonton mengirim link lagu, lagu diputar sebagai musik latar dan antreannya terpisah dari antrean utama.</p>
+        ${toggleHtml('songStay','Kartu lagu stay di overlay walaupun antrean kosong',set.songStay)}
+        ${toggleHtml('songListOn','Tampilkan daftar lagu berikutnya di overlay',set.songListOn)}
+        <div class="overlay-two"><label>Maksimal daftar lagu (1 sampai 10)<input name="songListMax" type="number" min="1" max="10" step="1" value="${set.songListMax}" required></label></div>
+        <div class="overlay-song-card"><div class="cover" aria-hidden="true">♪</div><div><b>Judul lagu contoh</b><br><span>dari Dimas · Rp12.000 · 120 detik</span><br><span>Berikutnya: Maya, Putra</span></div></div>
         <p><button class="btn" type="submit">Simpan Song Share</button></p><div class="form-result"></div>
-      </form></section>
-      <section class="card"><h2>Milestone &amp; Goal</h2>
-      <form class="milestone-form" novalidate>
+      </form>`)}
+      ${panel('milestone',`<form class="card milestone-form" novalidate><h2>Milestone &amp; Goal</h2>
+        <p>Target diatur di sini dan bisa diubah saat Milestone sedang berjalan. Terkumpul tetap sama, tidak ulang dari awal. Hanya persenan dan kekurangan yang berubah. Kontrol Live hanya melihat progress.</p>
+        <div class="overlay-two">
         <label>Judul target<input name="title" maxlength="60" value="${esc(store.milestone.title)}" required></label>
-        <label>Target nominal (Rp)<input name="target" type="number" min="1000" step="500" value="${store.milestone.target}" required></label>
-        <p>Terkumpul dari gift: <b>${rp(store.milestone.collected)}</b> · ${milestoneProgress(store)}%</p>
-        <p><button class="btn" type="submit">Simpan Milestone</button>
+        <label>Target nominal (Rp)<input name="target" type="number" min="1000" step="500" value="${target}" required></label>
+        </div>
+        <div class="kontrol-goal-progress" aria-label="Progress Milestone"><span style="width:${Math.min(100,milestoneProgress(store))}%"></span></div>
+        <div class="overlay-stats">
+          <div class="kontrol-detail"><span>Terkumpul</span><b>${rp(terkumpul)}</b></div>
+          <div class="kontrol-detail"><span>Target</span><b>${rp(target)}</b></div>
+          <div class="kontrol-detail"><span>Progress</span><b>${milestoneProgress(store)}%</b></div>
+          <div class="kontrol-detail"><span>Kekurangan</span><b>${rp(Math.max(0,target-terkumpul))}</b></div>
+        </div>
+        <p class="overlay-btns"><button class="btn" type="submit">Simpan Milestone</button>
         <button class="btn ghost" type="button" data-milestone-reset>Reset terkumpul</button></p>
         <div class="form-result"></div>
-      </form></section>
-      <section class="card"><h2>Subathon</h2>
-      <form class="subathon-form" novalidate>
+      </form>`)}
+      ${panel('subathon',`<form class="card subathon-form" novalidate><h2>Subathon</h2>
+        <p>Aturan diatur di sini dan bisa diubah tengah jalan. Sisa waktu tetap sama, tambah waktu dari gift berikutnya mengikuti aturan baru.</p>
         ${toggleHtml('enabled','Subathon (bawaan mati, timer mulai 1 jam)',store.subathon.enabled)}
+        <div class="overlay-three">
         <label>Setiap gift sebesar (Rp)<input name="ruleAmount" type="number" min="500" step="500" value="${store.subathon.ruleAmount}" required></label>
         <label>Waktu bertambah (menit)<input name="ruleMinutes" type="number" min="1" step="1" value="${store.subathon.ruleMinutes}" required></label>
         <label>Maksimal tambah waktu dari gift (menit, 0 = tanpa batas)<input name="maxAddedMinutes" type="number" min="0" step="1" value="${store.subathon.maxAddedMinutes}" required></label>
-        <label>Kalkulator dukungan: jika ada yang dukung sebesar (Rp)<input name="subathonCalc" type="number" min="0" step="500" value="20000" data-subathon-calc></label>
-        <p>Waktu akan bertambah <b data-subathon-calc-result>${formatClock(subathonAddedSeconds(store,20000))}</b></p>
+        </div>
+        <h3>Kalkulator dukungan</h3>
+        <p>Coba hitungan sebelum aturan disimpan. Contoh dukungan Rp50.000 dengan aturan Rp10.000 tambah 5 menit akan menambah 25 menit.</p>
+        <div class="overlay-two"><label>Jika ada yang dukung sebesar (Rp)<input name="subathonCalc" type="number" min="0" step="500" value="50000" data-subathon-calc></label></div>
+        <p class="overlay-calc-result">Waktu akan bertambah <b data-subathon-calc-result>${formatClock(subathonAddedSeconds(store,50000))}</b></p>
         <p><button class="btn" type="submit">Simpan Subathon</button></p><div class="form-result"></div>
-      </form></section>
-      </div>`;
+      </form>`)}
+      </div></section>`;
   }
 };
 function tanggal(ms){ return ms?new Date(ms).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'selamanya'; }
@@ -1624,6 +1663,23 @@ function bind(){
   document.querySelectorAll('[data-kontrol-tab]').forEach(btn=>btn.addEventListener('click',()=>{
     kontrolTab=btn.dataset.kontrolTab; render();
   }));
+  document.querySelectorAll('[data-overlay-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+    overlayTab=btn.dataset.overlayTab; render();
+    document.querySelector('[data-overlay-tab="'+overlayTab+'"]')
+      ?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});
+  }));
+  document.querySelector('.overlay-tabs button.active')
+    ?.scrollIntoView({block:'nearest',inline:'nearest'});
+  document.querySelectorAll('[data-copy-link]').forEach(btn=>btn.addEventListener('click',async()=>{
+    const box=btn.closest('.card')?.querySelector('.form-result');
+    try{ await navigator.clipboard.writeText(btn.dataset.copyLink);
+      if(box) box.innerHTML=notice('Link disalin.');
+    }catch(e){ if(box) box.innerHTML=notice('Link: '+btn.dataset.copyLink); }
+  }));
+  document.querySelectorAll('.overlay-volume').forEach(input=>input.addEventListener('input',()=>{
+    const count=input.closest('form')?.querySelector('[data-volume-count]');
+    if(count) count.textContent=input.value+'%';
+  }));
   document.querySelectorAll('[data-queue-toggle]').forEach(input=>input.addEventListener('change',()=>{
     const store=loadStore(); store.control.queuePaused=!input.checked; saveStore(store); render();
   }));
@@ -1660,11 +1716,18 @@ function bind(){
     const minutes=Number(document.querySelector('[name=subathonMinutes]')?.value)||0;
     applySubathonControl(store,btn.dataset.subathonControl,minutes); render();
   }));
-  document.querySelectorAll('[data-subathon-calc]').forEach(input=>input.addEventListener('input',()=>{
-    const store=loadStore();
-    document.querySelector('[data-subathon-calc-result]').textContent=
-      formatClock(subathonAddedSeconds(store,Number(input.value)||0));
-  }));
+  document.querySelectorAll('[data-subathon-calc]').forEach(input=>{
+    const hitung=()=>{
+      const form=input.closest('form');
+      const ruleAmount=Math.max(1,Number(form?.querySelector('[name=ruleAmount]')?.value)||DEFAULTS.subathonRuleAmount);
+      const ruleMinutes=Math.max(0,Number(form?.querySelector('[name=ruleMinutes]')?.value)||0);
+      document.querySelector('[data-subathon-calc-result]').textContent=
+        formatClock(Math.floor((Number(input.value)||0)/ruleAmount*ruleMinutes*60));
+    };
+    input.addEventListener('input',hitung);
+    input.closest('form')?.querySelectorAll('[name=ruleAmount],[name=ruleMinutes]')
+      .forEach(el=>el.addEventListener('input',hitung));
+  });
   document.querySelectorAll('[data-milestone-reset]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); store.milestone.collected=0; saveStore(store); render();
   }));
@@ -1824,6 +1887,14 @@ function bind(){
       store.subathon.maxAddedMinutes=Math.max(0,Number(data.get('maxAddedMinutes'))||0);
       saveStore(store); render(); return;
     }
+    if(form.classList.contains('gift-queue-form')){
+      const store=loadStore(); const data=new FormData(form);
+      store.settings.autoplayLimit=Math.max(0,Math.round((Number(data.get('autoplayLimit'))||0)/500)*500);
+      store.settings.queueMode=['tanpa-batas','jumlah','waktu'].includes(data.get('queueMode'))?data.get('queueMode'):'tanpa-batas';
+      store.settings.queueMaxCount=Math.max(1,Number(data.get('queueMaxCount'))||DEFAULTS.queueMaxCount);
+      store.settings.queueMaxWaitMinutes=Math.max(1,Number(data.get('queueMaxWaitMinutes'))||DEFAULTS.queueMaxWaitMinutes);
+      saveStore(store); saveStreamerToSupabase(store); render(); return;
+    }
     if(form.classList.contains('profile-form')){
       const store=loadStore(); const data=new FormData(form);
       store.profile.name=String(data.get('profileName')).trim();
@@ -1922,6 +1993,8 @@ function render(){
   const store=loadStore();
   applyTheme(store.account.theme);
   let route=(location.hash.replace('#/','')||'').split('?')[0];
+  const tabQuery=new URLSearchParams((location.hash.split('?')[1]||'')).get('tab');
+  if(route==='pengaturan-overlay' && tabQuery) overlayTab=tabQuery;
   const streamerRoutes=['kontrol','profil','pengaturan','pengaturan-overlay','pendukung','admin'];
   if(store.account.loggedIn && (route==='masuk' || route==='daftar' || route==='lupa-kata-sandi')) route='profil';
   else if(!store.account.loggedIn && streamerRoutes.includes(route)) route='masuk';
