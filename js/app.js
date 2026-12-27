@@ -1415,6 +1415,14 @@ function formatSisa(totalSeconds){
   const s=Math.max(0,Math.round(totalSeconds||0));
   return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 }
+// v110 Kemajuan lagu yang sedang diputar (persen) untuk bar timer
+// Kontrol Live: yang sudah jalan dari total durasi lagu.
+function kemajuanLagu(item,paused=false,now=Date.now()){
+  const total=item?.durationSeconds||0;
+  if(!total) return 0;
+  const sisa=sisaDetik(item,paused,now);
+  return Math.min(100,Math.max(0,Math.round((total-sisa)/total*100)));
+}
 function nextSongs(store){
   ensureState(store);
   if(!store.settings.songListOn) return [];
@@ -1995,7 +2003,9 @@ pages.kontrol=function(contoh=false){
         ${song?`<div class="kontrol-song-now"><div class="kontrol-song-row"><div class="cover">♪</div>
           <div class="kontrol-song-main"><div class="kontrol-song-title">${esc(songTitle(song))}</div>
           <div class="kontrol-song-from">dari <b>${esc(song.name)}</b>${songPausedByVideo(store)?' · berhenti sementara, video diputar':store.control.song.paused?' · dijeda':''}${store.control.song.muted?' · mute':''}</div></div>
-          <span class="kontrol-qamount">${rp(song.amount)}<span>${songPlaying?`sisa <span data-sisa-song>${formatSisa(sisaSong)}</span> dari ${song.durationSeconds} detik`:`diputar ${song.durationSeconds} detik`}</span></span></div>
+          <span class="kontrol-qamount">${rp(song.amount)}</span></div>
+          <div class="kontrol-song-timer"><span>Sisa <b data-sisa-song>${formatSisa(songPlaying?sisaSong:song.durationSeconds)}</b></span><span>dari ${formatSisa(song.durationSeconds)}</span></div>
+          <div class="kontrol-song-progress" role="progressbar" aria-label="Kemajuan lagu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${kemajuanLagu(song,store.control.song.paused||songPausedByVideo(store))}"><span data-song-progress style="width:${kemajuanLagu(song,store.control.song.paused||songPausedByVideo(store))}%"></span></div>
           <div class="kontrol-qmsg">“${esc(song.message)}”</div></div>`
         :'<p>Belum ada lagu.</p>'}
         <div class="kontrol-song-grid">
@@ -2923,6 +2933,11 @@ function render(){
       const main=giftDiputar(store), song=laguDiputar(store);
       document.querySelectorAll('[data-sisa-main]').forEach(el=>el.textContent=formatSisa(sisaDetik(main,store.control.paused)));
       document.querySelectorAll('[data-sisa-song]').forEach(el=>el.textContent=formatSisa(sisaDetik(song,store.control.song.paused||songPausedByVideo(store))));
+      document.querySelectorAll('[data-song-progress]').forEach(el=>{
+        const persen=kemajuanLagu(song,store.control.song.paused||songPausedByVideo(store));
+        el.style.width=persen+'%';
+        el.parentElement?.setAttribute('aria-valuenow',persen);
+      });
     };
     countdownTimer=setInterval(tick,1000);
   }
@@ -2938,4 +2953,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,laguDiputar,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,songCardHtml,applyGiftEffects,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,songCardHtml,applyGiftEffects,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,pages};
