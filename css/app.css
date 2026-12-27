@@ -1254,3 +1254,29 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
   :root[data-theme="gelap"] .overlay-tabs{background:#0a1128}
   :root[data-theme="gelap"] .overlay-panel .card{background:#0f1930;border-color:#2b3d5c;box-shadow:none}
 }
+
+/* v43 Umum rapi: tombol link overlay/Kontrol Live 2 kolom sama
+   lebar dan sama tinggi jarak rapat, catatan dock OBS, gift besar
+   dan antrean 2x2 web 1 kolom HP dengan kolom batas antrean tampil
+   sesuai pilihan (tanpa batas: dua kolom sembunyi), batas format
+   100.000, tampilan overlay 4 kolom web, toggle suara kecil rapat,
+   Simpan kanan web penuh HP. Standar tercatat tetap berlaku. */
+.overlay-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.overlay-actions .btn{width:100%;min-height:42px;padding:0 12px;white-space:nowrap;box-shadow:none}
+.overlay-mini-note{margin-top:10px;min-height:42px;display:flex;align-items:center;background:#fff7ed;border:1px solid #fed7aa;color:#7c3a06;border-radius:11px;padding:8px 12px;font-size:13.5px;line-height:1.45}
+.overlay-panel .link-box{margin:12px 0 0;padding:12px 14px;border-radius:12px;font-size:13.5px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal}
+.overlay-four{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.overlay-four label{margin-top:12px}
+.gift-queue-form [data-queue-field][hidden]{display:none!important}
+.overlay-save-row{display:flex;justify-content:flex-end;margin-top:12px}
+.overlay-save-row .btn{min-width:250px;box-shadow:none}
+.appearance-form .toggle-row{margin-top:12px;padding:2px 0;border-bottom:0}
+.appearance-form .appearance-preview{margin-top:12px;padding:16px;border-radius:14px}
+@media(max-width:700px){
+  .overlay-four{grid-template-columns:1fr}
+  .overlay-panel .link-box{font-size:11.5px;padding:12px 10px;letter-spacing:-.02em}
+  .overlay-save-row .btn{width:100%;min-width:0}
+}
+:root[data-theme="gelap"] .overlay-mini-note{background:#3a2413;border-color:#7c4a12;color:#fdba74}
+.appearance-form .appearance-preview{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;text-align:left}
+@media(max-width:700px){.appearance-form .appearance-preview{flex-direction:column;text-align:center;gap:9px}}
