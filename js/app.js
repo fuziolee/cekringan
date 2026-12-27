@@ -1,5 +1,7 @@
 const $ = (s, el=document) => el.querySelector(s);
 const rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
+const angkaRibuan = n => Number(n||0).toLocaleString('id-ID');
+const parseAngkaRibuan = v => Number(String(v||'').replace(/[^0-9]/g,''))||0;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // Satu sumber aturan bawaan PRD.
@@ -808,30 +810,31 @@ const pages = {
       <section class="card"><h2>Link overlay OBS</h2>
       <p>Tambahkan sebagai Browser Source di OBS. Latar transparan, hanya gift yang tampil ke penonton.</p>
       <p class="link-box">${esc(base)}#/overlay</p>
-      <p class="overlay-actions"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/overlay">Salin link</button>
+      <div class="overlay-actions"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/overlay">Salin link</button>
       <a class="btn" href="#/overlay" target="_blank" rel="noopener">Buka overlay</a>
       <button class="btn ghost" type="button" data-test-overlay>Tes overlay</button>
-      <button class="btn ghost" type="button" data-test-besar>Contoh gift besar</button></p>
+      <button class="btn ghost" type="button" data-test-besar>Contoh gift besar</button></div>
       <div class="form-result"></div></section>
       <section class="card"><h2>Link Kontrol Live</h2>
       <p>Tambahkan sebagai Custom Browser Dock di OBS, atau buka di HP. Panel ini hanya terlihat streamer, tidak masuk ke live.</p>
       <p class="link-box">${esc(base)}#/kontrol</p>
-      <p class="overlay-actions"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/kontrol">Salin link</button>
-      <a class="btn ghost" href="#/kontrol">Buka Kontrol Live</a></p>
+      <div class="overlay-actions"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/kontrol">Salin link</button>
+      <a class="btn ghost" href="#/kontrol">Buka Kontrol Live</a></div>
+      <p class="overlay-mini-note">Di OBS: View, Docks, Custom Browser Docks, lalu tempel link ini.</p>
       <div class="form-result"></div></section>
       <form class="card wide gift-queue-form" novalidate><h2>Gift besar dan antrean</h2>
       <div class="overlay-two">
-        <label>Batas putar otomatis (Rp)<input name="autoplayLimit" type="number" min="0" step="500" value="${set.autoplayLimit}" required></label>
+        <label>Batas putar otomatis (Rp)<input name="autoplayLimit" type="text" inputmode="numeric" autocomplete="off" value="${angkaRibuan(set.autoplayLimit)}" data-format-ribuan required></label>
         <label>Batas antrean<select name="queueMode">
           ${opt('tanpa-batas','Tanpa batas',set.queueMode)}${opt('jumlah','Jumlah gift menunggu',set.queueMode)}${opt('waktu','Perkiraan waktu tunggu',set.queueMode)}
         </select></label>
-        <label>Maksimal gift menunggu<input name="queueMaxCount" type="number" min="1" step="1" value="${set.queueMaxCount}" required></label>
-        <label>Maksimal perkiraan tunggu (menit)<input name="queueMaxWaitMinutes" type="number" min="1" step="1" value="${set.queueMaxWaitMinutes}" required></label>
+        <label data-queue-field="jumlah" ${set.queueMode==='jumlah'?'':'hidden'}>Maksimal gift menunggu<input name="queueMaxCount" type="number" min="1" step="1" value="${set.queueMaxCount}" required></label>
+        <label data-queue-field="waktu" ${set.queueMode==='waktu'?'':'hidden'}>Maksimal perkiraan tunggu (menit)<input name="queueMaxWaitMinutes" type="number" min="1" step="1" value="${set.queueMaxWaitMinutes}" required></label>
       </div>
       <p class="overlay-note">Gift di atas batas tetap masuk, jumlah, pengirim, dan pesan tampil di overlay, media ditahan sampai streamer memeriksa uang masuk dan menyetujui di Kontrol Live. Bila batas antrean tercapai, gift baru ditolak sebelum bayar.</p>
-      <p><button class="btn" type="submit">Simpan gift besar dan antrean</button></p><div class="form-result"></div></form>
+      <div class="overlay-save-row"><button class="btn" type="submit">Simpan gift besar dan antrean</button></div><div class="form-result"></div></form>
       <form class="card wide appearance-form" novalidate><h2>Tampilan overlay</h2>
-      <div class="overlay-three">
+      <div class="overlay-four">
         <label>Warna aksen alert<select name="alertAccent">
           ${[['#f97316','Orange'],['#0ea5e9','Biru'],['#22c55e','Hijau'],['#a855f7','Ungu'],['#ef4444','Merah']].map(([v,l])=>opt(v,l,set.alertAccent)).join('')}
         </select></label>
@@ -849,7 +852,7 @@ const pages = {
       <div class="appearance-preview alert-pos-${set.alertPosition} alert-size-${set.alertTextSize} alert-anim-${set.alertAnimation}" style="--alert-accent:${set.alertAccent}">
         <span class="alert-amount">Rp10.000</span><b>Budi mengirim teks</b><span>“Semangat live-nya bang!”</span>
       </div>
-      <p><button class="btn" type="submit">Simpan tampilan</button></p><div class="form-result"></div></form>
+      <div class="overlay-save-row"><button class="btn" type="submit">Simpan tampilan</button></div><div class="form-result"></div></form>
       </div>`)}
       ${panel('teks',`<form class="card text-settings-form" novalidate><h2>Teks</h2>
         ${toggleHtml('textOn','Teks penonton di overlay',set.textOn)}
@@ -1823,6 +1826,15 @@ function bind(){
       if(box) box.innerHTML=notice('Link disalin.');
     }catch(e){ if(box) box.innerHTML=notice('Link: '+btn.dataset.copyLink); }
   }));
+  document.querySelectorAll('.gift-queue-form [name=queueMode]').forEach(select=>{
+    const sinkron=()=>select.closest('form').querySelectorAll('[data-queue-field]')
+      .forEach(field=>field.hidden=field.dataset.queueField!==select.value);
+    select.addEventListener('change',sinkron); sinkron();
+  });
+  document.querySelectorAll('[data-format-ribuan]').forEach(input=>input.addEventListener('input',()=>{
+    const digits=input.value.replace(/[^0-9]/g,'');
+    input.value=digits?angkaRibuan(digits):'';
+  }));
   document.querySelectorAll('.overlay-volume').forEach(input=>input.addEventListener('input',()=>{
     const count=input.closest('form')?.querySelector('[data-volume-count]');
     if(count) count.textContent=input.value+'%';
@@ -2036,7 +2048,7 @@ function bind(){
     }
     if(form.classList.contains('gift-queue-form')){
       const store=loadStore(); const data=new FormData(form);
-      store.settings.autoplayLimit=Math.max(0,Math.round((Number(data.get('autoplayLimit'))||0)/500)*500);
+      store.settings.autoplayLimit=Math.max(0,Math.round(parseAngkaRibuan(data.get('autoplayLimit'))/500)*500);
       store.settings.queueMode=['tanpa-batas','jumlah','waktu'].includes(data.get('queueMode'))?data.get('queueMode'):'tanpa-batas';
       store.settings.queueMaxCount=Math.max(1,Number(data.get('queueMaxCount'))||DEFAULTS.queueMaxCount);
       store.settings.queueMaxWaitMinutes=Math.max(1,Number(data.get('queueMaxWaitMinutes'))||DEFAULTS.queueMaxWaitMinutes);
