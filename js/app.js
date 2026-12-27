@@ -1377,7 +1377,7 @@ pages.overlay=function(contoh=false){
       <span><span class="alert-nama">${esc(item.name)}</span> mengirim</span></div>
       ${body}
       <p class="alert-message">“${esc(item.message)}”</p>
-      <p class="alert-meta">${item.tab==='video'?`Video diputar ${item.durationSeconds} detik`:'Teks tampil 10 detik'}${tts?' · TTS dibacakan':''}${store.control.paused?' · dijeda':''}${store.control.muted?' · mute':''}${store.control.blur?' · blur menyala':''}</p>
+      <p class="alert-meta">${item.tab==='video'?`Video diputar ${item.durationSeconds} detik`:'Teks tampil 10 detik'}${tts?' · TTS dibacakan':''}${store.control.paused?' · dijeda':''}${store.control.muted?' · mute':''}${store.control.blur?' · blur':''}</p>
       ${item.mediaLink && item.tab==='teks'?'<p class="alert-meta">Streamer dapat memutar link manual di atas.</p>':''}
     </div></div>`;
 };
@@ -1422,9 +1422,9 @@ pages.kontrol=function(contoh=false){
   const song=currentSong(store);
   const songWaiting=songQueue(store).filter(q=>q.status==='menunggu' && (!song||q.id!==song.id));
   const mainCount=queue.filter(q=>['menunggu','diputar'].includes(q.status)).length;
-  const btn=(action,label,icon)=>`<button type="button" class="kontrol-cbtn" data-control="${action}">${kontrolIcon(icon)}${label}</button>`;
-  const songBtn=(action,label)=>`<button type="button" class="kontrol-cbtn" data-song-control="${action}">${kontrolIcon(action)}${label}</button>`;
-  const subBtn=(action,label,icon)=>`<button type="button" class="kontrol-cbtn" data-subathon-control="${action}">${kontrolIcon(icon)}${label}</button>`;
+  const btn=(action,label,icon,active=false)=>`<button type="button" class="kontrol-cbtn${active?' active':''}" data-control="${action}" aria-pressed="${active}">${kontrolIcon(icon)}${label}</button>`;
+  const songBtn=(action,label,active=false)=>`<button type="button" class="kontrol-cbtn${active?' active':''}" data-song-control="${action}" aria-pressed="${active}">${kontrolIcon(action)}${label}</button>`;
+  const subBtn=(action,label,icon,active=false)=>`<button type="button" class="kontrol-cbtn${active?' active':''}" data-subathon-control="${action}" aria-pressed="${active}">${kontrolIcon(icon)}${label}</button>`;
   const tabBtn=(id,label)=>`<button type="button" class="${kontrolTab===id?'active':''}" data-kontrol-tab="${id}" role="tab" aria-selected="${kontrolTab===id}">${label}</button>`;
   const panel=(id,inner)=>`<div class="kontrol-panel${kontrolTab===id?' show':''}" id="panel-${id}" ${kontrolTab===id?'':'hidden'}>${inner}</div>`;
   const lastGift=[...store.queue].filter(q=>q.status!=='dilaporkan').sort((a,b)=>b.createdAt-a.createdAt)[0];
@@ -1446,12 +1446,12 @@ pages.kontrol=function(contoh=false){
         <h2>${current?(current.tab==='video'?'Video':'Teks')+' sedang diputar':'Tidak ada gift diputar'}</h2>
         ${current?`<p><b>${esc(current.name)} mengirim ${rp(current.amount)}</b>${current.durationSeconds?` · ${current.durationSeconds} detik`:''}</p>
         ${kontrolMessageHtml(current.message)}
-        ${current.tab==='video'?`<div class="media-wrap kontrol-media ${store.control.blur?'blurred':''}">${mediaEmbedHtml(current,store.control.muted)}</div>`
+        ${current.tab==='video'?`<div class="media-wrap kontrol-media">${mediaEmbedHtml(current,store.control.muted)}</div>`
           :current.mediaLink?`<p class="hint">Link manual penonton: ${esc(current.mediaLink)}</p>`:''}`
         :'<p>Antrean kosong.</p>'}
         <div class="kontrol-vgrid">
-          ${btn('pause','Pause','pause')}${btn('play','Play','play')}${btn('skip','Skip','skip')}${btn('stop','Stop','stop')}
-          ${btn('mute',store.control.muted?'Mute menyala':'Mute','mute')}${btn('blur',store.control.blur?'Blur menyala':'Blur','blur')}${btn('refresh','Refresh','refresh')}
+          ${btn('pause','Pause','pause',store.control.paused)}${btn('play','Play','play',!!current&&!store.control.paused&&!store.control.queuePaused)}${btn('skip','Skip','skip')}${btn('stop','Stop','stop')}
+          ${btn('mute','Mute','mute',store.control.muted)}${btn('blur','Blur','blur',store.control.blur)}${btn('refresh','Refresh','refresh')}
         </div>
       </section>
       <section class="kontrol-section">
@@ -1485,8 +1485,8 @@ pages.kontrol=function(contoh=false){
           <div class="kontrol-qmsg">“${esc(song.message)}”</div></div>`
         :'<p>Belum ada lagu.</p>'}
         <div class="kontrol-song-grid">
-          ${songBtn('pause','Pause')}${songBtn('play','Play')}${songBtn('skip','Skip')}
-          ${songBtn('kembali','Kembali')}${songBtn('mute',store.control.song.muted?'Mute menyala':'Mute')}${songBtn('refresh','Refresh')}
+          ${songBtn('pause','Pause',store.control.song.paused)}${songBtn('play','Play',!!song&&!store.control.song.paused&&!songPausedByVideo(store))}${songBtn('skip','Skip')}
+          ${songBtn('kembali','Kembali')}${songBtn('mute','Mute',store.control.song.muted)}${songBtn('refresh','Refresh')}
         </div>
         <h3>Antrean lagu berikutnya</h3>
         ${songWaiting.length?`<div class="kontrol-queue">${songWaiting.map((q,i)=>kontrolQueueItemHtml(q,i)).join('')}</div>`
@@ -1516,7 +1516,7 @@ pages.kontrol=function(contoh=false){
           <div class="kontrol-timer-big" data-subathon-timer>${formatClock(store.subathon.remainingSeconds)}</div>
           <p class="kontrol-timer-rule">Aturan <b>${rp(store.subathon.ruleAmount)} = tambah ${store.subathon.ruleMinutes} menit</b> sebanding · sudah bertambah <b>${formatClock(store.subathon.addedSeconds)}</b>.</p>
           <div class="kontrol-sub-grid">
-            ${subBtn('mulai','Mulai','play')}${subBtn('pause','Pause','pause')}${subBtn('reset','Reset','reset')}
+            ${subBtn('mulai','Mulai','play',store.subathon.enabled&&store.subathon.running)}${subBtn('pause','Pause','pause',store.subathon.enabled&&!store.subathon.running)}${subBtn('reset','Reset','reset')}
           </div>
           <div class="kontrol-manual">
             <label>Tambah/kurang manual (menit)<input name="subathonMinutes" type="number" min="1" step="1" value="5"></label>
