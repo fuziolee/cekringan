@@ -9,7 +9,7 @@ const DEFAULTS = {
   pricePerSecond: 100, minText: 1000, minMedia: 2000, minTts: 2000,
   maxDuration: 300, autoplayLimit: 100000, queueMode: 'tanpa-batas',
   queueMaxCount: 20, queueMaxWaitMinutes: 30,
-  textOn: true, ttsOn: true, ttsBeforeVideo: true,
+  ttsOn: true, ttsBeforeVideo: true,
   videoOn: true, videoYoutube: true, videoTiktok: true, videoVolume: 70,
   songStay: true, songListOn: true, songListMax: 4,
   alertShape:'kartu', alertAccent:'#f97316', alertTextSize:'sedang', alertPosition:'bawah', alertAnimation:'muncul', alertSound:true,
@@ -190,7 +190,7 @@ function supporterHistory(store){
 const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,overlayTest:null,
   control:{currentId:null,paused:false,muted:false,blur:false,queuePaused:false,refreshNonce:0,
     song:{currentId:null,paused:false,muted:false,refreshNonce:0,history:[]}},
-  settings:{textOn:DEFAULTS.textOn,minText:DEFAULTS.minText,pricePerSecond:DEFAULTS.pricePerSecond,minMedia:DEFAULTS.minMedia,
+  settings:{minText:DEFAULTS.minText,pricePerSecond:DEFAULTS.pricePerSecond,minMedia:DEFAULTS.minMedia,
     maxDuration:DEFAULTS.maxDuration,catalog:[...DEFAULTS.catalog],textCatalog:[...DEFAULTS.textCatalog],
     ttsOn:DEFAULTS.ttsOn,ttsBeforeVideo:DEFAULTS.ttsBeforeVideo,minTts:DEFAULTS.minTts,autoplayLimit:DEFAULTS.autoplayLimit,
     queueMode:DEFAULTS.queueMode,queueMaxCount:DEFAULTS.queueMaxCount,queueMaxWaitMinutes:DEFAULTS.queueMaxWaitMinutes,
@@ -894,7 +894,6 @@ const pages = {
       <div class="overlay-save-row"><button class="btn" type="submit">Simpan</button></div><div class="form-result"></div></form>
       </div>`)}
       ${panel('teks',`<form class="card text-settings-form" novalidate>
-        ${toggleHtml('textOn','Pesan penonton di overlay',set.textOn)}
         ${toggleHtml('ttsOn','Suara pesan (Text to speech)',set.ttsOn)}
         <div class="overlay-two">
         <label>Nominal minimal pesan (Rp, kelipatan Rp500)<input name="minText" type="number" min="1000" step="500" value="${set.minText}" required></label>
@@ -2150,7 +2149,6 @@ function bind(){
       const tab=TABS.find(t=>t.id===form.dataset.tab);
       const store=loadStore();
       const minNominal=tab.id==='teks'?store.settings.minText:store.settings.minMedia;
-      if(tab.id==='teks' && !store.settings.textOn){ result.innerHTML='<p class="error">Gift pesan sedang dimatikan streamer.</p>'; return; }
       if(tab.id==='video' && !store.settings.videoOn){ result.innerHTML='<p class="error">Gift video sedang dimatikan streamer.</p>'; return; }
       if(!amount || amount<minNominal){ result.innerHTML=`<p class="error">Nominal minimal ${rp(minNominal)}.</p>`; return; }
       const cek=validateGiftRequest(store,{name:data.get('name'),email:data.get('email'),message:data.get('message')});
@@ -2174,7 +2172,6 @@ function bind(){
     }
     if(form.classList.contains('text-settings-form')){
       const store=loadStore(); const data=new FormData(form);
-      store.settings.textOn=!!data.get('textOn');
       store.settings.ttsOn=!!data.get('ttsOn');
       store.settings.minText=Math.max(1000,Math.round((Number(data.get('minText'))||DEFAULTS.minText)/500)*500);
       store.settings.minTts=Math.max(2000,Math.round((Number(data.get('minTts'))||DEFAULTS.minTts)/500)*500);
