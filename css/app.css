@@ -173,6 +173,11 @@ body.overlay-mode .wrap{max-width:none;padding:0}
 .song-text{min-width:0;display:grid;gap:2px}
 .song-text b,.song-text span{overflow-wrap:anywhere}
 .song-text span{color:#cbd5e1;font-size:14px}
+/* v112 timer lagu overlay: sisa + bar, gaya sama Kontrol Live */
+.song-timer{display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:13px;color:#cbd5e1;font-variant-numeric:tabular-nums}
+.song-timer b{font-size:15px;font-weight:800;color:#fff}
+.song-progress{height:8px;background:rgba(255,255,255,.18);border-radius:999px;overflow:hidden;margin-top:6px}
+.song-progress span{display:block;height:100%;background:var(--alert-accent,var(--accent));border-radius:999px;transition:width 1s linear}
 .song-frame{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0}
 .song-next{border-top:1px solid rgba(255,255,255,.16);margin-top:14px;padding-top:12px;display:grid;gap:7px}
 .song-next-row{display:flex;justify-content:space-between;gap:14px;color:#e2e8f0;font-size:14px}
@@ -1765,3 +1770,75 @@ body.contoh-mode .content{padding-bottom:0}
 .milestone-card.alert-bentuk-tulisan .overlay-card-meta{color:#fff}
 .milestone-card.alert-bentuk-tulisan .progress{background:rgba(255,255,255,.45);box-shadow:0 2px 10px rgba(10,17,40,.45)}
 .subathon-card.alert-bentuk-tulisan span{color:var(--alert-accent,var(--accent))}
+
+/* v113 Nama penyanyi di kartu lagu overlay + daftar Lagu
+   berikutnya nama panjang (user 2026-12-28): penyanyi tampil
+   di bawah judul ("Mahalini · dari Nadia"), sama seperti contoh
+   alert. Daftar berikutnya nomor di kolom sendiri, judul +
+   penyanyi + pengirim mengalir selebar kartu dan membungkus
+   rapi; pengirim tidak lagi nowrap di kanan yang menyempitkan
+   judul dan membuat nomor sendirian di baris atas. Contoh
+   alert Overlay Umum ikut mengalir sama. Di HP daftar dibuat
+   rapat dan zona lagu sedikit lebih tinggi supaya kartu tidak
+   terpotong di bawah. */
+.song-next-row{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:7px;align-items:start;line-height:1.4}
+.song-next-row>span:last-child{color:#e2e8f0;white-space:normal}
+.song-next-num{color:#94a3b8;font-variant-numeric:tabular-nums}
+.song-next-main{min-width:0;overflow-wrap:anywhere}
+.song-next-from{color:#94a3b8}
+.contoh-next-row{display:block;line-height:1.4}
+.contoh-next-row span:last-child{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){
+  .overlay-stage .song-stack{max-height:calc(100vh - 426px)}
+  .overlay-stage.contoh-latar .song-stack{max-height:calc(100vh - 448px)}
+  .song-notice{padding:8px 12px}
+  .song-card{padding:11px 12px}
+  .song-timer{margin-top:9px}
+  .song-next{margin-top:10px;padding-top:8px;gap:4px}
+  .song-next-row{font-size:12px;line-height:1.32}
+}
+
+/* v114 Daftar Lagu berikutnya: dari + nama pengirim di bawah
+   judul-penyanyi (user 2026-12-28), bukan sebaris sesudahnya.
+   Judul baris pertama, pengirim baris bawahnya lebih redup;
+   berlaku overlay asli dan contoh alert Overlay Umum. Jarak
+   dirapatkan supaya kartu HP tidak terpotong. */
+.song-next{gap:9px}
+.song-next-main{display:grid;gap:1px}
+.song-next-title{min-width:0;overflow-wrap:anywhere}
+.song-next-from{display:block;color:#94a3b8;font-size:13px}
+.contoh-next-row{display:grid;gap:1px}
+.contoh-next-row span:last-child{color:#94a3b8}
+@media(max-width:700px){
+  .overlay-stage .song-stack{max-height:calc(100vh - 398px)}
+  .overlay-stage.contoh-latar .song-stack{max-height:calc(100vh - 420px)}
+  .song-stack{gap:6px}
+  .song-notice{padding:7px 12px;font-size:13.5px}
+  .song-card{padding:10px 12px}
+  .song-timer{margin-top:7px}
+  .song-next{margin-top:8px;padding-top:7px;gap:5px}
+  .song-next-row{line-height:1.28}
+  .song-next-from{font-size:11.5px}
+}
+
+/* v115 Daftar lagu Kontrol Live disamakan overlay (user
+   2026-12-28): judul-penyanyi tebal di atas, dari + nama
+   pengirim di bawahnya lebih kecil dan redup, tanpa pil Lagu.
+   Nominal + durasi tetap di kanan; antrean utama tidak berubah. */
+.kontrol-qwho>.kontrol-qtitle{margin-top:0}
+.kontrol-qfrom{display:block;margin-top:2px;font-size:13px;color:#667085;overflow-wrap:break-word}
+:root[data-theme="gelap"] .kontrol-qfrom{color:#aebdd2}
+
+/* v116 Lagu terakhir di Kontrol Live Lagu (user 2026-12-28):
+   riwayat lagu terakhir yang selesai, di bawah tombol lagu dan
+   di atas antrean berikutnya, urutan sama daftar lagu v115:
+   judul-penyanyi di atas, dari + nama pengirim di bawahnya,
+   pesan di bawahnya, nominal sejajar kanan. Satu lapis, dipisah
+   garis saja, tanpa kotak di dalam kartu. */
+.kontrol-last-song{display:flex;align-items:flex-start;gap:12px;margin-top:12px;border-top:1px solid #eaecf0;padding-top:12px}
+.kontrol-last-song-label{flex:none;font-size:12.5px;font-weight:800;color:#667085;line-height:1.35;padding-top:2px}
+.kontrol-last-song-main{flex:1;min-width:0}
+.kontrol-last-song-main .kontrol-qtitle{margin-top:0}
+.kontrol-last-song-empty{font-size:13.5px;color:#667085;line-height:1.45}
+:root[data-theme="gelap"] .kontrol-last-song{border-color:#2b3d5c}
+:root[data-theme="gelap"] .kontrol-last-song-label,:root[data-theme="gelap"] .kontrol-last-song-empty{color:#aebdd2}
