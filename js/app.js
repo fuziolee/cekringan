@@ -1489,17 +1489,39 @@ function alertHeadHtml(name,amount){
 }
 // Contoh gift besar v79: sementara di overlay saja, nominal di atas
 // batas streamer, tidak masuk antrean/Milestone/Subathon asli.
+// v81 Hitungan tampil dimulai saat overlay benar-benar
+// menampilkannya, bukan saat tombol dipencet: streamer punya
+// 30 detik untuk membuka overlay, lalu kartu tampil 10 detik.
+// Sebelumnya kartu sudah kedaluwarsa sebelum overlay dibuka.
 const HELD_EXAMPLE_MS=10000;
+const HELD_EXAMPLE_WAIT_MS=30000;
 function startHeldExample(store,now=Date.now()){
   ensureState(store);
   store.heldExample={amount:store.settings.autoplayLimit+50000,
-    name:'Budi',message:'Gift besar contoh',expiresAt:now+HELD_EXAMPLE_MS};
+    name:'Budi',message:'Gift besar contoh',
+    requestedAt:now,startedAt:null,expiresAt:null};
   saveStore(store); return store.heldExample;
 }
 function heldExampleAktif(store,now=Date.now()){
   ensureState(store);
-  if(store.heldExample && store.heldExample.expiresAt<=now) store.heldExample=null;
+  const contoh=store.heldExample;
+  if(contoh){
+    // Contoh yang belum tampil dalam batas tunggu dibatalkan,
+    // jangan tiba-tiba tampil jauh sesudahnya.
+    if(!contoh.startedAt && contoh.requestedAt!==undefined
+        && now-contoh.requestedAt>HELD_EXAMPLE_WAIT_MS) store.heldExample=null;
+    else if(contoh.expiresAt && contoh.expiresAt<=now) store.heldExample=null;
+  }
   return store.heldExample;
+}
+// Overlay memanggil ini saat kartu contoh pertama kali tampil.
+function mulaiHeldExample(store,now=Date.now()){
+  const contoh=heldExampleAktif(store,now);
+  if(contoh && !contoh.startedAt && contoh.requestedAt!==undefined){
+    contoh.startedAt=now; contoh.expiresAt=now+HELD_EXAMPLE_MS;
+    saveStore(store);
+  }
+  return contoh;
 }
 function heldHtml(store,now=Date.now()){
   const held=heldGifts(store);
@@ -1626,6 +1648,10 @@ pages.overlay=function(contoh=false){
   }
   const item=claimCurrent(store);
   claimSong(store);
+  // Kartu contoh gift besar mulai dihitung tampilnya di sini,
+  // saat overlay asli menampilkannya (bukan halaman contoh,
+  // bukan saat tertutup gift besar asli).
+  if(!contoh && !heldGifts(store).length) mulaiHeldExample(store);
   const top=`${milestoneHtml(store)}${subathonHtml(store)}${heldHtml(store)}${songCardHtml(store)}`;
   if(!item) return `<div class="overlay-stage ${contoh?'contoh-latar':''}" style="--alert-accent:${store.settings.alertAccent}">${top}</div>`;
   const tts=ttsEligible(store,item);
@@ -1881,7 +1907,11 @@ function startOverlayTestPlayback(){
   clearTimeout(overlayTestTimer);
   clearTimeout(heldExampleTimer);
   const contohBesar=heldExampleAktif(loadStore());
-  if(contohBesar) heldExampleTimer=setTimeout(render,Math.max(50,contohBesar.expiresAt-Date.now()+30));
+  if(contohBesar){
+    const batas=contohBesar.expiresAt
+      || (contohBesar.requestedAt||Date.now())+HELD_EXAMPLE_WAIT_MS;
+    heldExampleTimer=setTimeout(render,Math.max(50,batas-Date.now()+30));
+  }
   const stage=document.querySelector('.overlay-stage[data-overlay-test]');
   if(!stage) return;
   const store=loadStore(), step=stage.dataset.overlayTest;
@@ -2224,7 +2254,7 @@ function bind(){
     const store=loadStore();
     const contoh=startHeldExample(store);
     tampilkanNoticeSementara(btn.closest('.card')?.querySelector('.form-result'),
-      `Contoh gift besar ${rp(contoh.amount)} tampil sementara di overlay. Tidak masuk antrean, Milestone, atau Subathon asli.`);
+      `Contoh gift besar ${rp(contoh.amount)} tampil 10 detik di overlay. Buka overlay dalam 30 detik untuk melihatnya. Tidak masuk antrean, Milestone, atau Subathon asli.`);
   }));
   document.querySelectorAll('[data-tts-toggle]').forEach(input=>input.addEventListener('change',()=>{
     const store=loadStore(); store.settings.ttsOn=input.checked; saveStore(store); render();
@@ -2586,4 +2616,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,heldHtml,OVERLAY_TEST_WAIT_MS,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,pages};
