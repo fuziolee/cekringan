@@ -18,7 +18,7 @@ const DEFAULTS = {
   catalog: [2000,5000,10000,20000,30000], textCatalog: [1000,2000,5000,10000]
 };
 const TABS = [
-  {id:'teks', label:'Teks', min:DEFAULTS.minText, catalog:DEFAULTS.textCatalog},
+  {id:'teks', label:'Pesan', min:DEFAULTS.minText, catalog:DEFAULTS.textCatalog},
   {id:'video', label:'Video', min:DEFAULTS.minMedia, catalog:DEFAULTS.catalog, sliderMax:18000, sliderValue:7500, sliderLabel:'Geser nominal video contoh 3 menit'},
   {id:'lagu', label:'Song Share', min:DEFAULTS.minMedia, catalog:DEFAULTS.catalog, sliderMax:24000, sliderValue:12000, sliderLabel:'Geser nominal lagu contoh 4 menit'}
 ];
@@ -341,7 +341,7 @@ function toggleHtml(name,label,checked){
 function catalogHtml(tab){
   const price=tab.pricePerSecond||DEFAULTS.pricePerSecond, minTts=tab.minTts||DEFAULTS.minTts;
   return `<div class="gift" role="group" aria-label="Katalog gift">${tab.catalog.map((n,i)=>`
-    <button type="button" class="catalog ${i===1?'on':''}" data-amount="${n}"><b>${rp(n)}</b>${tab.id==='teks' ? (n>=minTts?'teks + TTS':'teks tampil') : `${Math.floor(n/price)} detik`}</button>`).join('')}</div>`;
+    <button type="button" class="catalog ${i===1?'on':''}" data-amount="${n}"><b>${rp(n)}</b>${tab.id==='teks' ? (n>=minTts?'pesan + TTS':'pesan tampil') : `${Math.floor(n/price)} detik`}</button>`).join('')}</div>`;
 }
 function parseCatalog(value,fallback){
   const list=[...new Set(String(Array.isArray(value)?value.join(','):value||'').split(',').map(x=>Number(String(x).replace(/[^0-9]/g,'')))
@@ -699,7 +699,7 @@ function contohAlertHtml(set){
       <div class="contoh-next-row"><span>Judul lagu pilihan Sari</span><span>dari Sari</span></div>
     </div></div>`)}
   </div>
-  <div class="contoh-dots" role="group" aria-label="Pilih contoh alert">${['teks','video','lagu'].map((j,i)=>`<button type="button" data-contoh-dot="${j}" class="${i===0?'active':''}" aria-label="Contoh ${j}" aria-pressed="${i===0}"></button>`).join('')}</div>`;
+  <div class="contoh-dots" role="group" aria-label="Pilih contoh alert">${['teks','video','lagu'].map((j,i)=>`<button type="button" data-contoh-dot="${j}" class="${i===0?'active':''}" aria-label="Contoh ${j==='teks'?'pesan':j}" aria-pressed="${i===0}"></button>`).join('')}</div>`;
 }
 const pages = {
   home(){
@@ -707,14 +707,14 @@ const pages = {
     return `<section class="card hero"><div>
       <div class="label">Contoh tampilan ronde 1</div>
       <h1>Gift penonton masuk langsung ke streamer.</h1>
-      <p>Tanpa potongan 5%, tanpa fee penarikan. Penonton memilih gift, membayar ke QRIS streamer lewat link khusus, lalu teks, video, atau lagu tampil di overlay.</p>
+      <p>Tanpa potongan 5%, tanpa fee penarikan. Penonton memilih gift, membayar ke QRIS streamer lewat link khusus, lalu pesan, video, atau lagu tampil di overlay.</p>
       <p>${masuk?'<a class="btn" href="#/kontrol">Buka Kontrol Live</a>':'<a class="btn" href="#/daftar">Pendaftaran belum dibuka</a>'} <a class="btn ghost" href="#/streamer">Lihat contoh halaman streamer</a></p></div>
       <div class="mini"><div class="price">Rp29.000<span style="font-size:16px">/bulan</span></div>
       <p>Gratis 14 hari pertama. Langganan dibayar ke QRIS Cekringan pada ronde pembayaran.</p>
       <p><b>0% potongan gift</b><br>Uang penonton 100% ke streamer.</p></div></section>
       <div class="grid">
         <section class="card"><h2>Link gift khusus</h2><p>QRIS hanya tampil di dalam link gift 5 menit dengan nominal unik.</p></section>
-        <section class="card"><h2>Teks, video, lagu</h2><p>Song Share antrean terpisah, video dan teks satu antrean urutan bayar.</p></section>
+        <section class="card"><h2>Pesan, video, lagu</h2><p>Song Share antrean terpisah, video dan pesan satu antrean urutan bayar.</p></section>
         <section class="card"><h2>Kontrol Live</h2><p>Pause, skip, blur, dan persetujuan gift besar dari PC, HP, atau dock OBS.</p></section>
       </div>`;
   },
@@ -842,7 +842,7 @@ const pages = {
     return `<div class="kontrol-mobile-head"><span class="brand-dot"></span>Cekringan</div>
       <section class="overlay-page"><div class="overlay-body">
       <div class="kontrol-head-row"><h1 class="page-title">Overlay</h1></div>
-      <div class="overlay-tabs" role="tablist" aria-label="Sub menu Overlay">${tabBtn('umum','Umum')}${tabBtn('teks','Teks')}${tabBtn('video','Video')}${tabBtn('lagu','Lagu')}${tabBtn('milestone','Milestone')}${tabBtn('subathon','Subathon')}</div>
+      <div class="overlay-tabs" role="tablist" aria-label="Sub menu Overlay">${tabBtn('umum','Umum')}${tabBtn('teks','Pesan')}${tabBtn('video','Video')}${tabBtn('lagu','Lagu')}${tabBtn('milestone','Milestone')}${tabBtn('subathon','Subathon')}</div>
       ${panel('umum',`<div class="overlay-grid">
       <section class="card"><h2>Link overlay OBS</h2>
       <p>Tambahkan sebagai Browser Source di OBS. Latar transparan, hanya gift yang tampil ke penonton.</p>
@@ -894,14 +894,14 @@ const pages = {
       <div class="overlay-save-row"><button class="btn" type="submit">Simpan</button></div><div class="form-result"></div></form>
       </div>`)}
       ${panel('teks',`<form class="card text-settings-form" novalidate>
-        ${toggleHtml('textOn','Teks penonton di overlay',set.textOn)}
-        ${toggleHtml('ttsOn','Suara pesan (TTS)',set.ttsOn)}
+        ${toggleHtml('textOn','Pesan penonton di overlay',set.textOn)}
+        ${toggleHtml('ttsOn','Suara pesan (Text to speech)',set.ttsOn)}
         <div class="overlay-two">
-        <label>Nominal minimal teks (Rp, kelipatan Rp500)<input name="minText" type="number" min="1000" step="500" value="${set.minText}" required></label>
+        <label>Nominal minimal pesan (Rp, kelipatan Rp500)<input name="minText" type="number" min="1000" step="500" value="${set.minText}" required></label>
         <label>Nominal minimal TTS (Rp)<input name="minTts" type="number" min="2000" step="500" value="${set.minTts}" required></label>
         </div>
-        ${itemListHtml('textCatalog','Katalog nominal teks (Rp)',set.textCatalog,{type:'number',placeholder:'Contoh 5000',addLabel:'nominal'})}
-        <div class="notice">Teks tanpa TTS tampil <b>10 detik</b>. Teks dengan TTS tampil minimal 10 detik, atau sampai TTS selesai <b>+ 2 detik</b> bila bacaannya lebih lama.</div>
+        ${itemListHtml('textCatalog','Katalog nominal pesan (Rp)',set.textCatalog,{type:'number',placeholder:'Contoh 5000',addLabel:'nominal'})}
+        <div class="notice">Pesan tanpa TTS tampil <b>10 detik</b>. Pesan dengan TTS tampil minimal 10 detik, atau sampai TTS selesai <b>+ 2 detik</b> bila bacaannya lebih lama.</div>
         <h3>Kata terlarang</h3>
         <p>Nama dan pesan penonton diperiksa sebelum bayar. Yang mengandung kata terlarang ditolak.</p>
         ${itemListHtml('words','Kata tambahan',store.bannedWords,{placeholder:'contoh: spamlink',addLabel:'kata'})}
@@ -1000,8 +1000,8 @@ pages.pendukung=function(contoh=false){
   const rows=supporterHistory(store);
   return `<div class="label">Riwayat pendukung · contoh data</div>
   <section class="card"><h1 class="page-title">Pendukung</h1>
-    <p>Gift, pengirim, nominal, pesan, dan status video/teks/lagu. Email yang disembunyikan penonton tidak ditampilkan.</p>
-    ${rows.length?rows.map(r=>`<div class="row"><span><b>${r.tab==='lagu'?'Lagu':r.tab==='video'?'Video':'Teks'} dari ${esc(r.name)}</b> · ${esc(r.email)}<br>
+    <p>Gift, pengirim, nominal, pesan, dan status video/pesan/lagu. Email yang disembunyikan penonton tidak ditampilkan.</p>
+    ${rows.length?rows.map(r=>`<div class="row"><span><b>${r.tab==='lagu'?'Lagu':r.tab==='video'?'Video':'Pesan'} dari ${esc(r.name)}</b> · ${esc(r.email)}<br>
       <span class="hint">“${esc(r.message)}” · ${esc(r.status)}</span></span><b>${rp(r.amount)}</b></div>`).join('')
     :'<p>Belum ada gift tercatat.</p>'}
   </section>
@@ -1039,7 +1039,7 @@ function qrSvg(payload){
 }
 function queueHtml(store){
   if(!store.queue.length) return '<p>Antrean lokal masih kosong.</p>';
-  return store.queue.map((q,i)=>`<div class="row"><span>${i+1}. ${q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Teks'} dari ${esc(q.name)}<br><span class="hint">“${esc(q.message)}” · antrean ${q.queue}</span></span><b>${rp(q.amount)}</b></div>`).join('');
+  return store.queue.map((q,i)=>`<div class="row"><span>${i+1}. ${q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Pesan'} dari ${esc(q.name)}<br><span class="hint">“${esc(q.message)}” · antrean ${q.queue}</span></span><b>${rp(q.amount)}</b></div>`).join('');
 }
 pages.giftLink=function(id){
   const store=loadStore();
@@ -1485,7 +1485,7 @@ function kontrolMessageHtml(message,orange=false){
     <div class="${orange?'kontrol-gift-msg':'kontrol-msg-box'}">“${esc(text)}”</div>`;
 }
 function kontrolQueueItemHtml(q,i){
-  const type=q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Teks';
+  const type=q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Pesan';
   const dur=q.tab==='teks'?'tampil min. 10 detik':`diputar ${q.durationSeconds} detik`;
   return `<div class="kontrol-qitem"><span class="kontrol-qnum">${i+1}</span><div class="kontrol-qmain">
     <div class="kontrol-qtop"><span class="kontrol-qwho"><span class="kontrol-qtype">${type}</span>dari <b>${esc(q.name)}</b>${q.tab==='lagu'?`<span class="kontrol-qtitle">${esc(songTitle(q))}</span>`:''}</span>
@@ -1523,7 +1523,7 @@ pages.kontrol=function(contoh=false){
     ${panel('video',`
       <label class="toggle-row kontrol-queue-toggle"><span>Antrean berjalan</span>${switchHtml('queueRunning',!store.control.queuePaused,'data-queue-toggle')}</label>
       <section class="kontrol-section">
-        <h2>${current?(current.tab==='video'?'Video':'Teks')+' sedang diputar':'Tidak ada gift diputar'}</h2>
+        <h2>${current?(current.tab==='video'?'Video sedang diputar':'Pesan sedang tampil'):'Tidak ada gift diputar'}</h2>
         ${current?`<p><b>${esc(current.name)} mengirim ${rp(current.amount)}</b>${current.durationSeconds?` · ${current.durationSeconds} detik`:''}</p>
         ${kontrolMessageHtml(current.message)}
         ${current.tab==='video'?`<div class="media-wrap kontrol-media">${mediaEmbedHtml(current,store.control.muted)}</div>`
@@ -1541,7 +1541,7 @@ pages.kontrol=function(contoh=false){
           <div class="kontrol-gift-from">dari <b>${esc(q.name)}</b></div></div>
           <span class="kontrol-gift-limit">Di atas batas<br>${rp(store.settings.autoplayLimit)}</span></div>
           ${kontrolMessageHtml(q.message,true)}
-          <p class="kontrol-gift-note">${q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Teks'} belum diputar. Periksa dulu uangnya sudah masuk ke dompet/rekening kamu.</p>
+          <p class="kontrol-gift-note">${q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Pesan'} ${q.tab==='teks'?'belum tampil':'belum diputar'}. Periksa dulu uangnya sudah masuk ke dompet/rekening kamu.</p>
           <label class="kontrol-gift-check check"><input type="checkbox" data-approve-check><span>Sudah kuperiksa, uangnya masuk</span></label>
           <div class="kontrol-gift-btns">
             <button class="btn" type="button" data-approve="${q.id}" disabled>${kontrolIcon('setujui')}Setujui</button>
@@ -2022,7 +2022,7 @@ function bind(){
   }));
   document.querySelectorAll('[data-test-overlay]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); startOverlayTest(store);
-    btn.closest('.card').querySelector('.form-result').innerHTML=notice('Contoh teks, video, lagu, Milestone, dan Subathon tampil bergantian di overlay. Buka overlay untuk melihatnya.');
+    btn.closest('.card').querySelector('.form-result').innerHTML=notice('Contoh pesan, video, lagu, Milestone, dan Subathon tampil bergantian di overlay. Buka overlay untuk melihatnya.');
   }));
   document.querySelectorAll('[data-test-besar]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore();
@@ -2150,7 +2150,7 @@ function bind(){
       const tab=TABS.find(t=>t.id===form.dataset.tab);
       const store=loadStore();
       const minNominal=tab.id==='teks'?store.settings.minText:store.settings.minMedia;
-      if(tab.id==='teks' && !store.settings.textOn){ result.innerHTML='<p class="error">Gift teks sedang dimatikan streamer.</p>'; return; }
+      if(tab.id==='teks' && !store.settings.textOn){ result.innerHTML='<p class="error">Gift pesan sedang dimatikan streamer.</p>'; return; }
       if(tab.id==='video' && !store.settings.videoOn){ result.innerHTML='<p class="error">Gift video sedang dimatikan streamer.</p>'; return; }
       if(!amount || amount<minNominal){ result.innerHTML=`<p class="error">Nominal minimal ${rp(minNominal)}.</p>`; return; }
       const cek=validateGiftRequest(store,{name:data.get('name'),email:data.get('email'),message:data.get('message')});
