@@ -1278,5 +1278,82 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
   .overlay-save-row .btn{width:100%;min-width:0}
 }
 :root[data-theme="gelap"] .overlay-mini-note{background:#3a2413;border-color:#7c4a12;color:#fdba74}
-.appearance-form .appearance-preview{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;text-align:left}
-@media(max-width:700px){.appearance-form .appearance-preview{flex-direction:column;text-align:center;gap:9px}}
+
+/* v44 Contoh alert Tampilan overlay: bergantian otomatis teks,
+   video, lagu di atas pola transparan OBS, tanpa bulat inisial,
+   tanpa label jenis gift. Alert lagu pemberitahuan sebentar lalu
+   lagu masuk daftar; kartu lagu diputar satu kartu bersimbol not
+   dengan daftar berikutnya di bawahnya. Standar tercatat tetap. */
+.contoh-alert-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:14px}
+.contoh-alert-head b{font-size:15px}
+.contoh-alert-head span{color:#667085;font-size:13px}
+.appearance-form .contoh-stage{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:340px;margin-top:8px;padding:18px;border-radius:14px;text-align:left;color:#fff;overflow:hidden;background:repeating-conic-gradient(#e8edf4 0% 25%,#f7f9fc 0% 50%) 0 0/22px 22px}
+.contoh-stage.alert-pos-atas{justify-content:flex-start}
+.contoh-stage.alert-pos-tengah{justify-content:center}
+.contoh-stage.alert-pos-bawah{justify-content:flex-end}
+.contoh-panel{display:grid;gap:10px;justify-items:center}
+.contoh-panel[hidden]{display:none!important}
+@keyframes contoh-masuk{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+.contoh-panel.contoh-anim{animation:contoh-masuk .4s ease-out}
+.contoh-card,.contoh-notice{width:min(620px,100%);background:rgba(17,24,39,.94);border:1px solid rgba(255,255,255,.16);border-left:6px solid var(--alert-accent,var(--accent));border-radius:16px;padding:16px 18px;box-shadow:0 14px 30px rgba(16,24,40,.22)}
+.contoh-head b{font-size:18px;line-height:1.35}
+.contoh-nominal{color:var(--alert-accent,var(--accent));font-weight:900;white-space:nowrap}
+.contoh-pesan{margin:4px 0 0;color:#e2e8f0;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.contoh-stage.alert-size-kecil .contoh-head b{font-size:16px}
+.contoh-stage.alert-size-kecil .contoh-pesan{font-size:14.5px}
+.contoh-stage.alert-size-besar .contoh-head b{font-size:21px}
+.contoh-stage.alert-size-besar .contoh-pesan{font-size:18px}
+.contoh-video{position:relative;display:grid;place-items:center;gap:6px;aspect-ratio:16/7;background:#0a1128;border-radius:12px;padding:14px;margin-bottom:12px;text-align:center}
+.contoh-play{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:var(--alert-accent,var(--accent));color:#fff;font-size:20px;padding-left:4px}
+.contoh-video-title{font-weight:800;font-size:16px;overflow-wrap:anywhere}
+.contoh-video-time{color:#cbd5e1;font-size:13.5px}
+.contoh-bar{display:block;height:6px;background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden;width:100%}
+.contoh-bar>span{display:block;height:100%;background:var(--alert-accent,var(--accent));border-radius:999px}
+.contoh-notice{display:grid;gap:2px;padding:12px 16px}
+.contoh-notice b{font-size:16px}
+.contoh-notice>span{color:#cbd5e1;font-size:14px;overflow-wrap:anywhere}
+.contoh-song-now{display:flex;align-items:center;gap:12px}
+.contoh-song-icon{flex:none;color:var(--alert-accent,var(--accent));font-size:30px;line-height:1}
+.contoh-song-text{min-width:0;display:grid;gap:2px;flex:1}
+.contoh-song-text b{font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.contoh-song-text span{color:#cbd5e1;font-size:14px;overflow-wrap:anywhere}
+.contoh-song-time{flex:none;color:#cbd5e1;font-size:13.5px;white-space:nowrap}
+.contoh-song .contoh-bar{margin-top:12px}
+.contoh-next{border-top:1px solid rgba(255,255,255,.16);margin-top:12px;padding-top:10px;display:grid;gap:6px}
+.contoh-next>b{font-size:14px;color:#fed7aa}
+.contoh-next-row{display:flex;justify-content:space-between;gap:14px;color:#e2e8f0;font-size:14px}
+.contoh-next-row span:first-child{min-width:0;overflow-wrap:anywhere}
+.contoh-next-row span:last-child{color:#94a3b8;white-space:nowrap}
+.contoh-dots{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.contoh-dots button{width:26px;height:26px;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;display:grid;place-items:center}
+.contoh-dots button::before{content:"";width:9px;height:9px;border-radius:50%;background:#c3cede}
+.contoh-dots button.active::before{background:var(--accent)}
+.contoh-dots button:hover,.contoh-dots button:focus,.contoh-dots button:focus-visible,.contoh-dots button:active{outline:none;box-shadow:none}
+/* v45 Contoh alert HP sama seperti web: kotak transparan tidak
+   kepanjangan, kartu di tengah dengan latar transparan terlihat
+   di sekelilingnya, lagu tidak bertumpuk memenuhi kotak. */
+@media(max-width:700px){
+  .appearance-form .contoh-stage{min-height:268px;padding:10px}
+  .contoh-panel{gap:7px}
+  .contoh-card,.contoh-notice{width:calc(100% - 16px);padding:10px 12px}
+  .contoh-head b{font-size:15.5px}
+  .contoh-pesan{font-size:14px}
+  .contoh-notice{padding:9px 12px}
+  .contoh-notice b{font-size:13.5px;line-height:1.3}
+  .contoh-notice>span{font-size:11.5px;line-height:1.35}
+  .contoh-song-now{gap:10px}
+  .contoh-song-text b{font-size:13.5px;line-height:1.25}
+  .contoh-song-text span{font-size:11.5px}
+  .contoh-song-icon{font-size:20px}
+  .contoh-song-time{font-size:11.5px}
+  .contoh-song .contoh-bar{margin-top:8px}
+  .contoh-next{margin-top:8px;padding-top:7px;gap:3px}
+  .contoh-next>b{font-size:12.5px}
+  .contoh-next-row{font-size:12px;line-height:1.35}
+  .contoh-video{aspect-ratio:16/7;margin-bottom:10px;padding:10px}
+  .contoh-play{width:42px;height:42px;font-size:17px}
+  .contoh-video-title{font-size:14.5px}
+  .contoh-video-time{font-size:12.5px}
+}
+:root[data-theme="gelap"] .contoh-alert-head span{color:#aebdd2}
+:root[data-theme="gelap"] .appearance-form .contoh-stage{background:repeating-conic-gradient(#16233c 0% 25%,#0f1930 0% 50%) 0 0/22px 22px}
