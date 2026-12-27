@@ -169,6 +169,37 @@ function findBannedWord(store,...texts){
   const haystack=texts.map(normalizeWord).join(' ');
   return words.find(w=>haystack.includes(w))||null;
 }
+function cleanBannedWords(words){
+  const seen=new Set(DEFAULT_BANNED.map(normalizeWord)), out=[];
+  for(const raw of words||[]){
+    const word=String(raw||'').trim(); if(!word) continue;
+    const key=normalizeWord(word);
+    if(key.length<3) return {ok:false,reason:`Kata tambahan “${word}” terlalu pendek. Minimal 3 huruf supaya bisa bekerja.`};
+    if(seen.has(key)) continue;
+    seen.add(key); out.push(word);
+  }
+  return {ok:true,words:out};
+}
+function validateTextSettings({minText,minTts,textCatalog,words}={}){
+  const fail=reason=>({ok:false,reason});
+  if(!Number.isInteger(minText)||minText<1000||minText%500!==0)
+    return fail('Nominal minimal pesan harus minimal Rp1.000 dan kelipatan Rp500.');
+  if(!Number.isInteger(minTts)||minTts<2000||minTts%500!==0)
+    return fail('Nominal minimal TTS harus minimal Rp2.000 dan kelipatan Rp500.');
+  if(minTts<minText)
+    return fail('Nominal minimal TTS tidak boleh di bawah nominal minimal pesan.');
+  const catalog=(textCatalog||[]).map(v=>parseAngkaRibuan(v));
+  if(!catalog.length) return fail('Katalog nominal pesan minimal satu nominal.');
+  if(catalog.length>8) return fail('Katalog nominal pesan maksimal 8 nominal.');
+  if(new Set(catalog).size!==catalog.length) return fail('Katalog nominal pesan tidak boleh ada nominal yang sama.');
+  const invalid=catalog.find(n=>!Number.isInteger(n)||n%500!==0);
+  if(invalid!==undefined) return fail(`Nominal katalog ${rp(invalid)} harus kelipatan Rp500.`);
+  const below=catalog.find(n=>n<minText);
+  if(below!==undefined) return fail(`Nominal katalog ${rp(below)} di bawah nominal minimal pesan ${rp(minText)}.`);
+  const cleaned=cleanBannedWords(words);
+  if(!cleaned.ok) return cleaned;
+  return {ok:true,minText,minTts,textCatalog:[...catalog].sort((a,b)=>a-b),words:cleaned.words};
+}
 function validateGiftRequest(store,data){
   ensureState(store);
   if(store.blockedEmails.includes(String(data.email||'').toLowerCase()))
@@ -355,6 +386,19 @@ function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true)
   },5000);
   if(renderUlang) render(); else tampilkanPemberitahuanTersimpan();
 }
+function beriTahuGagal(selector,pesan){
+  pemberitahuanTersimpan=null;
+  const box=document.querySelector(selector+' .form-result')||document.querySelector(selector);
+  if(box) box.innerHTML=`<p class="error" role="alert">${esc(pesan)}</p>`;
+}
+async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',renderUlang=true){
+  saveStore(store);
+  if(store.account.id){
+    const ok=await saveStreamerToSupabase(store).catch(()=>false);
+    if(!ok){ beriTahuGagal(selector,'Belum tersimpan ke server. Periksa koneksi lalu tekan Simpan lagi.'); return false; }
+  }
+  beriTahuTersimpan(selector,pesan,renderUlang); return true;
+}
 function switchHtml(name,checked,attrs=''){
   return `<span class="switch"><input type="checkbox" role="switch" name="${name}" ${checked?'checked':''} ${attrs}><span class="switch-track" aria-hidden="true"></span></span>`;
 }
@@ -362,9 +406,9 @@ function toggleHtml(name,label,checked){
   return `<label class="toggle-row"><span>${label}</span>${switchHtml(name,checked)}</label>`;
 }
 function catalogHtml(tab){
-  const price=tab.pricePerSecond||DEFAULTS.pricePerSecond, minTts=tab.minTts||DEFAULTS.minTts;
+  const price=tab.pricePerSecond||DEFAULTS.pricePerSecond, minTts=tab.minTts||DEFAULTS.minTts, ttsOn=tab.ttsOn!==false;
   return `<div class="gift" role="group" aria-label="Katalog gift">${tab.catalog.map((n,i)=>`
-    <button type="button" class="catalog ${i===1?'on':''}" data-amount="${n}"><b>${rp(n)}</b>${tab.id==='teks' ? (n>=minTts?'pesan + TTS':'pesan tampil') : `${Math.floor(n/price)} detik`}</button>`).join('')}</div>`;
+    <button type="button" class="catalog ${i===1?'on':''}" data-amount="${n}"><b>${rp(n)}</b>${tab.id==='teks' ? (ttsOn&&n>=minTts?'pesan + TTS':'pesan tampil') : `${Math.floor(n/price)} detik`}</button>`).join('')}</div>`;
 }
 function parseCatalog(value,fallback){
   const list=[...new Set(String(Array.isArray(value)?value.join(','):value||'').split(',').map(x=>Number(String(x).replace(/[^0-9]/g,'')))
@@ -373,8 +417,9 @@ function parseCatalog(value,fallback){
 }
 // Katalog harga dan kata terlarang per kolom: tiap item kotak sendiri, bisa ditambah/dihapus satu per satu.
 function itemColHtml(name,value,opts={}){
-  const attrs=opts.type==='number'?'type="number" min="500" step="500" inputmode="numeric"':'type="text" maxlength="40"';
-  return `<div class="item-col"><input name="${name}" ${attrs} value="${esc(value)}" placeholder="${esc(opts.placeholder||'')}" aria-label="${esc(opts.label||name)}">
+  const attrs=opts.type==='number'?'type="text" inputmode="numeric" autocomplete="off" data-format-ribuan':'type="text" maxlength="40"';
+  const shown=opts.type==='number'&&value!==''?angkaRibuan(value):value;
+  return `<div class="item-col"><input name="${name}" ${attrs} value="${esc(shown)}" placeholder="${esc(opts.placeholder||'')}" aria-label="${esc(opts.label||name)}">
     <button type="button" class="item-remove" data-remove-item aria-label="Hapus ${esc(value||opts.label||name)}" title="Hapus">×</button></div>`;
 }
 function itemListHtml(name,label,values,opts={}){
@@ -656,6 +701,7 @@ async function signOutSupabase(){
 async function saveStreamerToSupabase(store){
   const client=getSupabase();
   if(!client||!store.account.id) return false;
+  try{
   const set=store.settings;
   const a=await client.from('streamers').update({
     slug:store.profile.slug,display_name:store.profile.name})
@@ -673,6 +719,7 @@ async function saveStreamerToSupabase(store){
     subathon_enabled:store.subathon.enabled,subathon_amount:store.subathon.ruleAmount,
     subathon_added_seconds:store.subathon.ruleMinutes*60});
   return !a.error&&!b.error;
+  }catch(e){ return false; }
 }
 function navItems(store,route=''){
   ensureState(store);
@@ -774,7 +821,7 @@ const pages = {
   streamer(){
     const store=loadStore(), set=store.settings;
     const base=TABS.find(t=>t.id===activeTab);
-    const tab={...base,pricePerSecond:set.pricePerSecond,minTts:set.minTts,
+    const tab={...base,pricePerSecond:set.pricePerSecond,minTts:set.minTts,ttsOn:set.ttsOn,
       min:base.id==='teks'?set.minText:set.minMedia,
       catalog:base.id==='teks'?set.textCatalog:set.catalog};
     return `<div class="page-shell"><section class="auth-sama-card page-card streamer-card">
@@ -919,15 +966,16 @@ const pages = {
       ${panel('teks',`<form class="card text-settings-form" novalidate>
         ${toggleHtml('ttsOn','Suara pesan (Text to speech)',set.ttsOn)}
         <div class="overlay-two">
-        <label>Nominal minimal pesan (Rp, kelipatan Rp500)<input name="minText" type="number" min="1000" step="500" value="${set.minText}" required></label>
-        <label>Nominal minimal TTS (Rp)<input name="minTts" type="number" min="2000" step="500" value="${set.minTts}" required></label>
+        <label>Nominal minimal pesan (Rp, kelipatan Rp500)<input name="minText" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan value="${angkaRibuan(set.minText)}" required></label>
+        <label>Nominal minimal TTS (Rp, kelipatan Rp500)<input name="minTts" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan value="${angkaRibuan(set.minTts)}" required></label>
         </div>
-        ${itemListHtml('textCatalog','Katalog nominal pesan (Rp)',set.textCatalog,{type:'number',placeholder:'Contoh 5000',addLabel:'nominal'})}
-        <div class="notice">Pesan tanpa TTS tampil <b>10 detik</b>. Pesan dengan TTS tampil minimal 10 detik, atau sampai TTS selesai <b>+ 2 detik</b> bila bacaannya lebih lama.</div>
+        <p class="pesan-duration-note">Pesan tampil 10 detik. Bila suara pesan menyala dan nominal mencapai minimal TTS, tampil sampai selesai dibacakan + 2 detik.</p>
+        ${itemListHtml('textCatalog','Katalog nominal pesan (Rp, maksimal 8)',set.textCatalog,{type:'number',placeholder:'Contoh 5.000',addLabel:'nominal'})}
         <h3>Kata terlarang</h3>
         <p>Nama dan pesan penonton diperiksa sebelum bayar. Yang mengandung kata terlarang ditolak.</p>
-        ${itemListHtml('words','Kata tambahan',store.bannedWords,{placeholder:'contoh: spamlink',addLabel:'kata'})}
-        <p><button class="btn" type="submit">Simpan</button></p><div class="form-result"></div>
+        <div class="banned-defaults"><span class="item-label">Kata bawaan (selalu aktif)</span><div>${DEFAULT_BANNED.map(w=>`<span>${esc(w)}</span>`).join('')}</div></div>
+        ${itemListHtml('words','Kata tambahan',store.bannedWords,{placeholder:'Contoh: spam',addLabel:'kata'})}
+        <div class="overlay-save-row"><button class="btn" type="submit">Simpan</button></div><div class="form-result"></div>
       </form>`)}
       ${panel('video',`<form class="card video-settings-form" novalidate>
         ${toggleHtml('videoOn','Video penonton di overlay',set.videoOn)}
@@ -938,7 +986,7 @@ const pages = {
         <label>Nominal minimal video (Rp, kelipatan Rp500)<input name="minMedia" type="number" min="2000" step="500" value="${set.minMedia}" required></label>
         <label>Durasi maksimal video (menit)<input name="maxDurationMinutes" type="number" min="1" max="10" step="1" value="${Math.round(set.maxDuration/60)}" required><small class="field-hint">Maksimal 10 menit</small></label>
         </div>
-        ${itemListHtml('catalog','Katalog nominal video (Rp)',set.catalog,{type:'number',placeholder:'Contoh 10000',addLabel:'nominal'})}
+        ${itemListHtml('catalog','Katalog nominal video (Rp)',set.catalog,{type:'number',placeholder:'Contoh 10.000',addLabel:'nominal'})}
         <p class="hint">Katalog sekarang: ${set.catalog.map(n=>rp(n)+' = '+Math.floor(n/set.pricePerSecond)+' detik').join(' · ')}</p>
         <div class="overlay-two">
         <div><label>Volume video <span data-volume-count>${set.videoVolume}%</span><input class="overlay-volume" name="videoVolume" type="range" min="0" max="100" step="5" value="${set.videoVolume}"></label></div>
@@ -2163,7 +2211,7 @@ function bind(){
   document.querySelectorAll('[data-soon]').forEach(btn=>btn.addEventListener('click',()=>{
     btn.closest('.card').querySelector('.form-result').innerHTML=notice(btn.dataset.soon);
   }));
-  document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',event=>{
+  document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',async event=>{
     event.preventDefault();
     const result=form.querySelector('.form-result');
     if(!form.checkValidity()){ result.innerHTML='<p class="error">Periksa kolom wajib, email, nama, pesan, dan persetujuan umur 17+.</p>'; form.reportValidity(); return; }
@@ -2200,13 +2248,13 @@ function bind(){
     }
     if(form.classList.contains('text-settings-form')){
       const store=loadStore(); const data=new FormData(form);
+      const valid=validateTextSettings({minText:parseAngkaRibuan(data.get('minText')),
+        minTts:parseAngkaRibuan(data.get('minTts')),textCatalog:data.getAll('textCatalog'),words:data.getAll('words')});
+      if(!valid.ok){ result.innerHTML=`<p class="error" role="alert">${esc(valid.reason)}</p>`; return; }
       store.settings.ttsOn=!!data.get('ttsOn');
-      store.settings.minText=Math.max(1000,Math.round((Number(data.get('minText'))||DEFAULTS.minText)/500)*500);
-      store.settings.minTts=Math.max(2000,Math.round((Number(data.get('minTts'))||DEFAULTS.minTts)/500)*500);
-      store.settings.textCatalog=parseCatalog(data.getAll('textCatalog'),DEFAULTS.textCatalog);
-      store.bannedWords=data.getAll('words').map(w=>String(w).trim()).filter(Boolean);
-      saveStore(store); saveStreamerToSupabase(store);
-      beriTahuTersimpan('.text-settings-form'); return;
+      store.settings.minText=valid.minText; store.settings.minTts=valid.minTts;
+      store.settings.textCatalog=valid.textCatalog; store.bannedWords=valid.words;
+      await simpanPengaturanServer(store,'.text-settings-form'); return;
     }
     if(form.classList.contains('video-settings-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -2219,16 +2267,14 @@ function bind(){
       store.settings.videoTiktok=!!data.get('videoTiktok');
       store.settings.videoVolume=Math.min(100,Math.max(0,Number(data.get('videoVolume'))||0));
       store.settings.ttsBeforeVideo=data.get('ttsTiming')!=='sesudah';
-      saveStore(store); saveStreamerToSupabase(store);
-      beriTahuTersimpan('.video-settings-form'); return;
+      await simpanPengaturanServer(store,'.video-settings-form'); return;
     }
     if(form.classList.contains('song-settings-form')){
       const store=loadStore(); const data=new FormData(form);
       store.settings.songStay=!!data.get('songStay');
       store.settings.songListOn=!!data.get('songListOn');
       store.settings.songListMax=Math.min(10,Math.max(1,Number(data.get('songListMax'))||4));
-      saveStore(store); saveStreamerToSupabase(store);
-      beriTahuTersimpan('.song-settings-form'); return;
+      await simpanPengaturanServer(store,'.song-settings-form'); return;
     }
     if(form.classList.contains('milestone-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -2252,15 +2298,13 @@ function bind(){
       store.settings.queueMode=['tanpa-batas','jumlah','waktu'].includes(data.get('queueMode'))?data.get('queueMode'):'tanpa-batas';
       store.settings.queueMaxCount=Math.max(1,Number(data.get('queueMaxCount'))||DEFAULTS.queueMaxCount);
       store.settings.queueMaxWaitMinutes=Math.max(1,Number(data.get('queueMaxWaitMinutes'))||DEFAULTS.queueMaxWaitMinutes);
-      saveStore(store); saveStreamerToSupabase(store);
-      beriTahuTersimpan('.gift-queue-form'); return;
+      await simpanPengaturanServer(store,'.gift-queue-form'); return;
     }
     if(form.classList.contains('profile-form')){
       const store=loadStore(); const data=new FormData(form);
       store.profile.name=String(data.get('profileName')).trim();
       store.profile.slug=String(data.get('profileSlug')).trim().toLowerCase();
-      saveStore(store); saveStreamerToSupabase(store);
-      beriTahuTersimpan('.profile-form'); return;
+      await simpanPengaturanServer(store,'.profile-form'); return;
     }
     if(form.classList.contains('wallet-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -2419,4 +2463,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,pages};
