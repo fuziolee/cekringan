@@ -1620,7 +1620,154 @@ function syncOverlay(){
   startSongPlayback();
 }
 
+
+// v38 dropdown custom: daftar pilihan sendiri gaya Cekringan di semua
+// halaman, bukan daftar bawaan HP yang besar. Select asli tetap ada
+// tersembunyi sebagai sumber nilai form; tombol dan daftar di atasnya
+// yang dilihat dan dipencet pengguna.
+let dropdownGlobalReady=false;
+function closeDropdowns(except){
+  document.querySelectorAll('.dropdown.open').forEach(box=>{
+    if(box===except) return;
+    box.classList.remove('open');
+    box.querySelector('.dropdown-button')?.setAttribute('aria-expanded','false');
+    const menu=box.querySelector('.dropdown-menu'); if(menu) menu.hidden=true;
+  });
+}
+function positionDropdown(box){
+  const button=box.querySelector('.dropdown-button');
+  const menu=box.querySelector('.dropdown-menu');
+  if(!button || !menu || menu.hidden) return;
+  const rect=button.getBoundingClientRect();
+  const width=Math.min(rect.width,window.innerWidth-16);
+  menu.style.width=width+'px';
+  menu.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-width-8))+'px';
+  const below=window.innerHeight-rect.bottom-12;
+  const above=rect.top-12;
+  const wanted=Math.min(menu.scrollHeight,320);
+  if(below<Math.min(wanted,180) && above>below){
+    menu.style.maxHeight=Math.max(120,Math.min(320,above))+'px';
+    menu.style.top=Math.max(8,rect.top-Math.min(wanted,above)-6)+'px';
+  }else{
+    menu.style.maxHeight=Math.max(120,Math.min(320,below))+'px';
+    menu.style.top=(rect.bottom+6)+'px';
+  }
+}
+function enhanceDropdowns(){
+  if(!dropdownGlobalReady){
+    dropdownGlobalReady=true;
+    document.addEventListener('click',event=>{
+      if(!event.target.closest('.dropdown')) closeDropdowns();
+    });
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape') closeDropdowns();
+    });
+    addEventListener('resize',()=>document.querySelectorAll('.dropdown.open').forEach(positionDropdown));
+    addEventListener('scroll',event=>{
+      if(event.target.closest?.('.dropdown-menu')) return;
+      document.querySelectorAll('.dropdown.open').forEach(positionDropdown);
+    },true);
+  }
+  document.querySelectorAll('select:not([data-dropdown-ready])').forEach((select,index)=>{
+    select.dataset.dropdownReady='1';
+    const box=document.createElement('span');
+    box.className='dropdown';
+    select.parentNode.insertBefore(box,select);
+    box.appendChild(select);
+    select.classList.add('dropdown-native');
+    select.tabIndex=-1;
+    select.setAttribute('aria-hidden','true');
+
+    const labelText=(select.closest('label')?.childNodes[0]?.textContent||'Pilihan').trim();
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='dropdown-button';
+    button.setAttribute('aria-haspopup','listbox');
+    button.setAttribute('aria-expanded','false');
+    button.setAttribute('aria-label',labelText);
+    button.innerHTML='<span class="dropdown-value"></span><svg class="dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+    const menu=document.createElement('span');
+    menu.className='dropdown-menu';
+    menu.setAttribute('role','listbox');
+    menu.setAttribute('aria-label',labelText);
+    menu.hidden=true;
+    box.append(button,menu);
+
+    const sync=()=>{
+      const chosen=select.options[select.selectedIndex];
+      button.querySelector('.dropdown-value').textContent=chosen?chosen.textContent:'';
+      button.disabled=select.disabled;
+      menu.querySelectorAll('.dropdown-option').forEach(option=>{
+        const active=option.dataset.value===select.value;
+        option.classList.toggle('selected',active);
+        option.setAttribute('aria-selected',String(active));
+      });
+    };
+    const build=()=>{
+      menu.innerHTML='';
+      [...select.options].forEach(optionData=>{
+        const option=document.createElement('button');
+        option.type='button';
+        option.className='dropdown-option';
+        option.dataset.value=optionData.value;
+        option.setAttribute('role','option');
+        option.innerHTML='<span></span><svg class="dropdown-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+        option.querySelector('span').textContent=optionData.textContent;
+        option.addEventListener('click',event=>{
+          event.preventDefault(); event.stopPropagation();
+          if(select.value!==optionData.value){
+            select.value=optionData.value;
+            select.dispatchEvent(new Event('input',{bubbles:true}));
+            select.dispatchEvent(new Event('change',{bubbles:true}));
+          }
+          sync(); closeDropdowns(); button.focus();
+        });
+        option.addEventListener('keydown',event=>{
+          const options=[...menu.querySelectorAll('.dropdown-option')];
+          const at=options.indexOf(option);
+          if(event.key==='ArrowDown'){event.preventDefault();options[Math.min(options.length-1,at+1)]?.focus();}
+          else if(event.key==='ArrowUp'){event.preventDefault();options[Math.max(0,at-1)]?.focus();}
+          else if(event.key==='Home'){event.preventDefault();options[0]?.focus();}
+          else if(event.key==='End'){event.preventDefault();options[options.length-1]?.focus();}
+          else if(event.key==='Escape'){event.preventDefault();closeDropdowns();button.focus();}
+          else if(event.key==='Tab'){closeDropdowns();}
+        });
+        menu.appendChild(option);
+      });
+      sync();
+    };
+    const open=()=>{
+      build();
+      closeDropdowns(box);
+      box.classList.add('open');
+      button.setAttribute('aria-expanded','true');
+      menu.hidden=false;
+      positionDropdown(box);
+      menu.querySelector('.dropdown-option.selected')?.focus({preventScroll:true});
+      menu.querySelector('.dropdown-option.selected')?.scrollIntoView({block:'nearest'});
+    };
+    const toggle=()=>box.classList.contains('open')?closeDropdowns():open();
+
+    // Label yang membungkus select asli jangan meneruskan klik ke
+    // daftar bawaan HP; semua klik pilihan lewat tombol custom.
+    box.closest('label')?.addEventListener('click',event=>{
+      if(event.target.closest('.dropdown')) return;
+      event.preventDefault(); toggle();
+    });
+    button.addEventListener('click',event=>{
+      event.preventDefault(); event.stopPropagation(); toggle();
+    });
+    button.addEventListener('keydown',event=>{
+      if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();open();}
+    });
+    select.addEventListener('change',sync);
+    build();
+  });
+}
+
 function bind(){
+  enhanceDropdowns();
   const daftarForm=document.querySelector('.auth-form[data-mode="daftar"]');
   if(daftarForm){
     // Ketersediaan nama halaman hanya hijau sesudah cek Supabase membuktikan
