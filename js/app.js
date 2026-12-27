@@ -1319,12 +1319,17 @@ function seedContoh(store){
     song:{currentId:'contoh-lagu-1',paused:false,muted:false,refreshNonce:store.control.song.refreshNonce||0,history:[]}};
   saveStore(store);
 }
+// Kepala alert: nama pengirim dulu, baru nominal
+// ("Budi mengirim Rp10.000"), sama di contoh dan asli.
+function alertHeadHtml(name,amount){
+  return `<div class="alert-head"><span><span class="alert-nama">${esc(name)}</span> mengirim</span><span class="alert-amount">${rp(amount)}</span></div>`;
+}
 function heldHtml(store){
   const held=heldGifts(store);
   if(!held.length) return '';
   return `<div class="held-stack">${held.map(q=>`<div class="held-card">
-    <b>Gift besar menunggu persetujuan · ${rp(q.amount)}</b>
-    <span>dari ${esc(q.name)} · “${esc(q.message)}”</span>
+    <b><span class="alert-nama">${esc(q.name)}</span> mengirim <span class="alert-amount">${rp(q.amount)}</span></b>
+    <span>Gift besar menunggu persetujuan · “${esc(q.message)}”</span>
     <span>${q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Teks'} ditahan. Streamer memeriksa uang masuk sebelum menyetujui.</span></div>`).join('')}</div>`;
 }
 function milestoneHtml(store){
@@ -1347,8 +1352,11 @@ function songCardHtml(store){
   const next=nextSongs(store);
   const pausedByVideo=songPausedByVideo(store);
   return `<div class="song-stack">
-    ${noticeItem?`<div class="song-notice alert-bentuk-${store.settings.alertShape||'kartu'}"><span class="alert-amount">${rp(noticeItem.amount)}</span>
-      <span><span class="alert-nama">${esc(noticeItem.name)}</span> mengirim · “${esc(noticeItem.message)}”<span class="song-judul">${esc(songTitleArtist(noticeItem))}</span><span class="song-antrean">Lagu sudah masuk daftar putar</span></span></div>`:''}
+    ${noticeItem?`<div class="song-notice alert-bentuk-${store.settings.alertShape||'kartu'}">
+      <b><span class="alert-nama">${esc(noticeItem.name)}</span> mengirim <span class="alert-amount">${rp(noticeItem.amount)}</span></b>
+      <span class="song-pesan">“${esc(noticeItem.message)}”</span>
+      <span class="song-judul">${esc(songTitleArtist(noticeItem))}</span>
+      <span class="song-antrean">Lagu sudah masuk daftar putar</span></div>`:''}
     <div class="song-card">
       <div class="song-now"><div class="cover">♪</div><div class="song-text">
         <b>${song?esc(songTitle(song)):'Song Share terbuka'}</b>
@@ -1383,13 +1391,11 @@ function overlayTestHtml(store,step){
   const set=store.settings;
   const alertCls=`alert-card ${step} alert-bentuk-${set.alertShape||'kartu'} alert-pos-bawah alert-size-${set.alertTextSize} alert-anim-${set.alertAnimation}`;
   if(step==='teks') return `<div class="${alertCls}">
-      <div class="alert-head"><span class="alert-amount">${rp(10000)}</span>
-      <span><span class="alert-nama">Budi</span> mengirim</span></div>
+      ${alertHeadHtml('Budi',10000)}
       <p class="alert-message">“Semangat live-nya bang!”</p>
       <p class="alert-meta">Teks tampil 10 detik${set.ttsOn?' · TTS dibacakan':''}</p></div>`;
   if(step==='video') return `<div class="${alertCls}">
-      <div class="alert-head"><span class="alert-amount">${rp(20000)}</span>
-      <span><span class="alert-nama">Budi</span> mengirim</span></div>
+      ${alertHeadHtml('Budi',20000)}
       <div class="media-wrap"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div></div>
       <p class="alert-message">“Video ini lucu banget bang!”</p>
       <p class="alert-meta">Video diputar 200 detik${set.ttsOn?' · TTS dibacakan':''}</p></div>`;
@@ -1441,8 +1447,7 @@ pages.overlay=function(contoh=false){
     : item.mediaLink?`<p class="manual-link">Link manual dari penonton: ${esc(item.mediaLink)}</p>`:'';
   return `<div class="overlay-stage ${contoh?'contoh-latar':''}" style="--alert-accent:${store.settings.alertAccent}" data-current-id="${item.id}">${top}
     <div class="alert-card ${item.tab} ${(item.tab==='teks'||item.tab==='video')?'alert-bentuk-'+(store.settings.alertShape||'kartu'):''} alert-pos-${store.settings.alertPosition} alert-size-${store.settings.alertTextSize} alert-anim-${store.settings.alertAnimation}">
-      <div class="alert-head"><span class="alert-amount">${rp(item.amount)}</span>
-      <span><span class="alert-nama">${esc(item.name)}</span> mengirim</span></div>
+      ${alertHeadHtml(item.name,item.amount)}
       ${body}
       <p class="alert-message">“${esc(item.message)}”</p>
       <p class="alert-meta">${item.tab==='video'?`Video diputar ${item.durationSeconds} detik`:'Teks tampil 10 detik'}${tts?' · TTS dibacakan':''}${store.control.paused?' · dijeda':''}${store.control.muted?' · mute':''}${store.control.blur?' · blur':''}</p>
