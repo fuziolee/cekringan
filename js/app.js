@@ -1829,8 +1829,8 @@ pages.kontrol=function(contoh=false){
   const song=songPlaying||songQueue(store).find(q=>q.status==='menunggu');
   const songWaiting=songQueue(store).filter(q=>q.status==='menunggu' && (!song||q.id!==song.id));
   // Hanya Pesan otomatis aktif. Tab Lagu/Milestone/Subathon tampil
-  // sesudah diaktifkan di Overlay; tab Video adalah antrean utama
-  // pesan+video, jadi tetap ada untuk mengontrol pesan.
+  // sesudah diaktifkan di Overlay; tab Pesan & Video adalah antrean
+  // utama pesan+video, jadi tetap ada untuk mengontrol pesan.
   const tabTampil=['video',
     ...(store.settings.songOn?['lagu']:[]),
     ...(store.settings.milestoneOn?['milestone']:[]),
@@ -1853,7 +1853,7 @@ pages.kontrol=function(contoh=false){
   const subState=sub.running?'Berjalan':sub.remainingSeconds<=0?'Selesai':sub.started?'Dijeda':'Belum mulai';
   // Urutan Kontrol Live seperti sebelumnya (user 2026-12-27 22:58):
   // ringkasan, sub menu, isi tab. Gift besar tertahan punya kolom
-  // sendiri di tab Video (user 2026-12-27 23:07): web di kanan
+  // sendiri di tab Pesan & Video (user 2026-12-27 23:07): web di kanan
   // sejajar gift yang diputar, HP sesudah gift yang diputar dan
   // sebelum antrean berikutnya, TIDAK di atas sub menu supaya sub
   // menu tetap terlihat walau gift besar tertahan banyak. Tiap
@@ -1884,7 +1884,7 @@ pages.kontrol=function(contoh=false){
       <div class="kontrol-stat${held.length?' warn':''}"><span class="kontrol-stat-label">Gift besar ditahan</span><b>${held.length} gift</b><span class="kontrol-stat-note">${held.length?'menunggu persetujuan':'tidak ada'}</span></div>
       <div class="kontrol-stat"><span class="kontrol-stat-label">TTS</span><b>${store.settings.ttsOn?'Nyala':'Mati'}</b><span class="kontrol-stat-note">minimal ${rp(store.settings.minTts)}</span></div>
     </div>
-    <div class="kontrol-tabs" role="tablist">${tabBtn('video','Video')}${tabTampil.includes('lagu')?tabBtn('lagu','Lagu'):''}${tabTampil.includes('milestone')?tabBtn('milestone','Milestone'):''}${tabTampil.includes('subathon')?tabBtn('subathon','Subathon'):''}</div>
+    <div class="kontrol-tabs" role="tablist">${tabBtn('video','Pesan & Video')}${tabTampil.includes('lagu')?tabBtn('lagu','Lagu'):''}${tabTampil.includes('milestone')?tabBtn('milestone','Milestone'):''}${tabTampil.includes('subathon')?tabBtn('subathon','Subathon'):''}</div>
     ${panel('video',`
       <label class="toggle-row kontrol-queue-toggle"><span>Antrean berjalan</span>${switchHtml('queueRunning',!store.control.queuePaused,'data-queue-toggle')}</label>
       <section class="kontrol-section kontrol-playing-section">
@@ -2322,11 +2322,13 @@ function bind(){
       const aktif=panel.id==='panel-'+kontrolTab;
       panel.classList.toggle('show',aktif); panel.hidden=!aktif;
     });
+    geserTabAktif('.kontrol-tabs');
   }));
   // Tab aktif digeser mendatar di dalam barisnya saja; halaman
-  // jangan ikut naik ke atas saat render ulang.
-  const geserTabOverlay=()=>{
-    const baris=document.querySelector('.overlay-tabs');
+  // jangan ikut naik ke atas saat render ulang. Dipakai sub menu
+  // Overlay dan Kontrol Live HP yang sama-sama bisa digeser.
+  const geserTabAktif=selector=>{
+    const baris=document.querySelector(selector);
     const aktif=baris?.querySelector('button.active');
     if(!baris||!aktif) return;
     baris.scrollTo({left:Math.max(0,aktif.offsetLeft-baris.offsetLeft-(baris.clientWidth-aktif.offsetWidth)/2),behavior:'instant'});
@@ -2343,10 +2345,13 @@ function bind(){
       const aktif=panel.id==='overlay-panel-'+overlayTab;
       panel.classList.toggle('show',aktif); panel.hidden=!aktif;
     });
-    geserTabOverlay();
+    geserTabAktif('.overlay-tabs');
   }));
-  geserTabOverlay();
-  requestAnimationFrame(()=>requestAnimationFrame(geserTabOverlay));
+  geserTabAktif('.overlay-tabs');
+  geserTabAktif('.kontrol-tabs');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    geserTabAktif('.overlay-tabs'); geserTabAktif('.kontrol-tabs');
+  }));
   // Contoh alert bergantian otomatis teks, video, lagu; titik di
   // bawahnya bisa dipencet streamer untuk melihat contoh tertentu.
   document.querySelectorAll('[data-contoh-stage]').forEach(stage=>{
