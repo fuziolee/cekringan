@@ -869,7 +869,7 @@ const pages = {
           ${[['atas','Atas'],['tengah','Tengah'],['bawah','Bawah']].map(([v,l])=>opt(v,l,set.alertPosition)).join('')}
         </select></label>
         <label>Animasi alert<select name="alertAnimation">
-          ${[['muncul','Muncul'],['geser','Geser'],['pudar','Pudar']].map(([v,l])=>opt(v,l,set.alertAnimation)).join('')}
+          ${[['muncul','Muncul'],['geser','Geser'],['pudar','Memudar']].map(([v,l])=>opt(v,l,set.alertAnimation)).join('')}
         </select></label>
       </div>
       ${toggleHtml('alertSound','Suara alert',set.alertSound)}
@@ -1845,12 +1845,15 @@ function bind(){
   // Contoh alert bergantian otomatis teks, video, lagu; titik di
   // bawahnya bisa dipencet streamer untuk melihat contoh tertentu.
   document.querySelectorAll('[data-contoh-stage]').forEach(stage=>{
+    const form=stage.closest('form');
     const panels=[...stage.querySelectorAll('[data-contoh-panel]')];
-    const dots=[...stage.closest('form').querySelectorAll('[data-contoh-dot]')];
+    const dots=[...form.querySelectorAll('[data-contoh-dot]')];
     let idx=0, timer=null;
+    let animasi=form.querySelector('[name=alertAnimation]')?.value||'muncul';
     const tampil=i=>{ idx=i;
       panels.forEach((panel,j)=>{ panel.hidden=j!==i;
-        if(j===i){ panel.classList.remove('contoh-anim'); void panel.offsetWidth; panel.classList.add('contoh-anim'); } });
+        if(j===i){ panel.classList.remove('alert-anim-muncul','alert-anim-geser','alert-anim-pudar');
+          void panel.offsetWidth; panel.classList.add('alert-anim-'+animasi); } });
       dots.forEach((dot,j)=>{ dot.classList.toggle('active',j===i); dot.setAttribute('aria-pressed',String(j===i)); });
     };
     const jalan=()=>{ clearInterval(timer); timer=setInterval(()=>tampil((idx+1)%panels.length),3500); };
@@ -1859,7 +1862,9 @@ function bind(){
     stage.addEventListener('mouseleave',jalan);
     tampil(0); jalan();
     // Pilihan tampilan langsung mengubah contoh sebelum disimpan.
-    const form=stage.closest('form');
+    // Ganti animasi langsung memutar ulang contoh yang tampil.
+    form.querySelector('[name=alertAnimation]')?.addEventListener('change',e=>{
+      animasi=e.target.value; tampil(idx); jalan(); });
     form.querySelector('[name=alertAccent]')?.addEventListener('change',e=>stage.style.setProperty('--alert-accent',e.target.value));
     form.querySelector('[name=alertTextSize]')?.addEventListener('change',e=>{
       stage.className=stage.className.replace(/alert-size-\w+/,'alert-size-'+e.target.value); });
