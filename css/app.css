@@ -130,7 +130,8 @@ body.overlay-mode .wrap{max-width:none;padding:0}
 .held-stack{position:absolute;top:52px;right:22px;display:grid;gap:12px;width:min(390px,calc(100% - 44px))}
 .held-card{display:grid;gap:4px;background:rgba(255,247,237,.96);color:#7c4a12;border:1px solid var(--soft-line);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow)}
 .media-wrap{margin-top:18px}
-.media-wrap.blurred .media-frame,.media-wrap.blurred .video{filter:blur(28px)}
+/* v60 Blur hanya overlay penonton; Kontrol Live streamer tetap jelas. */
+.overlay-stage .media-wrap.blurred .media-frame,.overlay-stage .media-wrap.blurred .video{filter:blur(28px)}
 .media-frame{aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden}
 .media-frame iframe{width:100%;height:100%;border:0;display:block}
 .media-fallback{flex-direction:column;gap:10px;font-size:44px}
@@ -1480,3 +1481,9 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 .kontrol-song-card .kontrol-song-now,.kontrol-song-card .kontrol-qitem{background:#fff}
 :root[data-theme="gelap"] .kontrol-song-card .kontrol-song-now,
 :root[data-theme="gelap"] .kontrol-song-card .kontrol-qitem{background:#0a1128;border-color:#2b3d5c}
+
+/* v61 Tombol Kontrol Live teks pendek; keadaan aktif ditandai
+   tombol oranye, tanpa teks "menyala" dan tanpa bayangan oranye. */
+.kontrol-cbtn.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+.kontrol-cbtn.active:active{background:var(--accent-dark);box-shadow:none}
+:root[data-theme="gelap"] .kontrol-cbtn.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
