@@ -664,6 +664,30 @@ function avatarHtml(store,cls='avatar'){
   return store.profile.photo?`<img class="${cls} avatar-photo" src="${store.profile.photo}" alt="Foto profil ${esc(store.profile.name)}">`
     :`<div class="${cls}" aria-hidden="true">${esc((store.profile.name||'R').trim().charAt(0).toUpperCase())}</div>`;
 }
+
+// Contoh alert Tampilan overlay: bergantian otomatis teks, video,
+// lagu. Tanpa bulat inisial, tanpa label jenis gift. Alert lagu
+// pemberitahuan sebentar, lalu lagu masuk daftar; kartu lagu yang
+// diputar satu kartu bersimbol not dengan daftar berikutnya di
+// bawahnya di dalam kartu yang sama.
+function contohAlertHtml(set){
+  const card=(jenis,inner)=>`<div class="contoh-panel" data-contoh-panel="${jenis}" ${jenis==='teks'?'':'hidden'}>${inner}</div>`;
+  const head=(nama,nominal,pesan)=>`<div class="contoh-head"><b>${nama} mengirim <span class="contoh-nominal">${nominal}</span></b></div><p class="contoh-pesan">“${pesan}”</p>`;
+  return `<div class="contoh-alert-head"><b>Contoh alert</b><span>latar transparan di OBS</span></div>
+  <div class="appearance-preview contoh-stage alert-pos-${set.alertPosition} alert-size-${set.alertTextSize}" data-contoh-stage style="--alert-accent:${set.alertAccent}">
+    ${card('teks',`<div class="contoh-card">${head('Budi','Rp10.000','Semangat live-nya bang!')}</div>`)}
+    ${card('video',`<div class="contoh-card"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div>${head('Budi','Rp20.000','Video ini lucu banget bang!')}</div>`)}
+    ${card('lagu',`<div class="contoh-notice"><b>Budi mengirim <span class="contoh-nominal">Rp10.000</span></b><span>“Lagunya enak bang!” · lagu masuk daftar lagu</span></div>
+    <div class="contoh-card contoh-song"><div class="contoh-song-now"><span class="contoh-song-icon" aria-hidden="true">♪</span><div class="contoh-song-text"><b>Judul lagu pilihan penonton</b><span>Nama penyanyi · dari Budi</span></div><span class="contoh-song-time">1:24 / 3:45</span></div>
+    <span class="contoh-bar"><span style="width:37%"></span></span>
+    <div class="contoh-next"><b>Berikutnya</b>
+      <div class="contoh-next-row"><span>Judul lagu berikutnya</span><span>dari Rian</span></div>
+      <div class="contoh-next-row"><span>Judul lagu sesudahnya</span><span>dari Dina</span></div>
+      <div class="contoh-next-row"><span>Judul lagu pilihan Sari</span><span>dari Sari</span></div>
+    </div></div>`)}
+  </div>
+  <div class="contoh-dots" role="group" aria-label="Pilih contoh alert">${['teks','video','lagu'].map((j,i)=>`<button type="button" data-contoh-dot="${j}" class="${i===0?'active':''}" aria-label="Contoh ${j}" aria-pressed="${i===0}"></button>`).join('')}</div>`;
+}
 const pages = {
   home(){
     const masuk=loadStore().account.loggedIn;
@@ -849,9 +873,7 @@ const pages = {
         </select></label>
       </div>
       ${toggleHtml('alertSound','Suara alert',set.alertSound)}
-      <div class="appearance-preview alert-pos-${set.alertPosition} alert-size-${set.alertTextSize} alert-anim-${set.alertAnimation}" style="--alert-accent:${set.alertAccent}">
-        <span class="alert-amount">Rp10.000</span><b>Budi mengirim teks</b><span>“Semangat live-nya bang!”</span>
-      </div>
+      ${contohAlertHtml(set)}
       <div class="overlay-save-row"><button class="btn" type="submit">Simpan tampilan</button></div><div class="form-result"></div></form>
       </div>`)}
       ${panel('teks',`<form class="card text-settings-form" novalidate><h2>Teks</h2>
@@ -1314,7 +1336,7 @@ function songCardHtml(store){
   const pausedByVideo=songPausedByVideo(store);
   return `<div class="song-stack">
     ${noticeItem?`<div class="song-notice"><span class="alert-amount">${rp(noticeItem.amount)}</span>
-      <span>${esc(noticeItem.name)} mengirim lagu · “${esc(noticeItem.message)}”</span></div>`:''}
+      <span>${esc(noticeItem.name)} mengirim · “${esc(noticeItem.message)}” · lagu masuk daftar lagu</span></div>`:''}
     <div class="song-card">
       <div class="song-now"><div class="cover">♪</div><div class="song-text">
         <b>${song?esc(songTitle(song)):'Song Share terbuka'}</b>
@@ -1341,7 +1363,7 @@ pages.overlay=function(contoh=false){
   return `<div class="overlay-stage ${contoh?'contoh-latar':''}" style="--alert-accent:${store.settings.alertAccent}" data-current-id="${item.id}">${top}
     <div class="alert-card ${item.tab} alert-pos-${store.settings.alertPosition} alert-size-${store.settings.alertTextSize} alert-anim-${store.settings.alertAnimation}">
       <div class="alert-head"><span class="alert-amount">${rp(item.amount)}</span>
-      <span>${esc(item.name)} mengirim ${item.tab==='video'?'video':'teks'}</span></div>
+      <span>${esc(item.name)} mengirim</span></div>
       ${body}
       <p class="alert-message">“${esc(item.message)}”</p>
       <p class="alert-meta">${item.tab==='video'?`Video diputar ${item.durationSeconds} detik`:'Teks tampil 10 detik'}${tts?' · TTS dibacakan':''}${store.control.paused?' · dijeda':''}${store.control.muted?' · mute':''}${store.control.blur?' · blur menyala':''}</p>
@@ -1820,6 +1842,30 @@ function bind(){
   }));
   document.querySelector('.overlay-tabs button.active')
     ?.scrollIntoView({block:'nearest',inline:'nearest'});
+  // Contoh alert bergantian otomatis teks, video, lagu; titik di
+  // bawahnya bisa dipencet streamer untuk melihat contoh tertentu.
+  document.querySelectorAll('[data-contoh-stage]').forEach(stage=>{
+    const panels=[...stage.querySelectorAll('[data-contoh-panel]')];
+    const dots=[...stage.closest('form').querySelectorAll('[data-contoh-dot]')];
+    let idx=0, timer=null;
+    const tampil=i=>{ idx=i;
+      panels.forEach((panel,j)=>{ panel.hidden=j!==i;
+        if(j===i){ panel.classList.remove('contoh-anim'); void panel.offsetWidth; panel.classList.add('contoh-anim'); } });
+      dots.forEach((dot,j)=>{ dot.classList.toggle('active',j===i); dot.setAttribute('aria-pressed',String(j===i)); });
+    };
+    const jalan=()=>{ clearInterval(timer); timer=setInterval(()=>tampil((idx+1)%panels.length),3500); };
+    dots.forEach((dot,j)=>dot.addEventListener('click',()=>{ tampil(j); jalan(); }));
+    stage.addEventListener('mouseenter',()=>clearInterval(timer));
+    stage.addEventListener('mouseleave',jalan);
+    tampil(0); jalan();
+    // Pilihan tampilan langsung mengubah contoh sebelum disimpan.
+    const form=stage.closest('form');
+    form.querySelector('[name=alertAccent]')?.addEventListener('change',e=>stage.style.setProperty('--alert-accent',e.target.value));
+    form.querySelector('[name=alertTextSize]')?.addEventListener('change',e=>{
+      stage.className=stage.className.replace(/alert-size-\w+/,'alert-size-'+e.target.value); });
+    form.querySelector('[name=alertPosition]')?.addEventListener('change',e=>{
+      stage.className=stage.className.replace(/alert-pos-\w+/,'alert-pos-'+e.target.value); });
+  });
   document.querySelectorAll('[data-copy-link]').forEach(btn=>btn.addEventListener('click',async()=>{
     const box=btn.closest('.card')?.querySelector('.form-result');
     try{ await navigator.clipboard.writeText(btn.dataset.copyLink);
