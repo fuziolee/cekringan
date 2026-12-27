@@ -677,7 +677,7 @@ function contohAlertHtml(set){
   <div class="appearance-preview contoh-stage alert-bentuk-${set.alertShape||'kartu'} alert-pos-${set.alertPosition} alert-size-${set.alertTextSize}" data-contoh-stage style="--alert-accent:${set.alertAccent}">
     ${card('teks',`<div class="contoh-card">${head('Budi','Rp10.000','Semangat live-nya bang!')}</div>`)}
     ${card('video',`<div class="contoh-card"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div>${head('Budi','Rp20.000','Video ini lucu banget bang!')}</div>`)}
-    ${card('lagu',`<div class="contoh-notice"><b><span class="contoh-nama">Budi</span> mengirim <span class="contoh-nominal">Rp10.000</span></b><span>“Lagunya enak bang!” · lagu masuk daftar lagu</span></div>
+    ${card('lagu',`<div class="contoh-notice"><b><span class="contoh-nama">Budi</span> mengirim <span class="contoh-nominal">Rp10.000</span></b><span>“Lagunya enak bang!”</span><span class="contoh-judul-lagu">Judul lagu pilihan penonton</span><span class="contoh-antrean">Lagu sudah masuk daftar putar</span></div>
     <div class="contoh-card contoh-song"><div class="contoh-song-now"><span class="contoh-song-icon" aria-hidden="true">♪</span><div class="contoh-song-text"><b>Judul lagu pilihan penonton</b><span>Nama penyanyi · dari Budi</span></div><span class="contoh-song-time">1:24 / 3:45</span></div>
     <span class="contoh-bar"><span style="width:37%"></span></span>
     <div class="contoh-next"><b>Berikutnya</b>
@@ -875,7 +875,7 @@ const pages = {
           ${[['muncul','Muncul'],['geser','Geser'],['pudar','Memudar']].map(([v,l])=>opt(v,l,set.alertAnimation)).join('')}
         </select></label>
       </div>
-      <p class="overlay-note">Bentuk alert untuk pemberitahuan gift. Kartu gelap lebih jelas dibaca, tulisan saja transparan tanpa kartu seperti Sociabuzz. Video dan kartu lagu yang diputar tetap tampil seperti biasa.</p>
+      <p class="overlay-note">Bentuk alert untuk pemberitahuan gift. Kartu gelap lebih jelas dibaca, tulisan saja transparan tanpa kartu seperti Sociabuzz. Kotak video dan kartu lagu yang diputar tetap tampil seperti biasa.</p>
       ${toggleHtml('alertSound','Suara alert',set.alertSound)}
       ${contohAlertHtml(set)}
       <div class="overlay-save-row"><button class="btn" type="submit">Simpan tampilan</button></div><div class="form-result"></div></form>
@@ -1340,7 +1340,7 @@ function songCardHtml(store){
   const pausedByVideo=songPausedByVideo(store);
   return `<div class="song-stack">
     ${noticeItem?`<div class="song-notice alert-bentuk-${store.settings.alertShape||'kartu'}"><span class="alert-amount">${rp(noticeItem.amount)}</span>
-      <span><span class="alert-nama">${esc(noticeItem.name)}</span> mengirim · “${esc(noticeItem.message)}” · lagu masuk daftar lagu</span></div>`:''}
+      <span><span class="alert-nama">${esc(noticeItem.name)}</span> mengirim · “${esc(noticeItem.message)}”<span class="song-judul">${esc(songTitle(noticeItem))}</span><span class="song-antrean">Lagu sudah masuk daftar putar</span></span></div>`:''}
     <div class="song-card">
       <div class="song-now"><div class="cover">♪</div><div class="song-text">
         <b>${song?esc(songTitle(song)):'Song Share terbuka'}</b>
@@ -1365,7 +1365,7 @@ pages.overlay=function(contoh=false){
     ? `<div class="media-wrap ${store.control.blur?'blurred':''}" data-refresh="${store.control.refreshNonce}">${tts?'<div class="video media-fallback">♪<span>TTS dibacakan sebelum video</span></div>':mediaEmbedHtml(item,store.control.muted)}</div>`
     : item.mediaLink?`<p class="manual-link">Link manual dari penonton: ${esc(item.mediaLink)}</p>`:'';
   return `<div class="overlay-stage ${contoh?'contoh-latar':''}" style="--alert-accent:${store.settings.alertAccent}" data-current-id="${item.id}">${top}
-    <div class="alert-card ${item.tab} ${item.tab==='teks'?'alert-bentuk-'+(store.settings.alertShape||'kartu'):''} alert-pos-${store.settings.alertPosition} alert-size-${store.settings.alertTextSize} alert-anim-${store.settings.alertAnimation}">
+    <div class="alert-card ${item.tab} ${(item.tab==='teks'||item.tab==='video')?'alert-bentuk-'+(store.settings.alertShape||'kartu'):''} alert-pos-${store.settings.alertPosition} alert-size-${store.settings.alertTextSize} alert-anim-${store.settings.alertAnimation}">
       <div class="alert-head"><span class="alert-amount">${rp(item.amount)}</span>
       <span><span class="alert-nama">${esc(item.name)}</span> mengirim</span></div>
       ${body}
