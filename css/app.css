@@ -123,7 +123,6 @@ body.overlay-mode .wrap{max-width:none;padding:0}
 .overlay-stage.contoh-latar::before{content:"Contoh latar live · overlay asli transparan";position:absolute;top:18px;left:22px;color:rgba(255,255,255,.75);font-weight:800;font-size:14px}
 .alert-card{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);width:min(760px,calc(100% - 40px));background:rgba(17,24,39,.92);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center}
 .alert-head{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;font-size:20px;font-weight:800}
-.alert-amount{background:var(--accent);border-radius:999px;padding:7px 16px}
 .alert-message{color:#fff;font-size:24px;font-weight:800;margin-top:14px;overflow-wrap:anywhere}
 .alert-meta{color:#cbd5e1;font-size:15px;margin-top:8px}
 .manual-link{color:#fed7aa;overflow-wrap:anywhere;margin-top:14px}
@@ -170,8 +169,7 @@ body.overlay-mode .wrap{max-width:none;padding:0}
 .subathon-card b{font-size:42px;line-height:1.05;letter-spacing:.02em}
 .subathon-card small{color:#cbd5e1}
 .song-stack{position:absolute;left:22px;bottom:48px;width:min(360px,calc(100% - 44px));display:grid;gap:12px}
-.song-notice{display:flex;align-items:center;gap:12px;padding:14px 16px;font-weight:700}
-.song-notice .alert-amount{flex:none}
+.song-notice{display:grid;gap:2px;padding:14px 16px;font-weight:700}
 .song-card{padding:16px}
 .song-now{display:flex;gap:14px;align-items:center}
 .song-text{min-width:0;display:grid;gap:2px}
@@ -207,7 +205,7 @@ body.overlay-mode .wrap{max-width:none;padding:0}
   .milestone-card{top:34px}
   .subathon-card{top:128px}
   .held-stack{top:222px}
-  .held-card span:last-child{display:none}
+  .held-card>span:last-child{display:none}
 }
 
 /* Ronde 5: langganan, admin, pendukung */
@@ -245,8 +243,6 @@ body.overlay-mode .wrap{max-width:none;padding:0}
 .streamer-head{margin-top:0}
 .streamer-head .page-title{margin-bottom:2px}
 .appearance-preview{position:relative;display:grid;justify-items:center;gap:8px;text-align:center;background:#111827;color:#fff;border-radius:18px;padding:24px;margin-top:18px;overflow:hidden}
-.appearance-preview .alert-amount{background:var(--alert-accent,var(--accent))}
-.alert-card .alert-amount,.song-notice .alert-amount{background:var(--alert-accent,var(--accent))}
 .alert-size-kecil{font-size:15px}.alert-size-sedang{font-size:18px}.alert-size-besar{font-size:22px}
 .alert-card.alert-size-kecil .alert-message{font-size:19px}
 .alert-card.alert-size-besar .alert-message{font-size:30px}
@@ -435,7 +431,6 @@ nav .btn{justify-content:flex-start;padding:11px 12px;min-height:46px}
 .profile-head{margin:18px 0 4px}
 .link-box{font-size:13.5px;line-height:1.55;padding:13px 15px}
 .appearance-preview{background:#111827;color:#fff}
-.appearance-preview .alert-amount{color:#fff;font-weight:800}
 .gift button{min-height:76px}
 .tabs{margin:18px 0 14px}
 @media(max-width:700px){
@@ -1297,7 +1292,9 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 .contoh-panel[hidden]{display:none!important}
 .contoh-card,.contoh-notice{width:min(620px,100%);background:rgba(17,24,39,.94);border:1px solid rgba(255,255,255,.16);border-left:6px solid var(--alert-accent,var(--accent));border-radius:16px;padding:16px 18px;box-shadow:0 14px 30px rgba(16,24,40,.22)}
 .contoh-head b{font-size:18px;line-height:1.35}
-.contoh-nominal{color:var(--alert-accent,var(--accent));font-weight:900;white-space:nowrap}
+/* v64 Nominal alert oranye tanpa pil, sama seperti contoh overlay
+   di semua alert: contoh, Tes overlay, alert asli, lagu, gift besar. */
+.contoh-nominal,.alert-amount{background:transparent;padding:0;color:var(--alert-accent,var(--accent));font-weight:900;white-space:nowrap}
 .contoh-pesan{margin:4px 0 0;color:#e2e8f0;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
 .contoh-stage.alert-size-kecil .contoh-head b{font-size:16px}
 .contoh-stage.alert-size-kecil .contoh-pesan{font-size:14.5px}
@@ -1385,8 +1382,6 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 .alert-card.alert-bentuk-tulisan .alert-meta,
 .alert-card.alert-bentuk-tulisan .manual-link{text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
 .alert-card.alert-bentuk-tulisan .alert-meta{color:#fff}
-.alert-card.alert-bentuk-tulisan .alert-amount,
-.song-notice.alert-bentuk-tulisan .alert-amount{background:transparent;color:var(--alert-accent,var(--accent));padding:0}
 .song-notice.alert-bentuk-tulisan{background:transparent;border:0;box-shadow:none;color:#fff;text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
 @media(max-width:700px){
   .overlay-five{grid-template-columns:1fr}
@@ -1426,7 +1421,7 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 /* v54 Alert lagu: judul bersama penyanyi membungkus rapi bila panjang,
    lalu teks daftar putar; tidak kepotong di HP. */
 .contoh-notice>.contoh-judul-lagu{font-size:13px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
-.song-notice>span:last-child{min-width:0}
+.song-notice>*{min-width:0}
 .song-notice .song-judul{display:block;margin-top:2px;font-size:.92em;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu{font-size:16px}
 @media(max-width:700px){
@@ -1530,3 +1525,13 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
   .overlay-stage.contoh-latar .song-stack{max-height:calc(100vh - 514px)}
   .overlay-stage.contoh-latar:has(.alert-card.video.alert-pos-bawah) .song-stack{max-height:calc(100vh - 622px)}
 }
+
+/* v63 Urutan alert nama dulu baru nominal ("Budi mengirim
+   Rp10.000") di contoh dan asli, rapat sesudah kata mengirim,
+   termasuk pemberitahuan lagu. */
+.alert-head{gap:8px}
+
+/* v65 Alert lagu: pesan di bawah nama pengirim dan nominal,
+   sebelum judul lagu, sama di contoh, Tes overlay, dan asli. */
+.song-notice .song-pesan{color:#cbd5e1;font-weight:400;overflow-wrap:anywhere}
+.song-notice.alert-bentuk-tulisan .song-pesan{color:inherit}
