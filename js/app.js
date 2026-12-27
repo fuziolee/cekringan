@@ -2352,6 +2352,9 @@ function render(){
     else a.removeAttribute('aria-current');
   });
   bind(); app.focus({preventScroll:true});
+  // Render pertama selesai: tampilkan halaman utuh sekaligus,
+  // jangan kerangka setengah jadi saat refresh (lihat index.html).
+  document.documentElement.classList.add('siap');
   if(route.startsWith('overlay')){ startOverlayPlayback(); startSongPlayback(); startOverlayTestPlayback(); }
   // Pindah halaman mulai dari atas; render ulang halaman yang sama
   // (sesi Supabase, simpan form, tab lain) tetap di posisi semula,
