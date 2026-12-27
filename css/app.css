@@ -1121,7 +1121,6 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
    kecil, jarak rapat, slider sampai habis, tanpa bayangan oranye. */
 body.overlay-settings-mode .footer{display:none}
 body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16px}
-.overlay-card{border-radius:14px;padding:0;margin-bottom:0;overflow:hidden}
 .overlay-body{padding:16px 18px 18px}
 .overlay-tabs{margin-top:14px;display:flex;flex-wrap:nowrap;gap:6px;background:#eef1f6;border-radius:13px;padding:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .overlay-tabs::-webkit-scrollbar{display:none}
@@ -1157,7 +1156,6 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 @media(max-width:700px){
   body.overlay-settings-mode .wrap{padding:0}
   body.overlay-settings-mode .content{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  .overlay-card{border:0;border-radius:0;box-shadow:none;min-height:calc(100vh - 57px)}
   .overlay-body{padding:18px 18px 24px}
   .overlay-tabs button{flex:0 0 auto;min-width:126px;min-height:40px;font-size:14px;padding:7px 16px}
   .overlay-grid{grid-template-columns:1fr}
@@ -1210,3 +1208,49 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 :root[data-theme="gelap"] .dropdown-option.selected{background:#3a2413;color:#fdba74}
 :root[data-theme="gelap"] .dropdown-option.selected:hover,:root[data-theme="gelap"] .dropdown-option.selected:focus{background:#4a2c16}
 
+/* v40 Overlay tidak berlapis: bungkus kartu besar dihapus, kartu
+   setting langsung di latar halaman seperti susunan Kontrol Live
+   yang tidak terlihat berlapis. Judul dan sub menu satu baris bisa
+   digeser tetap di atas kartu; standar tercatat tetap berlaku. */
+.overlay-page{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;margin-bottom:0}
+.overlay-body{padding:4px 2px 18px}
+.overlay-tabs{background:#e3e9f2}
+@media(max-width:700px){
+  .overlay-body{padding:16px 14px 24px}
+}
+:root[data-theme="gelap"] .overlay-tabs{background:#0a1128}
+
+/* v41 HP Overlay penuh layar seperti HP Kontrol Live: halaman
+   putih sampai tepi layar tanpa jarak tepi abu berlapis, isi
+   berjarak 18px seperti kontrol-body, kartu setting di dalamnya
+   seperti kotak info Kontrol Live (latar #fbfcfe, garis tipis,
+   tanpa bayangan). Web tidak berubah. */
+@media(max-width:700px){
+  body.overlay-settings-mode{background:#fff}
+  body.overlay-settings-mode .wrap{padding:0}
+  .overlay-page{background:#fff;border:0;border-radius:0;box-shadow:none;padding:0;margin:0;width:100%;min-height:calc(100vh - 57px)}
+  .overlay-body{padding:18px 18px 24px}
+  .overlay-panel .card{background:#fbfcfe;border-color:#e2e8f2;box-shadow:none}
+}
+@media(max-width:700px){
+  :root[data-theme="gelap"] body.overlay-settings-mode{background:#121e33}
+  :root[data-theme="gelap"] .overlay-page{background:#121e33}
+  :root[data-theme="gelap"] .overlay-panel .card{background:#0f1930;border-color:#2b3d5c;box-shadow:none}
+}
+
+/* v42 web Overlay judul dan sub menu di dalam kolom seperti Kontrol
+   Live: halaman jadi satu kolom putih (kartu kontrol-card), judul
+   Overlay dan sub menu satu baris bisa digeser di dalamnya sejajar
+   kartu setting (isi 18px seperti kontrol-body), kartu setting di
+   dalamnya rata terang tanpa bayangan seperti kotak info Kontrol
+   Live supaya tidak terlihat berlapis. HP tidak diubah, sudah pas
+   penuh layar sejak v41. */
+@media(min-width:701px){
+  .overlay-page{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:0;margin-bottom:0;overflow:hidden}
+  .overlay-body{padding:16px 18px 18px}
+  .overlay-tabs{background:#eef1f6}
+  .overlay-panel .card{background:#fbfcfe;border-color:#e2e8f2;box-shadow:none}
+  :root[data-theme="gelap"] .overlay-page{background:#121e33;border-color:#243550}
+  :root[data-theme="gelap"] .overlay-tabs{background:#0a1128}
+  :root[data-theme="gelap"] .overlay-panel .card{background:#0f1930;border-color:#2b3d5c;box-shadow:none}
+}
