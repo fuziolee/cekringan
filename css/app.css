@@ -1433,3 +1433,6 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
   .contoh-notice>.contoh-judul-lagu{font-size:11.5px}
   .contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu{font-size:14px}
 }
+
+/* v52 Judul lagu di alert ikut warna aksen, teks daftar putar tetap biasa. */
+.contoh-notice>.contoh-judul-lagu,.song-notice .song-judul{color:var(--alert-accent,var(--accent))}
