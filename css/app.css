@@ -1753,3 +1753,15 @@ body.contoh-mode .content{padding-bottom:0}
 :root[data-theme="gelap"] .kontrol-song-timer{color:#aebdd2}
 :root[data-theme="gelap"] .kontrol-song-timer b{color:#eef3fb}
 :root[data-theme="gelap"] .kontrol-song-progress{background:#2b3d5c}
+
+/* v111 Bentuk alert berlaku Milestone dan Subathon (user
+   2026-12-28): Kartu gelap tetap kartu hitam seperti biasa,
+   Tulisan saja transparan tanpa kartu, tulisan putih berbayang
+   supaya terbaca di overlay, persen/label ikut warna aksen,
+   bar kemajuan Milestone tetap tampil. Berlaku overlay asli
+   dan Tes overlay (milestoneHtml/subathonHtml yang sama). */
+.milestone-card.alert-bentuk-tulisan,.subathon-card.alert-bentuk-tulisan{background:transparent;border:0;box-shadow:none;color:#fff;text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
+.milestone-card.alert-bentuk-tulisan .overlay-card-head span{color:var(--alert-accent,var(--accent))}
+.milestone-card.alert-bentuk-tulisan .overlay-card-meta{color:#fff}
+.milestone-card.alert-bentuk-tulisan .progress{background:rgba(255,255,255,.45);box-shadow:0 2px 10px rgba(10,17,40,.45)}
+.subathon-card.alert-bentuk-tulisan span{color:var(--alert-accent,var(--accent))}
