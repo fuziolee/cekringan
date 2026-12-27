@@ -174,31 +174,66 @@ function cleanBannedWords(words){
   for(const raw of words||[]){
     const word=String(raw||'').trim(); if(!word) continue;
     const key=normalizeWord(word);
-    if(key.length<3) return {ok:false,reason:`Kata tambahan “${word}” terlalu pendek. Minimal 3 huruf supaya bisa bekerja.`};
+    if(key.length<3) return {ok:false,field:'words',reason:`Kata tambahan “${word}” terlalu pendek. Minimal 3 huruf supaya bisa bekerja.`};
     if(seen.has(key)) continue;
     seen.add(key); out.push(word);
   }
   return {ok:true,words:out};
 }
 function validateTextSettings({minText,minTts,textCatalog,words}={}){
-  const fail=reason=>({ok:false,reason});
+  const fail=(reason,field)=>({ok:false,reason,field});
   if(!Number.isInteger(minText)||minText<1000||minText%500!==0)
-    return fail('Nominal minimal pesan harus minimal Rp1.000 dan kelipatan Rp500.');
+    return fail('Nominal minimal pesan harus minimal Rp1.000 dan kelipatan Rp500.','minText');
   if(!Number.isInteger(minTts)||minTts<2000||minTts%500!==0)
-    return fail('Nominal minimal TTS harus minimal Rp2.000 dan kelipatan Rp500.');
+    return fail('Nominal minimal TTS harus minimal Rp2.000 dan kelipatan Rp500.','minTts');
   if(minTts<minText)
-    return fail('Nominal minimal TTS tidak boleh di bawah nominal minimal pesan.');
+    return fail('Nominal minimal TTS tidak boleh di bawah nominal minimal pesan.','minTts');
   const catalog=(textCatalog||[]).map(v=>parseAngkaRibuan(v));
-  if(!catalog.length) return fail('Katalog nominal pesan minimal satu nominal.');
-  if(catalog.length>8) return fail('Katalog nominal pesan maksimal 8 nominal.');
-  if(new Set(catalog).size!==catalog.length) return fail('Katalog nominal pesan tidak boleh ada nominal yang sama.');
+  if(!catalog.length) return fail('Katalog nominal pesan minimal satu nominal.','textCatalog');
+  if(catalog.length>8) return fail('Katalog nominal pesan maksimal 8 nominal.','textCatalog');
+  if(new Set(catalog).size!==catalog.length) return fail('Katalog nominal pesan tidak boleh ada nominal yang sama.','textCatalog');
   const invalid=catalog.find(n=>!Number.isInteger(n)||n%500!==0);
-  if(invalid!==undefined) return fail(`Nominal katalog ${rp(invalid)} harus kelipatan Rp500.`);
+  if(invalid!==undefined) return fail(`Nominal katalog ${rp(invalid)} harus kelipatan Rp500.`,'textCatalog');
   const below=catalog.find(n=>n<minText);
-  if(below!==undefined) return fail(`Nominal katalog ${rp(below)} di bawah nominal minimal pesan ${rp(minText)}.`);
+  if(below!==undefined) return fail(`Nominal katalog ${rp(below)} di bawah nominal minimal pesan ${rp(minText)}.`,'textCatalog');
   const cleaned=cleanBannedWords(words);
   if(!cleaned.ok) return cleaned;
   return {ok:true,minText,minTts,textCatalog:[...catalog].sort((a,b)=>a-b),words:cleaned.words};
+}
+function validateGiftQueueSettings({autoplayLimit,queueMode,queueMaxCount,queueMaxWaitMinutes}={}){
+  const fail=(reason,field)=>({ok:false,reason,field});
+  const limitRaw=String(autoplayLimit??'').trim();
+  if(!/^\d[\d.]*$/.test(limitRaw))
+    return fail('Batas putar otomatis harus diisi angka, kelipatan Rp500.','autoplayLimit');
+  const limit=parseAngkaRibuan(limitRaw);
+  if(limit<500||limit%500!==0||limit>10000000)
+    return fail('Batas putar otomatis harus Rp500 sampai Rp10.000.000 dan kelipatan Rp500.','autoplayLimit');
+  const mode=['tanpa-batas','jumlah','waktu'].includes(queueMode)?queueMode:null;
+  if(!mode) return fail('Pilihan batas antrean tidak dikenal.','queueMode');
+  let maxCount=null,maxWait=null;
+  if(mode==='jumlah'){
+    const raw=String(queueMaxCount??'').trim();
+    if(!/^\d+$/.test(raw)) return fail('Maksimal gift menunggu harus angka bulat, minimal 1.','queueMaxCount');
+    maxCount=Number(raw);
+    if(maxCount<1||maxCount>1000) return fail('Maksimal gift menunggu harus 1 sampai 1.000 gift.','queueMaxCount');
+  }
+  if(mode==='waktu'){
+    const raw=String(queueMaxWaitMinutes??'').trim();
+    if(!/^\d+$/.test(raw)) return fail('Maksimal perkiraan tunggu harus angka bulat menit, minimal 1.','queueMaxWaitMinutes');
+    maxWait=Number(raw);
+    if(maxWait<1||maxWait>1440) return fail('Maksimal perkiraan tunggu harus 1 sampai 1.440 menit.','queueMaxWaitMinutes');
+  }
+  return {ok:true,autoplayLimit:limit,queueMode:mode,queueMaxCount:maxCount,queueMaxWaitMinutes:maxWait};
+}
+const ALERT_ACCENTS=['#f97316','#0ea5e9','#22c55e','#a855f7','#ef4444'];
+function validateAppearanceSettings(data={}){
+  const pilih=(v,daftar,bawaan)=>daftar.includes(v)?v:bawaan;
+  return {alertShape: pilih(data.alertShape,['kartu','tulisan'],DEFAULTS.alertShape),
+    alertAccent: pilih(data.alertAccent,ALERT_ACCENTS,DEFAULTS.alertAccent),
+    alertTextSize: pilih(data.alertTextSize,['kecil','sedang','besar'],DEFAULTS.alertTextSize),
+    alertPosition: pilih(data.alertPosition,['atas','tengah','bawah'],DEFAULTS.alertPosition),
+    alertAnimation: pilih(data.alertAnimation,['muncul','geser','pudar'],DEFAULTS.alertAnimation),
+    alertSound: !!data.alertSound};
 }
 function validateGiftRequest(store,data){
   ensureState(store);
@@ -218,7 +253,7 @@ function supporterHistory(store){
       ditahan:'ditahan, menunggu persetujuan',dilaporkan:'dilaporkan tidak masuk'}[q.status]||q.status}));
 }
 
-const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,overlayTest:null,
+const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,overlayTest:null,heldExample:null,
   control:{currentId:null,paused:false,muted:false,blur:false,queuePaused:false,refreshNonce:0,
     song:{currentId:null,paused:false,muted:false,refreshNonce:0,history:[]}},
   settings:{minText:DEFAULTS.minText,pricePerSecond:DEFAULTS.pricePerSecond,minMedia:DEFAULTS.minMedia,
@@ -246,6 +281,7 @@ function ensureState(store){
   store.queue=store.queue||[]; store.usedRefs=store.usedRefs||[];
   if(store.songNotice===undefined) store.songNotice=null;
   if(store.overlayTest===undefined) store.overlayTest=null;
+  if(store.heldExample===undefined) store.heldExample=null;
   const isiBawaan=(obj,bawaan)=>{ for(const [k,v] of Object.entries(bawaan)) if(obj[k]===undefined) obj[k]=structuredClone(v); return obj; };
   store.control=isiBawaan(store.control||{},STATE_TEMPLATE.control);
   store.control.song=isiBawaan(store.control.song||{},STATE_TEMPLATE.control.song);
@@ -260,12 +296,17 @@ function ensureState(store){
   // v67 Contoh gift besar yang terlanjur dobel (tombol Contoh gift
   // besar ditekan berkali-kali) dibersihkan: simpan yang pertama,
   // hapus salinannya dan kembalikan hitungan Milestone-nya.
-  let contohBesarAda=false;
+  // v79 Contoh gift besar sementara, tidak masuk antrean asli.
+  // Contoh lama dari tombol (id contoh-besar-tes) dibersihkan dan
+  // hitungan Milestone/Subathon-nya dikembalikan.
   store.queue=store.queue.filter(q=>{
-    const contoh=q.status==='ditahan'&&q.name==='Budi'&&q.amount===150000&&q.message==='Gift besar contoh';
+    const contoh=q.id==='contoh-besar-tes'||(q.status==='ditahan'&&q.name==='Budi'&&q.amount===150000&&q.message==='Gift besar contoh');
     if(!contoh) return true;
-    if(!contohBesarAda){ contohBesarAda=true; return true; }
     if(q.milestoneCounted&&store.milestone) store.milestone.collected=Math.max(0,store.milestone.collected-q.amount);
+    if(q.subathonAddedSeconds&&store.subathon){
+      store.subathon.addedSeconds=Math.max(0,store.subathon.addedSeconds-q.subathonAddedSeconds);
+      store.subathon.remainingSeconds=Math.max(0,store.subathon.remainingSeconds-q.subathonAddedSeconds);
+    }
     return false;
   });
   store.adminStreamers=store.adminStreamers||[]; store.bannedWords=store.bannedWords||[];
@@ -386,10 +427,40 @@ function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true)
   },5000);
   if(renderUlang) render(); else tampilkanPemberitahuanTersimpan();
 }
+// Teks merah kesalahan letaknya rapat di bawah kolom yang salah,
+// bukan menggantung di bawah tombol Simpan. Berlaku semua form
+// pengaturan yang validasinya menyebut kolomnya.
+function tampilkanErrorKolom(form,valid){
+  form.querySelectorAll('.field-error').forEach(el=>el.remove());
+  form.querySelectorAll('[aria-invalid="true"]').forEach(el=>el.removeAttribute('aria-invalid'));
+  const hasil=form.querySelector('.form-result'); if(hasil) hasil.innerHTML='';
+  const kolom=form.querySelector(`[name="${valid.field}"]`)
+    || form.querySelector(`[data-item-field="${valid.field}"] input`);
+  const wadah=kolom && (kolom.closest('[data-item-field]') || kolom.closest('label'));
+  if(!wadah){ if(hasil) hasil.innerHTML=`<p class="error" role="alert">${esc(valid.reason)}</p>`; return; }
+  const teks=document.createElement('p');
+  teks.className='error field-error'; teks.setAttribute('role','alert');
+  teks.textContent=valid.reason; wadah.appendChild(teks);
+  if(kolom){ kolom.setAttribute('aria-invalid','true');
+    kolom.addEventListener('input',()=>{ teks.remove(); kolom.removeAttribute('aria-invalid'); },{once:true});
+    kolom.focus({preventScroll:true}); }
+}
 function beriTahuGagal(selector,pesan){
   pemberitahuanTersimpan=null;
   const box=document.querySelector(selector+' .form-result')||document.querySelector(selector);
   if(box) box.innerHTML=`<p class="error" role="alert">${esc(pesan)}</p>`;
+}
+// Pemberitahuan sementara (Link disalin, Tes overlay, Contoh gift
+// besar) hilang sendiri seperti pemberitahuan Simpan.
+function tampilkanNoticeSementara(box,teks,ms=5000){
+  if(!box) return;
+  box.innerHTML=notice(teks);
+  clearTimeout(box._noticeTimer);
+  box._noticeTimer=setTimeout(()=>{ box.innerHTML=''; },ms);
+}
+function mainkanSuaraAlert(){
+  try{ const audio=new Audio('audio/suara-alert-koin-lembut.wav?v=56');
+    audio.play().catch(()=>{}); }catch(e){}
 }
 async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',renderUlang=true){
   saveStore(store);
@@ -605,6 +676,10 @@ function applyStreamerRows(store,user,streamer,settings){
     if(Array.isArray(settings.catalog_amounts)&&settings.catalog_amounts.length) set.catalog=settings.catalog_amounts;
     if(Array.isArray(settings.text_catalog_amounts)&&settings.text_catalog_amounts.length) set.textCatalog=settings.text_catalog_amounts;
     if(Array.isArray(settings.banned_words)) store.bannedWords=settings.banned_words;
+    if(settings.alert_shape) Object.assign(set,validateAppearanceSettings({
+      alertShape:settings.alert_shape,alertAccent:settings.alert_accent,
+      alertTextSize:settings.alert_text_size,alertPosition:settings.alert_position,
+      alertAnimation:settings.alert_animation,alertSound:settings.alert_sound_enabled}));
     set.songStay=settings.song_share_stay_enabled; set.songListOn=settings.song_queue_list_enabled;
     set.songListMax=settings.song_queue_list_max;
     store.subathon.enabled=settings.subathon_enabled;
@@ -718,7 +793,15 @@ async function saveStreamerToSupabase(store){
     song_queue_list_enabled:set.songListOn,song_queue_list_max:set.songListMax,
     subathon_enabled:store.subathon.enabled,subathon_amount:store.subathon.ruleAmount,
     subathon_added_seconds:store.subathon.ruleMinutes*60});
-  return !a.error&&!b.error;
+  if(a.error||b.error) return false;
+  // Tampilan overlay disimpan ke server (sql/03). Bila kolomnya
+  // belum ada di database, simpan dinyatakan gagal, bukan sukses.
+  const c=await client.from('streamer_settings').update({
+    alert_shape:set.alertShape,alert_accent:set.alertAccent,
+    alert_text_size:set.alertTextSize,alert_position:set.alertPosition,
+    alert_animation:set.alertAnimation,alert_sound_enabled:set.alertSound})
+    .eq('streamer_id',store.account.id);
+  return !c.error;
   }catch(e){ return false; }
 }
 function navItems(store,route=''){
@@ -931,12 +1014,12 @@ const pages = {
       <div class="form-result"></div></section>
       <form class="card wide gift-queue-form" novalidate><h2>Gift besar dan antrean</h2>
       <div class="overlay-two">
-        <label>Batas putar otomatis (Rp)<input name="autoplayLimit" type="text" inputmode="numeric" autocomplete="off" value="${angkaRibuan(set.autoplayLimit)}" data-format-ribuan required></label>
+        <label>Batas putar otomatis (Rp, kelipatan Rp500)<input name="autoplayLimit" type="text" inputmode="numeric" autocomplete="off" value="${angkaRibuan(set.autoplayLimit)}" data-format-ribuan required></label>
         <label>Batas antrean<select name="queueMode">
           ${opt('tanpa-batas','Tanpa batas',set.queueMode)}${opt('jumlah','Jumlah gift menunggu',set.queueMode)}${opt('waktu','Perkiraan waktu tunggu',set.queueMode)}
         </select></label>
-        <label data-queue-field="jumlah" ${set.queueMode==='jumlah'?'':'hidden'}>Maksimal gift menunggu<input name="queueMaxCount" type="number" min="1" step="1" value="${set.queueMaxCount}" required></label>
-        <label data-queue-field="waktu" ${set.queueMode==='waktu'?'':'hidden'}>Maksimal perkiraan tunggu (menit)<input name="queueMaxWaitMinutes" type="number" min="1" step="1" value="${set.queueMaxWaitMinutes}" required></label>
+        <label data-queue-field="jumlah" ${set.queueMode==='jumlah'?'':'hidden'}>Maksimal gift menunggu<input name="queueMaxCount" type="text" inputmode="numeric" autocomplete="off" value="${set.queueMaxCount}" required></label>
+        <label data-queue-field="waktu" ${set.queueMode==='waktu'?'':'hidden'}>Maksimal perkiraan tunggu (menit)<input name="queueMaxWaitMinutes" type="text" inputmode="numeric" autocomplete="off" value="${set.queueMaxWaitMinutes}" required></label>
       </div>
       <p class="overlay-note">Gift di atas batas tetap masuk, jumlah, pengirim, dan pesan tampil di overlay, media ditahan sampai streamer memeriksa uang masuk dan menyetujui di Kontrol Live. Bila batas antrean tercapai, gift baru ditolak sebelum bayar.</p>
       <div class="overlay-save-row"><button class="btn" type="submit">Simpan</button></div><div class="form-result"></div></form>
@@ -1404,9 +1487,27 @@ function seedContoh(store){
 function alertHeadHtml(name,amount){
   return `<div class="alert-head"><span><span class="alert-nama">${esc(name)}</span> mengirim</span><span class="alert-amount">${rp(amount)}</span></div>`;
 }
-function heldHtml(store){
+// Contoh gift besar v79: sementara di overlay saja, nominal di atas
+// batas streamer, tidak masuk antrean/Milestone/Subathon asli.
+const HELD_EXAMPLE_MS=10000;
+function startHeldExample(store,now=Date.now()){
+  ensureState(store);
+  store.heldExample={amount:store.settings.autoplayLimit+50000,
+    name:'Budi',message:'Gift besar contoh',expiresAt:now+HELD_EXAMPLE_MS};
+  saveStore(store); return store.heldExample;
+}
+function heldExampleAktif(store,now=Date.now()){
+  ensureState(store);
+  if(store.heldExample && store.heldExample.expiresAt<=now) store.heldExample=null;
+  return store.heldExample;
+}
+function heldHtml(store,now=Date.now()){
   const held=heldGifts(store);
-  if(!held.length) return '';
+  const contoh=held.length?null:heldExampleAktif(store,now);
+  if(!held.length && !contoh) return '';
+  if(contoh) return `<div class="held-stack"><div class="held-card">
+    <b><span class="alert-nama">${esc(contoh.name)}</span> mengirim <span class="alert-amount">${rp(contoh.amount)}</span></b>
+    <span>“${esc(contoh.message)}”</span></div></div>`;
   // v67 Overlay hanya menampilkan satu kartu gift besar (yang
   // paling lama ditahan) supaya tidak dobel bertumpuk dan
   // terpotong; gift besar lain tetap terlihat di Kontrol Live.
@@ -1455,6 +1556,7 @@ function songCardHtml(store){
 // dan tidak menutup gift/lagu asli yang sedang tampil.
 const OVERLAY_TEST_STEPS=['teks','video','lagu','milestone','subathon'];
 const OVERLAY_TEST_STEP_MS=3500;
+const OVERLAY_TEST_WAIT_MS=30000;
 function startOverlayTest(store,now=Date.now()){
   ensureState(store);
   store.overlayTest={startedAt:null,requestedAt:now,stepMs:OVERLAY_TEST_STEP_MS};
@@ -1463,7 +1565,13 @@ function startOverlayTest(store,now=Date.now()){
 function overlayTestStep(store,now=Date.now()){
   ensureState(store);
   const test=store.overlayTest;
-  if(!test||!test.startedAt) return null;
+  if(!test) return null;
+  // Tes yang belum tampil dalam batas tunggu dibatalkan, jangan
+  // tiba-tiba tampil jauh sesudahnya.
+  if(!test.startedAt){
+    if(now-(test.requestedAt||now)>OVERLAY_TEST_WAIT_MS) store.overlayTest=null;
+    return null;
+  }
   const stepMs=test.stepMs||OVERLAY_TEST_STEP_MS;
   const index=Math.floor((now-test.startedAt)/stepMs);
   return index>=0&&index<OVERLAY_TEST_STEPS.length?OVERLAY_TEST_STEPS[index]:null;
@@ -1505,13 +1613,14 @@ pages.overlay=function(contoh=false){
   const store=loadStore(); if(contoh) seedContoh(store);
   tickSubathon(store);
   if(!contoh && store.overlayTest){
-    const sibuk=currentGift(store)||currentSong(store)||heldGifts(store).length;
-    if(!sibuk && !store.overlayTest.startedAt){
+    const sibuk=currentGift(store)||currentSong(store)||heldGifts(store).length||heldExampleAktif(store);
+    overlayTestStep(store); // batalkan tes yang lewat batas tunggu
+    if(store.overlayTest && !sibuk && !store.overlayTest.startedAt){
       store.overlayTest.startedAt=Date.now(); saveStore(store);
     }
-    const testStep=sibuk?null:overlayTestStep(store);
+    const testStep=sibuk||!store.overlayTest?null:overlayTestStep(store);
     if(testStep) return `<div class="overlay-stage overlay-test" style="--alert-accent:${store.settings.alertAccent}" data-overlay-test="${testStep}">${overlayTestHtml(store,testStep)}</div>`;
-    if(store.overlayTest.startedAt && !overlayTestStep(store)){
+    if(store.overlayTest && store.overlayTest.startedAt && !overlayTestStep(store)){
       store.overlayTest=null; saveStore(store);
     }
   }
@@ -1767,9 +1876,12 @@ async function startOverlayPlayback(){
     if(left>overlayState.finishAt-Date.now()) scheduleOverlayFinish(left);
   }else scheduleOverlayFinish(textDisplayMs(null));
 }
-let overlayTestTimer=null, overlayTestSoundKey=null;
+let overlayTestTimer=null, overlayTestSoundKey=null, heldExampleTimer=null;
 function startOverlayTestPlayback(){
   clearTimeout(overlayTestTimer);
+  clearTimeout(heldExampleTimer);
+  const contohBesar=heldExampleAktif(loadStore());
+  if(contohBesar) heldExampleTimer=setTimeout(render,Math.max(50,contohBesar.expiresAt-Date.now()+30));
   const stage=document.querySelector('.overlay-stage[data-overlay-test]');
   if(!stage) return;
   const store=loadStore(), step=stage.dataset.overlayTest;
@@ -1777,8 +1889,7 @@ function startOverlayTestPlayback(){
   if(['teks','video','lagu'].includes(step) && store.settings.alertSound
       && overlayTestSoundKey!==soundKey){
     overlayTestSoundKey=soundKey;
-    try{ const audio=new Audio('audio/suara-alert-koin-lembut.wav?v=56');
-      audio.play().catch(()=>{}); }catch(e){}
+    mainkanSuaraAlert();
   }
   const stepMs=store.overlayTest?.stepMs||OVERLAY_TEST_STEP_MS;
   const elapsed=Date.now()-(store.overlayTest?.startedAt||Date.now());
@@ -1789,8 +1900,9 @@ function syncOverlay(){
   const store=loadStore(); const item=currentGift(store);
   const stage=document.querySelector('.overlay-stage');
   if(!stage) return;
-  const sibuk=item||currentSong(store)||heldGifts(store).length;
+  const sibuk=item||currentSong(store)||heldGifts(store).length||heldExampleAktif(store);
   const testStep=sibuk?null:overlayTestStep(store);
+  if((store.heldExample && !stage.querySelector('.held-card')) || (!store.heldExample && stage.querySelector('.held-card') && !heldGifts(store).length)) { render(); return; }
   if((store.overlayTest && !sibuk && !stage.dataset.overlayTest)
       || (testStep && stage.dataset.overlayTest!==testStep)){ render(); return; }
   if(!item || item.id!==overlayState.id){ overlayState.id=null; clearTimeout(overlayState.timer); render(); return; }
@@ -2022,7 +2134,18 @@ function bind(){
     baris.scrollTo({left:Math.max(0,aktif.offsetLeft-baris.offsetLeft-(baris.clientWidth-aktif.offsetWidth)/2),behavior:'instant'});
   };
   document.querySelectorAll('[data-overlay-tab]').forEach(btn=>btn.addEventListener('click',()=>{
-    overlayTab=btn.dataset.overlayTab; render(); geserTabOverlay();
+    // Pindah sub menu tanpa gambar ulang: perubahan yang belum
+    // disimpan di form lain tidak hilang diam-diam.
+    overlayTab=btn.dataset.overlayTab;
+    document.querySelectorAll('[data-overlay-tab]').forEach(b=>{
+      const aktif=b.dataset.overlayTab===overlayTab;
+      b.classList.toggle('active',aktif); b.setAttribute('aria-selected',String(aktif));
+    });
+    document.querySelectorAll('.overlay-panel').forEach(panel=>{
+      const aktif=panel.id==='overlay-panel-'+overlayTab;
+      panel.classList.toggle('show',aktif); panel.hidden=!aktif;
+    });
+    geserTabOverlay();
   }));
   geserTabOverlay();
   requestAnimationFrame(()=>requestAnimationFrame(geserTabOverlay));
@@ -2057,11 +2180,14 @@ function bind(){
     form.querySelector('[name=alertPosition]')?.addEventListener('change',e=>{
       stage.className=stage.className.replace(/alert-pos-\w+/,'alert-pos-'+e.target.value); });
   });
+  document.querySelectorAll('.appearance-form [name=alertSound]').forEach(input=>input.addEventListener('change',()=>{
+    if(input.checked) mainkanSuaraAlert();
+  }));
   document.querySelectorAll('[data-copy-link]').forEach(btn=>btn.addEventListener('click',async()=>{
     const box=btn.closest('.card')?.querySelector('.form-result');
     try{ await navigator.clipboard.writeText(btn.dataset.copyLink);
-      if(box) box.innerHTML=notice('Link disalin.');
-    }catch(e){ if(box) box.innerHTML=notice('Link: '+btn.dataset.copyLink); }
+      tampilkanNoticeSementara(box,'Link disalin.');
+    }catch(e){ tampilkanNoticeSementara(box,'Link: '+btn.dataset.copyLink,10000); }
   }));
   document.querySelectorAll('.gift-queue-form [name=queueMode]').forEach(select=>{
     const sinkron=()=>select.closest('form').querySelectorAll('[data-queue-field]')
@@ -2091,17 +2217,14 @@ function bind(){
   }));
   document.querySelectorAll('[data-test-overlay]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); startOverlayTest(store);
-    btn.closest('.card').querySelector('.form-result').innerHTML=notice('Contoh pesan, video, lagu, Milestone, dan Subathon tampil bergantian di overlay. Buka overlay untuk melihatnya.');
+    tampilkanNoticeSementara(btn.closest('.card').querySelector('.form-result'),
+      'Contoh pesan, video, lagu, Milestone, dan Subathon tampil bergantian di overlay. Buka overlay dalam 30 detik untuk melihatnya.');
   }));
   document.querySelectorAll('[data-test-besar]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore();
-    // v67 Contoh gift besar tidak dobel: bila contoh yang sama
-    // masih ditahan, tombol tidak menambah kartu lagi.
-    const sudahAda=heldGifts(store).some(q=>q.name==='Budi'&&q.amount===150000&&q.message.startsWith('Gift besar contoh'));
-    if(!sudahAda) enqueueGift(store,{id:'contoh-besar-tes',tab:'video',amount:150000,name:'Budi',message:'Gift besar contoh',mediaLink:'https://youtube.com/watch?v=contoh'});
-    const box=btn.closest('.card')?.querySelector('.form-result');
-    if(box) box.innerHTML=notice(sudahAda?'Contoh gift besar sudah ada dan masih ditahan. Buka Kontrol Live untuk menyetujui atau melaporkan.':'Contoh gift besar masuk dan ditahan. Buka Kontrol Live untuk menyetujui atau melaporkan.');
-    else render();
+    const contoh=startHeldExample(store);
+    tampilkanNoticeSementara(btn.closest('.card')?.querySelector('.form-result'),
+      `Contoh gift besar ${rp(contoh.amount)} tampil sementara di overlay. Tidak masuk antrean, Milestone, atau Subathon asli.`);
   }));
   document.querySelectorAll('[data-tts-toggle]').forEach(input=>input.addEventListener('change',()=>{
     const store=loadStore(); store.settings.ttsOn=input.checked; saveStore(store); render();
@@ -2249,7 +2372,7 @@ function bind(){
       const store=loadStore(); const data=new FormData(form);
       const valid=validateTextSettings({minText:parseAngkaRibuan(data.get('minText')),
         minTts:parseAngkaRibuan(data.get('minTts')),textCatalog:data.getAll('textCatalog'),words:data.getAll('words')});
-      if(!valid.ok){ result.innerHTML=`<p class="error" role="alert">${esc(valid.reason)}</p>`; return; }
+      if(!valid.ok){ tampilkanErrorKolom(form,valid); return; }
       store.settings.ttsOn=!!data.get('ttsOn');
       store.settings.minText=valid.minText; store.settings.minTts=valid.minTts;
       store.settings.textCatalog=valid.textCatalog; store.bannedWords=valid.words;
@@ -2293,10 +2416,14 @@ function bind(){
     }
     if(form.classList.contains('gift-queue-form')){
       const store=loadStore(); const data=new FormData(form);
-      store.settings.autoplayLimit=Math.max(0,Math.round(parseAngkaRibuan(data.get('autoplayLimit'))/500)*500);
-      store.settings.queueMode=['tanpa-batas','jumlah','waktu'].includes(data.get('queueMode'))?data.get('queueMode'):'tanpa-batas';
-      store.settings.queueMaxCount=Math.max(1,Number(data.get('queueMaxCount'))||DEFAULTS.queueMaxCount);
-      store.settings.queueMaxWaitMinutes=Math.max(1,Number(data.get('queueMaxWaitMinutes'))||DEFAULTS.queueMaxWaitMinutes);
+      const valid=validateGiftQueueSettings({autoplayLimit:data.get('autoplayLimit'),
+        queueMode:data.get('queueMode'),queueMaxCount:data.get('queueMaxCount'),
+        queueMaxWaitMinutes:data.get('queueMaxWaitMinutes')});
+      if(!valid.ok){ tampilkanErrorKolom(form,valid); return; }
+      store.settings.autoplayLimit=valid.autoplayLimit;
+      store.settings.queueMode=valid.queueMode;
+      if(valid.queueMaxCount!==null) store.settings.queueMaxCount=valid.queueMaxCount;
+      if(valid.queueMaxWaitMinutes!==null) store.settings.queueMaxWaitMinutes=valid.queueMaxWaitMinutes;
       await simpanPengaturanServer(store,'.gift-queue-form'); return;
     }
     if(form.classList.contains('profile-form')){
@@ -2354,14 +2481,11 @@ function bind(){
     }
     if(form.classList.contains('appearance-form')){
       const store=loadStore(); const data=new FormData(form);
-      store.settings.alertShape=data.get('alertShape')==='tulisan'?'tulisan':'kartu';
-      store.settings.alertAccent=String(data.get('alertAccent'));
-      store.settings.alertTextSize=String(data.get('alertTextSize'));
-      store.settings.alertPosition=String(data.get('alertPosition'));
-      store.settings.alertAnimation=String(data.get('alertAnimation'));
-      store.settings.alertSound=!!data.get('alertSound');
-      saveStore(store);
-      beriTahuTersimpan('.appearance-form'); return;
+      Object.assign(store.settings,validateAppearanceSettings({
+        alertShape:data.get('alertShape'),alertAccent:data.get('alertAccent'),
+        alertTextSize:data.get('alertTextSize'),alertPosition:data.get('alertPosition'),
+        alertAnimation:data.get('alertAnimation'),alertSound:!!data.get('alertSound')}));
+      await simpanPengaturanServer(store,'.appearance-form'); return;
     }
     if(form.classList.contains('sub-proof-form')){
       const store=loadStore();
@@ -2462,4 +2586,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,heldHtml,OVERLAY_TEST_WAIT_MS,pages};
