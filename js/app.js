@@ -878,7 +878,7 @@ function contohAlertHtml(set){
   <div class="appearance-preview contoh-stage alert-bentuk-${set.alertShape||'kartu'} alert-pos-${set.alertPosition} alert-size-${set.alertTextSize}" data-contoh-stage style="--alert-accent:${set.alertAccent}">
     ${card('teks',`<div class="contoh-card">${head('Budi','Rp10.000','Semangat live-nya bang!')}</div>`)}
     ${card('video',`<div class="contoh-card"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div>${head('Budi','Rp20.000','Video ini lucu banget bang!')}</div>`)}
-    ${card('lagu',`<div class="contoh-notice"><b><span class="contoh-nama">Budi</span> mengirim <span class="contoh-nominal">Rp10.000</span></b><span>“Lagunya enak bang!”</span><span class="contoh-judul-lagu">Judul lagu pilihan penonton - Nama penyanyi</span><span class="contoh-antrean">Lagu sudah masuk daftar putar</span></div>
+    ${card('lagu',`<div class="contoh-notice"><b><span class="contoh-nama">Budi</span> mengirim <span class="contoh-nominal">Rp10.000</span></b><span>“Lagunya enak bang!”</span><span class="contoh-judul-lagu">Judul lagu pilihan penonton - Nama penyanyi</span></div>
     <div class="contoh-card contoh-song"><div class="contoh-song-now"><span class="contoh-song-icon" aria-hidden="true">♪</span><div class="contoh-song-text"><b>Judul lagu pilihan penonton - Nama penyanyi</b><span>dari Budi</span></div><span class="contoh-song-time">1:24 / 3:45</span></div>
     <span class="contoh-bar"><span style="width:37%"></span></span>
     <div class="contoh-next"><b>Berikutnya</b>
@@ -1319,7 +1319,7 @@ function applyGiftEffects(store,item,now=Date.now()){
   if(!item.subathonAddedSeconds)
     item.subathonAddedSeconds=addSubathonGift(store,item.amount);
   if(item.tab==='lagu' && item.status==='menunggu')
-    store.songNotice={itemId:item.id,expiresAt:now+10000};
+    store.songNotice={itemId:item.id,requestedAt:now,expiresAt:now+10000};
 }
 function milestoneProgress(store){
   ensureState(store);
@@ -1768,20 +1768,35 @@ function subathonHtml(store){
 // v112 Timer lagu di overlay penonton: sisa waktu + bar
 // kemajuan, sama seperti Kontrol Live (v110), bergerak tiap
 // detik lewat data-sisa-song/data-song-progress.
+// v118 user 2026-12-28: daftar lagu kartu tetap terpisah,
+// tidak ikut notif lagu dan tidak hilang saat notif tampil.
+// Kartu daftar lagu tetap di tempatnya (kiri bawah) seperti
+// Milestone/Subathon di tempatnya; notif lagu pemberitahuan
+// gift sebentar di zona alert (kanan, ikut posisi alert)
+// seperti gift pesan. Keduanya elemen terpisah: notif tampil/
+// hilang tidak menggeser, menutup, atau merender ulang kartu
+// daftar lagu (audio lagu tidak mulai ulang).
+// v119 user 2026-12-28: teks pemberitahuan masuk daftar
+// putar dihapus dari notif lagu dan contoh alert Overlay Umum.
+function songNoticeHtml(store){
+  ensureState(store);
+  if(!store.settings.songOn) return '';
+  const noticeItem=store.songNotice && store.songNotice.expiresAt>Date.now()
+    ? songQueue(store).find(q=>q.id===store.songNotice.itemId && !giftBelumDisetujui(store,q)) : null;
+  if(!noticeItem) return '';
+  const set=store.settings;
+  return `<div class="song-notice alert-bentuk-${set.alertShape||'kartu'} alert-pos-${set.alertPosition} alert-size-${set.alertTextSize} alert-anim-${set.alertAnimation}">
+      <b><span class="alert-nama">${esc(noticeItem.name)}</span> mengirim <span class="alert-amount">${rp(noticeItem.amount)}</span></b>
+      <span class="song-pesan">“${esc(noticeItem.message)}”</span>
+      <span class="song-judul">${esc(songTitleArtist(noticeItem))}</span></div>`;
+}
 function songCardHtml(store){
   ensureState(store);
   if(!store.settings.songOn) return '';
   const song=currentSong(store);
   if(!store.settings.songStay && !song) return '';
-  const noticeItem=store.songNotice && store.songNotice.expiresAt>Date.now()
-    ? songQueue(store).find(q=>q.id===store.songNotice.itemId && !giftBelumDisetujui(store,q)) : null;
   const next=nextSongs(store);
   return `<div class="song-stack">
-    ${noticeItem?`<div class="song-notice alert-bentuk-${store.settings.alertShape||'kartu'}">
-      <b><span class="alert-nama">${esc(noticeItem.name)}</span> mengirim <span class="alert-amount">${rp(noticeItem.amount)}</span></b>
-      <span class="song-pesan">“${esc(noticeItem.message)}”</span>
-      <span class="song-judul">${esc(songTitleArtist(noticeItem))}</span>
-      <span class="song-antrean">Lagu sudah masuk daftar putar</span></div>`:''}
     <div class="song-card">
       <div class="song-now"><div class="cover">♪</div><div class="song-text">
         <b>${song?esc(songTitleArtist(song)):'Song Share terbuka'}</b>
@@ -1843,7 +1858,7 @@ function overlayTestHtml(store,step){
       {id:'tes-lagu-4',tab:'lagu',queue:'lagu',amount:10000,name:'Sari',message:'Lagu penutup',title:'Judul lagu pilihan Sari',artist:'Nama penyanyi',mediaLink:'',durationSeconds:100,status:'menunggu',createdAt:4}];
     contoh.control={...store.control,song:{...store.control.song,currentId:'tes-lagu-1',paused:false,muted:false}};
     contoh.songNotice={itemId:'tes-lagu-1',expiresAt:Date.now()+OVERLAY_TEST_STEP_MS};
-    return songCardHtml(contoh);
+    return songNoticeHtml(contoh)+songCardHtml(contoh);
   }
   if(step==='milestone'){
     const contoh=structuredClone(store);
@@ -1878,7 +1893,7 @@ pages.overlay=function(contoh=false){
   // saat overlay asli menampilkannya (bukan halaman contoh,
   // bukan saat tertutup gift besar asli).
   if(!contoh && !heldGifts(store).length) mulaiHeldExample(store);
-  const top=`${milestoneHtml(store)}${subathonHtml(store)}${heldHtml(store)}${songCardHtml(store)}`;
+  const top=`${milestoneHtml(store)}${subathonHtml(store)}${heldHtml(store)}${songCardHtml(store)}${item?'':songNoticeHtml(store)}`;
   if(!item) return `<div class="overlay-stage ${contoh?'contoh-latar':''}" style="--alert-accent:${store.settings.alertAccent}">${top}</div>`;
   const tts=ttsEligible(store,item);
   const body=item.tab==='video'
@@ -2275,15 +2290,31 @@ function syncOverlay(){
   if(replayBaru && store.control.ttsReplayId===item.id && item.message)
     putarUlangPesan(item);
   const song=currentSong(store);
-  const noticeId=store.songNotice&&store.songNotice.expiresAt>Date.now()?store.songNotice.itemId:null;
-  if((song&&song.id)!==overlayState.songId || store.control.song.refreshNonce!==overlayState.songRefreshNonce
-      || noticeId!==overlayState.songNoticeId){
-    overlayState.songNoticeId=noticeId;
+  if((song&&song.id)!==overlayState.songId || store.control.song.refreshNonce!==overlayState.songRefreshNonce){
     const stack=stage.querySelector('.song-stack');
     const html=songCardHtml(store);
     if(stack && html) stack.outerHTML=html;
     else if(stack) stack.remove();
     else if(html) stage.insertAdjacentHTML('afterbegin',html);
+  }
+  // v118 Notif lagu terpisah dari kartu daftar lagu: tampil/
+  // hilang hanya mengganti elemen notif di zona alert, kartu
+  // daftar lagu tidak dirender ulang. Bila alert pesan/video
+  // sedang tampil, notif menunggu di belakangnya (maksimal
+  // 60 detik) supaya tidak bertumpuk di zona alert yang sama.
+  if(item && store.songNotice && store.songNotice.expiresAt>Date.now()
+      && Date.now()-(store.songNotice.requestedAt||Date.now())<60000){
+    store.songNotice.expiresAt=Date.now()+10000; saveStore(store);
+  }
+  const noticeId=!item && store.songNotice && store.songNotice.expiresAt>Date.now()
+    ? store.songNotice.itemId : null;
+  if(noticeId!==overlayState.songNoticeId){
+    overlayState.songNoticeId=noticeId;
+    const noticeEl=stage.querySelector('.song-notice');
+    const noticeHtml=noticeId?songNoticeHtml(store):'';
+    if(noticeEl && noticeHtml) noticeEl.outerHTML=noticeHtml;
+    else if(noticeEl) noticeEl.remove();
+    else if(noticeHtml) stage.insertAdjacentHTML('beforeend',noticeHtml);
   }
   startSongPlayback();
 }
@@ -2998,4 +3029,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,applyGiftEffects,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,pages};
