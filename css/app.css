@@ -1685,17 +1685,10 @@ body.contoh-mode .content{padding-bottom:0}
 .kontrol-vgrid .kontrol-cbtn:last-child{grid-column:auto}
 .kontrol-msg-grid{grid-template-columns:repeat(3,1fr)}
 .kontrol-pause-note{margin-top:8px!important;color:#c2410c!important;font-weight:600}
-.kontrol-last-msg{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;border-top:1px solid #eaecf0;padding-top:10px}
-.kontrol-last-msg span{min-width:0;font-size:13.5px;line-height:1.5;color:#475467;overflow-wrap:break-word}
-.kontrol-last-msg .kontrol-cbtn{flex:none;padding:0 14px}
-:root[data-theme="gelap"] .kontrol-last-msg{border-color:#2b3d5c}
-:root[data-theme="gelap"] .kontrol-last-msg span{color:#aebdd2}
 @media(max-width:700px){
   .kontrol-msg-grid{grid-template-columns:repeat(3,1fr)}
   .kontrol-msg-grid .kontrol-cbtn{font-size:12.5px;padding:0 2px;gap:4px}
   .kontrol-msg-grid .kontrol-cbtn svg{width:15px;height:15px}
-  .kontrol-last-msg{align-items:flex-start}
-  .kontrol-last-msg .kontrol-cbtn{padding:0 10px}
 }
 
 /* v106 Nominal riwayat Pendukung tetap sejajar kanan di HP,
@@ -1888,4 +1881,28 @@ body.contoh-mode .content{padding-bottom:0}
 @media(max-width:700px){
   .overlay-grid{grid-template-columns:minmax(0,1fr)}
   .overlay-panel .link-box{font-size:12.5px}
+}
+
+/* v124 Video terakhir Kontrol Live (user 2026-12-28): baris
+   riwayat video terakhir di bawah tombol, di atas antrean
+   berikutnya (web) / kartu gift besar (HP). v128 dibuat simpel
+   seperti antrean berikutnya: lingkaran kecil simbol putar,
+   pil Video terakhir, dari + nama pengirim, nominal + durasi
+   sejajar kanan, pesan bergaris oranye, tombol Putar ulang di
+   bawah pesan. Tanpa label terpisah dan tanpa kotak simbol
+   besar, satu lapis dipisah garis saja. v129 Pesan terakhir
+   disamakan pola simpel yang sama: lingkaran simbol suara,
+   pil Pesan terakhir, dari + nama pengirim, nominal gift +
+   tampil min. 10 detik sejajar kanan, pesan bergaris oranye,
+   tombol Ulangi di bawah pesan. v130 dari + nama pengirim
+   memakai .kontrol-qfrom yang tampil block, jadi letaknya di
+   bawah teks Pesan terakhir/Video terakhir dan di bawah teks
+   Pesan/Video antrean berikutnya. */
+.kontrol-last-msg,.kontrol-last-video{margin-top:12px;border-top:1px solid #eaecf0;padding-top:12px}
+.kontrol-last-symbol{color:var(--accent)}
+.kontrol-last-symbol svg{width:15px;height:15px}
+.kontrol-last-msg .kontrol-cbtn,.kontrol-last-video .kontrol-cbtn{margin-top:10px;padding:0 16px}
+:root[data-theme="gelap"] .kontrol-last-msg,:root[data-theme="gelap"] .kontrol-last-video{border-color:#2b3d5c}
+@media(max-width:700px){
+  .kontrol-last-msg .kontrol-cbtn,.kontrol-last-video .kontrol-cbtn{width:100%}
 }
