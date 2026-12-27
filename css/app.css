@@ -1741,3 +1741,15 @@ body.contoh-mode .content{padding-bottom:0}
   .overlay-stage:has(.alert-card.video.alert-pos-bawah) .alert-card.video{position:relative;left:auto;right:auto;bottom:auto;width:auto;margin:0 12px 12px;transform:none;max-height:none;overflow:visible}
   .overlay-stage:has(.alert-card.video.alert-pos-bawah):not(:has(.song-stack)) .alert-card.video{margin-top:auto}
 }
+
+/* v110 Timer lagu Kontrol Live: sisa waktu + bar kemajuan oranye
+   selebar kartu di bawah judul lagu, pesan penonton di bawah bar.
+   Nominal bersih sejajar judul, tidak ada tulisan kecil bertumpuk
+   sisa/durasi di kanan atas. */
+.kontrol-song-timer{display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:13px;color:#667085;font-variant-numeric:tabular-nums}
+.kontrol-song-timer b{font-size:15px;font-weight:800;color:#0a1128}
+.kontrol-song-progress{height:8px;background:#eaecf0;border-radius:999px;overflow:hidden;margin-top:6px}
+.kontrol-song-progress span{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width 1s linear}
+:root[data-theme="gelap"] .kontrol-song-timer{color:#aebdd2}
+:root[data-theme="gelap"] .kontrol-song-timer b{color:#eef3fb}
+:root[data-theme="gelap"] .kontrol-song-progress{background:#2b3d5c}
