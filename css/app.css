@@ -1542,3 +1542,10 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 
 /* v68 Teks batas gift besar ditahan berupa tulisan biasa,
    tanpa latar, sudut membulat, atau bentuk pil. */
+
+/* v73 Overlay Pesan: judul Kata terlarang rapat dengan teks
+   penjelasan di bawahnya, Kata tambahan rapat sesudah teks itu. */
+#overlay-panel-teks .text-settings-form>h3{margin:18px 0 2px}
+#overlay-panel-teks .text-settings-form>h3+p{margin:0}
+#overlay-panel-teks .text-settings-form>h3+p+.item-field{margin-top:12px}
+#overlay-panel-teks .text-settings-form>h3+p+.item-field>.item-label{margin-top:0}
