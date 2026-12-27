@@ -1403,3 +1403,33 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 
 /* Nama pengirim ikut warna aksen alert supaya jelas. */
 .contoh-nama,.alert-nama{color:var(--alert-accent,var(--accent))}
+
+/* v51 Teks daftar putar warna teks biasa, tidak ikut warna aksen. */
+.contoh-notice>.contoh-antrean{color:inherit;font-weight:400}
+.song-notice .song-antrean{display:block;margin-top:2px;color:inherit;font-size:.92em}
+
+/* v48 Pemberitahuan video ikut Tulisan saja: kartu gelap hilang,
+   kotak video tetap tampil, nama nominal pesan cuma tulisan. */
+.contoh-stage.alert-bentuk-tulisan [data-contoh-panel="video"] .contoh-card{background:transparent;border:0;box-shadow:none;text-align:center}
+.contoh-stage.alert-bentuk-tulisan [data-contoh-panel="video"] .contoh-head b{font-size:24px;color:#fff;text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
+.contoh-stage.alert-bentuk-tulisan [data-contoh-panel="video"] .contoh-pesan{font-size:19px;color:#fff;text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
+.contoh-stage.alert-bentuk-tulisan.alert-size-kecil [data-contoh-panel="video"] .contoh-head b{font-size:20px}
+.contoh-stage.alert-bentuk-tulisan.alert-size-kecil [data-contoh-panel="video"] .contoh-pesan{font-size:16.5px}
+.contoh-stage.alert-bentuk-tulisan.alert-size-besar [data-contoh-panel="video"] .contoh-head b{font-size:28px}
+.contoh-stage.alert-bentuk-tulisan.alert-size-besar [data-contoh-panel="video"] .contoh-pesan{font-size:22px}
+@media(max-width:700px){
+  .contoh-stage.alert-bentuk-tulisan [data-contoh-panel="video"] .contoh-head b{font-size:20px}
+  .contoh-stage.alert-bentuk-tulisan [data-contoh-panel="video"] .contoh-pesan{font-size:16.5px}
+  .contoh-stage.alert-bentuk-tulisan.alert-size-besar [data-contoh-panel="video"] .contoh-head b{font-size:23px}
+  .contoh-stage.alert-bentuk-tulisan.alert-size-besar [data-contoh-panel="video"] .contoh-pesan{font-size:19px}
+}
+
+/* v50 Alert lagu: judul lagu satu baris kecil, lalu teks daftar putar. */
+.contoh-notice>.contoh-judul-lagu{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-notice>span:last-child{min-width:0}
+.song-notice .song-judul{display:block;margin-top:2px;font-size:.92em;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu{font-size:16px}
+@media(max-width:700px){
+  .contoh-notice>.contoh-judul-lagu{font-size:11.5px}
+  .contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu{font-size:14px}
+}
