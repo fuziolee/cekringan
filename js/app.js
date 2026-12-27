@@ -321,7 +321,7 @@ function supporterHistory(store){
       ditahan:'ditahan, menunggu persetujuan',dilaporkan:'dilaporkan tidak masuk'}[q.status]||q.status}));
 }
 
-const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,songNoticeQueue:[],overlayTest:null,heldExample:null,
+const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,songNoticeQueue:[],overlayTest:null,heldExample:null,overlayTestStatus:null,heldExampleStatus:null,
   control:{currentId:null,paused:false,muted:false,blur:false,queuePaused:false,refreshNonce:0,ttsReplayNonce:0,ttsReplayId:null,lastMessageId:null,
     song:{currentId:null,paused:false,muted:false,refreshNonce:0,history:[]}},
   settings:{minText:DEFAULTS.minText,pricePerSecond:DEFAULTS.pricePerSecond,minMedia:DEFAULTS.minMedia,
@@ -356,6 +356,8 @@ function ensureState(store){
   if(!Array.isArray(store.songNoticeQueue)) store.songNoticeQueue=[];
   if(store.overlayTest===undefined) store.overlayTest=null;
   if(store.heldExample===undefined) store.heldExample=null;
+  if(store.overlayTestStatus===undefined) store.overlayTestStatus=null;
+  if(store.heldExampleStatus===undefined) store.heldExampleStatus=null;
   const isiBawaan=(obj,bawaan)=>{ for(const [k,v] of Object.entries(bawaan)) if(obj[k]===undefined) obj[k]=structuredClone(v); return obj; };
   store.control=isiBawaan(store.control||{},STATE_TEMPLATE.control);
   store.control.song=isiBawaan(store.control.song||{},STATE_TEMPLATE.control.song);
@@ -518,6 +520,9 @@ function notice(text,kelas=''){ return `<div class="notice${kelas?' '+kelas:''}"
 // menghapus pemberitahuannya, jadi pesan dititipkan sebentar lalu
 // dipasang lagi ke form yang sama sesudah halaman digambar ulang.
 let pemberitahuanTersimpan=null, timerPemberitahuanTersimpan=null;
+// v123 Form Overlay yang isianya belum disimpan: render dari tab
+// lain/sinkron sesi tidak boleh menghapusnya diam-diam.
+let overlayDraftForms=new Set(), contohAlertTimer=null;
 function tampilkanPemberitahuanTersimpan(){
   if(!pemberitahuanTersimpan || typeof document==='undefined') return;
   const route=(location.hash.replace('#/','')||'').split('?')[0];
@@ -572,12 +577,24 @@ function mainkanSuaraAlert(){
     audio.play().catch(()=>{}); }catch(e){}
 }
 async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',renderUlang=true){
-  saveStore(store);
+  // v123 Simpan dipisah per form: form antrean hanya mengirim
+  // kolom antrean, tampilan hanya kolom tampilan, dan seterusnya.
+  // Server ditunggu dulu; bila gagal, nilai baru tidak disimpan
+  // lokal seolah sudah tersimpan, isian di form tetap terlihat
+  // supaya streamer bisa menekan Simpan lagi.
+  const bagian={'.gift-queue-form':'antrean','.appearance-form':'tampilan',
+    '.text-settings-form':'pesan','.video-settings-form':'video',
+    '.song-settings-form':'lagu','.milestone-form':'milestone',
+    '.subathon-form':'subathon','.profile-form':'profil'}[selector]||'semua';
   if(store.account.id){
-    const ok=await saveStreamerToSupabase(store).catch(()=>false);
-    if(!ok){ beriTahuGagal(selector,'Belum tersimpan ke server. Periksa koneksi lalu tekan Simpan lagi.'); return false; }
+    const hasil=await saveStreamerToSupabase(store,bagian)
+      .catch(()=>({ok:false,reason:'Belum tersimpan ke server. Periksa koneksi lalu tekan Simpan lagi.'}));
+    if(!hasil.ok){ beriTahuGagal(selector,hasil.reason); return false; }
   }
-  beriTahuTersimpan(selector,pesan,renderUlang); return true;
+  saveStore(store);
+  beriTahuTersimpan(selector,pesan,renderUlang);
+  overlayDraftForms.delete(selector.replace(/^\./,''));
+  return true;
 }
 function switchHtml(name,checked,attrs=''){
   return `<span class="switch"><input type="checkbox" role="switch" name="${name}" ${checked?'checked':''} ${attrs}><span class="switch-track" aria-hidden="true"></span></span>`;
@@ -864,9 +881,17 @@ async function initSupabaseAuth(){
   const {data}=await client.auth.getSession();
   await syncSupabaseSession(data.session);
   client.auth.onAuthStateChange(async(_event,session)=>{
-    await syncSupabaseSession(session); render();
+    await syncSupabaseSession(session);
+    // v123 Sinkron sesi tidak menggambar ulang halaman Overlay
+    // yang isianya belum disimpan.
+    const route=(location.hash.replace('#/','')||'').split('?')[0];
+    if(route==='pengaturan-overlay'&&overlayDraftForms.size){
+      updateNav(loadStore(),route); return;
+    }
+    render();
   });
-  render();
+  const routeAwal=(location.hash.replace('#/','')||'').split('?')[0];
+  if(!(routeAwal==='pengaturan-overlay'&&overlayDraftForms.size)) render();
 }
 async function signInSupabase(email,password){
   const client=getSupabase();
@@ -897,43 +922,58 @@ async function signOutSupabase(){
   saveStore(store);
 }
 // Simpan profil/pengaturan streamer ke Supabase bila sedang masuk.
-async function saveStreamerToSupabase(store){
-  const client=getSupabase();
-  if(!client||!store.account.id) return false;
+// v123 Hanya kolom bagian form yang disimpan yang dikirim, jadi
+// Simpan antrean tidak ikut gagal karena kolom tampilan/aktivasi
+// (sql/03 dan sql/04) belum ada, dan sebaliknya. Pesan gagal
+// sesuai sebabnya: kolom belum ada dibedakan dari koneksi.
+function alasanGagalSimpan(error){
+  const teks=String((error&&error.message)||(error&&error.details)||error||'').toLowerCase();
+  const kode=String((error&&error.code)||'');
+  if(kode==='42703'||kode==='PGRST204'||teks.includes('column')||teks.includes('schema cache'))
+    return 'Belum tersimpan ke server. Kolom pengaturan ini belum ada di database server, jadi perubahan ini belum tersimpan. Hubungi admin Cekringan, lalu tekan Simpan lagi.';
+  return 'Belum tersimpan ke server. Periksa koneksi lalu tekan Simpan lagi.';
+}
+async function saveStreamerToSupabase(store,bagian='semua',client=getSupabase()){
+  if(!client||!store.account.id)
+    return {ok:false,reason:'Belum tersimpan ke server. Periksa koneksi lalu tekan Simpan lagi.'};
   try{
-  const set=store.settings;
-  const a=await client.from('streamers').update({
-    slug:store.profile.slug,display_name:store.profile.name})
-    .eq('id',store.account.id);
-  const b=await client.from('streamer_settings').upsert({
-    streamer_id:store.account.id,price_per_second:set.pricePerSecond,
-    min_text_amount:set.minText,min_media_amount:set.minMedia,min_tts_amount:set.minTts,
-    max_duration_seconds:set.maxDuration,autoplay_limit:set.autoplayLimit,
-    queue_mode:set.queueMode==='jumlah'?'max_count':set.queueMode==='waktu'?'max_wait_seconds':'unlimited',
-    queue_limit:set.queueMode==='jumlah'?set.queueMaxCount:set.queueMode==='waktu'?set.queueMaxWaitMinutes*60:null,
-    tts_enabled:set.ttsOn,tts_timing:set.ttsBeforeVideo?'before':'after',
-    catalog_amounts:set.catalog,text_catalog_amounts:set.textCatalog,
-    banned_words:store.bannedWords,song_share_stay_enabled:set.songStay,
-    song_queue_list_enabled:set.songListOn,song_queue_list_max:set.songListMax,
-    subathon_enabled:store.subathon.enabled,subathon_amount:store.subathon.ruleAmount,
-    subathon_added_seconds:store.subathon.ruleMinutes*60});
-  if(a.error||b.error) return false;
-  // Tampilan overlay disimpan ke server (sql/03). Bila kolomnya
-  // belum ada di database, simpan dinyatakan gagal, bukan sukses.
-  const c=await client.from('streamer_settings').update({
-    alert_shape:set.alertShape,alert_accent:set.alertAccent,
-    alert_text_size:set.alertTextSize,alert_position:set.alertPosition,
-    alert_animation:set.alertAnimation,alert_sound_enabled:set.alertSound})
-    .eq('streamer_id',store.account.id);
-  if(c.error) return false;
-  // Aktivasi Video/Lagu/Milestone disimpan ke server (sql/04).
-  // Bila kolomnya belum ada, simpan dinyatakan gagal, bukan sukses.
-  const d=await client.from('streamer_settings').update({
-    video_enabled:!!set.videoOn,song_share_enabled:!!set.songOn,
-    milestone_enabled:!!set.milestoneOn})
-    .eq('streamer_id',store.account.id);
-  return !d.error;
-  }catch(e){ return false; }
+    const set=store.settings;
+    if(bagian==='profil'||bagian==='semua'){
+      const a=await client.from('streamers').update({
+        slug:store.profile.slug,display_name:store.profile.name})
+        .eq('id',store.account.id);
+      if(a.error) return {ok:false,reason:alasanGagalSimpan(a.error)};
+      if(bagian==='profil') return {ok:true};
+    }
+    const kolom={
+      antrean:{autoplay_limit:set.autoplayLimit,
+        queue_mode:set.queueMode==='jumlah'?'max_count':set.queueMode==='waktu'?'max_wait_seconds':'unlimited',
+        queue_limit:set.queueMode==='jumlah'?set.queueMaxCount:set.queueMode==='waktu'?set.queueMaxWaitMinutes*60:null},
+      tampilan:{alert_shape:set.alertShape,alert_accent:set.alertAccent,
+        alert_text_size:set.alertTextSize,alert_position:set.alertPosition,
+        alert_animation:set.alertAnimation,alert_sound_enabled:set.alertSound},
+      pesan:{tts_enabled:set.ttsOn,min_text_amount:set.minText,
+        min_tts_amount:set.minTts,text_catalog_amounts:set.textCatalog,
+        banned_words:store.bannedWords},
+      video:{price_per_second:set.pricePerSecond,min_media_amount:set.minMedia,
+        max_duration_seconds:set.maxDuration,catalog_amounts:set.catalog,
+        tts_timing:set.ttsBeforeVideo?'before':'after',video_enabled:!!set.videoOn},
+      lagu:{song_share_stay_enabled:set.songStay,
+        song_queue_list_enabled:set.songListOn,song_queue_list_max:set.songListMax,
+        song_share_enabled:!!set.songOn},
+      milestone:{milestone_enabled:!!set.milestoneOn},
+      subathon:{subathon_enabled:store.subathon.enabled,
+        subathon_amount:store.subathon.ruleAmount,
+        subathon_added_seconds:store.subathon.ruleMinutes*60}
+    };
+    const isi=bagian==='semua'
+      ? Object.assign({},...Object.values(kolom)) : kolom[bagian];
+    if(!isi) return {ok:false,reason:'Belum tersimpan ke server. Periksa koneksi lalu tekan Simpan lagi.'};
+    const b=await client.from('streamer_settings')
+      .upsert({streamer_id:store.account.id,...isi});
+    if(b.error) return {ok:false,reason:alasanGagalSimpan(b.error)};
+    return {ok:true};
+  }catch(e){ return {ok:false,reason:alasanGagalSimpan(e)}; }
 }
 function navItems(store,route=''){
   ensureState(store);
@@ -981,7 +1021,8 @@ function contohAlertHtml(set){
     ${card('video',`<div class="contoh-card"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div>${head('Budi','Rp20.000','Video ini lucu banget bang!')}</div>`)}
     ${card('lagu',`<div class="contoh-notice"><b><span class="contoh-nama">Budi</span> mengirim <span class="contoh-nominal">Rp10.000</span></b><span>“Lagunya enak bang!”</span><span class="contoh-judul-lagu">Judul lagu pilihan penonton - Nama penyanyi</span></div>`)}
   </div>
-  <div class="contoh-dots" role="group" aria-label="Pilih contoh alert">${['teks','video','lagu'].map((j,i)=>`<button type="button" data-contoh-dot="${j}" class="${i===0?'active':''}" aria-label="Contoh ${j==='teks'?'pesan':j}" aria-pressed="${i===0}"></button>`).join('')}</div>`;
+  <div class="contoh-dots" role="group" aria-label="Pilih contoh alert">${['teks','video','lagu'].map((j,i)=>`<button type="button" data-contoh-dot="${j}" class="${i===0?'active':''}" aria-label="Contoh ${j==='teks'?'pesan':j}" aria-pressed="${i===0}"></button>`).join('')}</div>
+  <p class="overlay-note contoh-alert-note">Contoh daftar lagu, Milestone, dan Subathon bisa dilihat lewat Tes overlay. Contoh di Tes tidak mengaktifkan fitur.</p>`;
 }
 const pages = {
   home(){
@@ -1145,7 +1186,7 @@ const pages = {
       <p>Tambahkan sebagai Custom Browser Dock di OBS, atau buka di HP. Panel ini hanya terlihat streamer, tidak masuk ke live.</p>
       <p class="link-box">${esc(base)}#/kontrol</p>
       <div class="overlay-actions"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/kontrol">Salin link</button>
-      <a class="btn ghost" href="#/kontrol">Buka Kontrol Live</a></div>
+      <a class="btn ghost" href="#/kontrol" target="_blank" rel="noopener">Buka Kontrol Live</a></div>
       <p class="overlay-mini-note">Di OBS: View, Docks, Custom Browser Docks, lalu tempel link ini.</p>
       <div class="form-result"></div></section>
       <form class="card wide gift-queue-form" novalidate><h2>Gift besar dan antrean</h2>
@@ -1902,6 +1943,7 @@ function startHeldExample(store,now=Date.now()){
   store.heldExample={amount:store.settings.autoplayLimit+50000,
     name:'Budi',message:'Gift besar contoh',
     requestedAt:now,startedAt:null,expiresAt:null};
+  store.heldExampleStatus={state:'menunggu',at:now,amount:store.heldExample.amount};
   saveStore(store); return store.heldExample;
 }
 function heldExampleAktif(store,now=Date.now()){
@@ -1911,8 +1953,15 @@ function heldExampleAktif(store,now=Date.now()){
     // Contoh yang belum tampil dalam batas tunggu dibatalkan,
     // jangan tiba-tiba tampil jauh sesudahnya.
     if(!contoh.startedAt && contoh.requestedAt!==undefined
-        && now-contoh.requestedAt>HELD_EXAMPLE_WAIT_MS) store.heldExample=null;
-    else if(contoh.expiresAt && contoh.expiresAt<=now) store.heldExample=null;
+        && now-contoh.requestedAt>HELD_EXAMPLE_WAIT_MS){
+      store.heldExample=null;
+      store.heldExampleStatus={state:'batal',at:now,amount:contoh.amount};
+      saveStore(store);
+    }else if(contoh.expiresAt && contoh.expiresAt<=now){
+      store.heldExample=null;
+      store.heldExampleStatus={state:'selesai',at:now,amount:contoh.amount};
+      saveStore(store);
+    }
   }
   return store.heldExample;
 }
@@ -1921,6 +1970,7 @@ function mulaiHeldExample(store,now=Date.now()){
   const contoh=heldExampleAktif(store,now);
   if(contoh && !contoh.startedAt && contoh.requestedAt!==undefined){
     contoh.startedAt=now; contoh.expiresAt=now+HELD_EXAMPLE_MS;
+    store.heldExampleStatus={state:'tampil',at:now,amount:contoh.amount};
     saveStore(store);
   }
   return contoh;
@@ -1942,6 +1992,27 @@ function heldHtml(store,now=Date.now()){
   const q=held[0];
   return `<div class="held-stack"><div class="held-card">
     <b><span class="alert-nama">${esc(q.name)}</span> mengirim <span class="alert-amount">${rp(q.amount)}</span></b></div></div>`;
+}
+// v123 Pemberitahuan Contoh gift besar jujur: menunggu, tampil,
+// selesai, atau batal, bukan janji tampil yang diam-diam gagal.
+function teksStatusContohBesar(store){
+  ensureState(store);
+  const status=store.heldExampleStatus;
+  if(!status) return '';
+  const nominal=rp(status.amount||store.settings.autoplayLimit+50000);
+  if(status.state==='menunggu')
+    return `Contoh gift besar ${nominal} menunggu overlay dibuka dan gift besar asli selesai diperiksa. Kartu contoh tampil 10 detik sesudahnya, paling lama menunggu 30 detik. Bila lewat, contoh dibatalkan. Tidak masuk antrean, Milestone, atau Subathon asli.`;
+  if(status.state==='tampil')
+    return `Contoh gift besar ${nominal} sedang tampil 10 detik di overlay. Tidak masuk antrean, Milestone, atau Subathon asli.`;
+  if(status.state==='selesai') return 'Contoh gift besar selesai tampil di overlay.';
+  return 'Contoh gift besar dibatalkan karena overlay belum dibuka atau gift besar asli masih ditahan lebih dari 30 detik. Tekan Contoh gift besar lagi untuk mencoba.';
+}
+// Overlay sibuk untuk Tes: gift utama, lagu, gift besar asli,
+// atau contoh gift besar sedang tampil/menunggu.
+function overlaySibuk(store){
+  ensureState(store);
+  return !!(currentGift(store)||(store.settings.songOn&&currentSong(store))
+    ||heldGifts(store).length||heldExampleAktif(store));
 }
 // v111 Bentuk alert berlaku juga Milestone dan Subathon:
 // Kartu gelap seperti biasa, Tulisan saja transparan tanpa kartu.
@@ -2024,6 +2095,7 @@ const OVERLAY_TEST_WAIT_MS=30000;
 function startOverlayTest(store,now=Date.now()){
   ensureState(store);
   store.overlayTest={startedAt:null,requestedAt:now,stepMs:OVERLAY_TEST_STEP_MS};
+  store.overlayTestStatus={state:'menunggu',at:now};
   saveStore(store); return store.overlayTest;
 }
 function overlayTestStep(store,now=Date.now()){
@@ -2033,16 +2105,33 @@ function overlayTestStep(store,now=Date.now()){
   // Tes yang belum tampil dalam batas tunggu dibatalkan, jangan
   // tiba-tiba tampil jauh sesudahnya.
   if(!test.startedAt){
-    if(now-(test.requestedAt||now)>OVERLAY_TEST_WAIT_MS) store.overlayTest=null;
+    if(now-(test.requestedAt||now)>OVERLAY_TEST_WAIT_MS){
+      store.overlayTest=null;
+      store.overlayTestStatus={state:'batal',at:now};
+      saveStore(store);
+    }
     return null;
   }
   const stepMs=test.stepMs||OVERLAY_TEST_STEP_MS;
   const index=Math.floor((now-test.startedAt)/stepMs);
   return index>=0&&index<OVERLAY_TEST_STEPS.length?OVERLAY_TEST_STEPS[index]:null;
 }
+// v123 Pemberitahuan Tes overlay jujur: menunggu, tampil,
+// selesai, atau batal, termasuk keterangan contoh fitur yang
+// belum diaktifkan tidak mengaktifkan fiturnya.
+function teksStatusTesOverlay(store){
+  ensureState(store);
+  const status=store.overlayTestStatus;
+  if(!status) return '';
+  if(status.state==='menunggu')
+    return 'Tes overlay menunggu overlay dibuka dan gift/lagu yang sedang tampil selesai. Contoh pesan, video, gift lagu, daftar lagu, Milestone, dan Subathon tampil bergantian sesudahnya, paling lama menunggu 30 detik. Bila lewat, tes dibatalkan. Contoh daftar lagu, Milestone, dan Subathon hanya contoh, tidak mengaktifkan fitur.';
+  if(status.state==='tampil') return 'Tes overlay sedang tampil di overlay.';
+  if(status.state==='selesai') return 'Tes overlay selesai tampil di overlay.';
+  return 'Tes overlay dibatalkan karena overlay belum dibuka atau masih sibuk lebih dari 30 detik. Tekan Tes overlay lagi untuk mencoba.';
+}
 function overlayTestHtml(store,step){
   const set=store.settings;
-  const alertCls=`alert-card ${step} alert-bentuk-${set.alertShape||'kartu'} alert-pos-bawah alert-size-${set.alertTextSize} alert-anim-${set.alertAnimation}`;
+  const alertCls=`alert-card ${step} alert-bentuk-${set.alertShape||'kartu'} alert-pos-${set.alertPosition} alert-size-${set.alertTextSize} alert-anim-${set.alertAnimation}`;
   if(step==='teks') return `<div class="${alertCls}">
       ${alertHeadHtml('Budi',10000)}
       <p class="alert-message">“Semangat live-nya bang!”</p></div>`;
@@ -2081,15 +2170,19 @@ pages.overlay=function(contoh=false){
   const store=loadStore(); if(contoh) seedContoh(store);
   tickSubathon(store);
   if(!contoh && store.overlayTest){
-    const sibuk=currentGift(store)||(store.settings.songOn&&currentSong(store))||heldGifts(store).length||heldExampleAktif(store);
+    const sibuk=overlaySibuk(store);
     overlayTestStep(store); // batalkan tes yang lewat batas tunggu
     if(store.overlayTest && !sibuk && !store.overlayTest.startedAt){
-      store.overlayTest.startedAt=Date.now(); saveStore(store);
+      store.overlayTest.startedAt=Date.now();
+      store.overlayTestStatus={state:'tampil',at:store.overlayTest.startedAt};
+      saveStore(store);
     }
     const testStep=sibuk||!store.overlayTest?null:overlayTestStep(store);
     if(testStep) return `<div class="overlay-stage overlay-test" style="--alert-accent:${store.settings.alertAccent}" data-overlay-test="${testStep}">${overlayTestHtml(store,testStep)}</div>`;
     if(store.overlayTest && store.overlayTest.startedAt && !overlayTestStep(store)){
-      store.overlayTest=null; saveStore(store);
+      store.overlayTest=null;
+      store.overlayTestStatus={state:'selesai',at:Date.now()};
+      saveStore(store);
     }
   }
   const item=claimCurrent(store);
@@ -2503,7 +2596,7 @@ function syncOverlay(){
   const store=loadStore(); const item=currentGift(store);
   const stage=document.querySelector('.overlay-stage');
   if(!stage) return;
-  const sibuk=item||(store.settings.songOn&&currentSong(store))||heldGifts(store).length||heldExampleAktif(store);
+  const sibuk=item||overlaySibuk(store);
   const testStep=sibuk?null:overlayTestStep(store);
   if((store.heldExample && !stage.querySelector('.held-card')) || (!store.heldExample && stage.querySelector('.held-card') && !heldGifts(store).length)) { render(); return; }
   if((store.overlayTest && !sibuk && !stage.dataset.overlayTest)
@@ -2743,6 +2836,21 @@ function enhanceDropdowns(){
 
 function bind(){
   enhanceDropdowns();
+  // v123 Timer contoh alert dibersihkan tiap halaman digambar
+  // ulang supaya tidak menumpuk dan contoh tidak melompat.
+  if(!document.querySelector('[data-contoh-stage]'))
+    clearInterval(contohAlertTimer);
+  document.querySelectorAll('.overlay-panel form').forEach(form=>{
+    const tandai=()=>{
+      const kelas=[...form.classList].find(c=>c.endsWith('-form'));
+      if(kelas) overlayDraftForms.add(kelas);
+    };
+    form.addEventListener('input',tandai);
+    form.addEventListener('change',tandai);
+    form.addEventListener('click',event=>{
+      if(event.target.closest('[data-add-item],[data-remove-item]')) tandai();
+    });
+  });
   const daftarForm=document.querySelector('.auth-form[data-mode="daftar"]');
   if(daftarForm){
     // Ketersediaan nama halaman hanya hijau sesudah cek Supabase membuktikan
@@ -2830,7 +2938,7 @@ function bind(){
     const form=stage.closest('form');
     const panels=[...stage.querySelectorAll('[data-contoh-panel]')];
     const dots=[...form.querySelectorAll('[data-contoh-dot]')];
-    let idx=contohAlertIdx, timer=null;
+    let idx=contohAlertIdx;
     let animasi=form.querySelector('[name=alertAnimation]')?.value||'muncul';
     const tampil=i=>{ idx=i; contohAlertIdx=i;
       panels.forEach((panel,j)=>{ panel.hidden=j!==i;
@@ -2838,9 +2946,9 @@ function bind(){
           void panel.offsetWidth; panel.classList.add('alert-anim-'+animasi); } });
       dots.forEach((dot,j)=>{ dot.classList.toggle('active',j===i); dot.setAttribute('aria-pressed',String(j===i)); });
     };
-    const jalan=()=>{ clearInterval(timer); timer=setInterval(()=>tampil((idx+1)%panels.length),3500); };
+    const jalan=()=>{ clearInterval(contohAlertTimer); contohAlertTimer=setInterval(()=>tampil((idx+1)%panels.length),3500); };
     dots.forEach((dot,j)=>dot.addEventListener('click',()=>{ tampil(j); jalan(); }));
-    stage.addEventListener('mouseenter',()=>clearInterval(timer));
+    stage.addEventListener('mouseenter',()=>clearInterval(contohAlertTimer));
     stage.addEventListener('mouseleave',jalan);
     tampil(idx); jalan();
     // Pilihan tampilan langsung mengubah contoh sebelum disimpan.
@@ -2891,15 +2999,24 @@ function bind(){
     const store=loadStore(); reportHeld(store,btn.dataset.report); render();
   }));
   document.querySelectorAll('[data-test-overlay]').forEach(btn=>btn.addEventListener('click',()=>{
-    const store=loadStore(); startOverlayTest(store);
+    const store=loadStore();
+    const sibuk=overlaySibuk(store);
+    startOverlayTest(store);
     tampilkanNoticeSementara(btn.closest('.card').querySelector('.form-result'),
-      'Contoh pesan, video, gift lagu, daftar lagu, Milestone, dan Subathon tampil bergantian di overlay. Buka overlay dalam 30 detik untuk melihatnya.');
+      sibuk
+        ? 'Tes overlay menunggu gift/lagu yang sedang tampil selesai. Buka overlay dalam 30 detik untuk melihatnya sesudahnya; bila masih sibuk lebih dari 30 detik, tes dibatalkan dan tidak tampil tiba-tiba. Contoh daftar lagu, Milestone, dan Subathon hanya contoh, tidak mengaktifkan fitur.'
+        : 'Contoh pesan, video, gift lagu, daftar lagu, Milestone, dan Subathon tampil bergantian di overlay. Buka overlay dalam 30 detik untuk melihatnya. Daftar lagu, Milestone, dan Subathon di tes hanya contoh, tidak mengaktifkan fitur. Bila overlay belum dibuka atau masih sibuk lebih dari 30 detik, tes dibatalkan.',
+      35000);
   }));
   document.querySelectorAll('[data-test-besar]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore();
+    const tertahan=heldGifts(store).length;
     const contoh=startHeldExample(store);
     tampilkanNoticeSementara(btn.closest('.card')?.querySelector('.form-result'),
-      `Contoh gift besar ${rp(contoh.amount)} tampil 10 detik di overlay. Buka overlay dalam 30 detik untuk melihatnya. Tidak masuk antrean, Milestone, atau Subathon asli.`);
+      tertahan
+        ? `Contoh gift besar ${rp(contoh.amount)} menunggu gift besar asli selesai diperiksa, jadi belum tampil. Buka overlay dalam 30 detik untuk melihatnya sesudahnya selama 10 detik; bila gift besar asli masih ditahan lebih dari 30 detik, contoh dibatalkan. Tidak masuk antrean, Milestone, atau Subathon asli.`
+        : `Contoh gift besar ${rp(contoh.amount)} tampil 10 detik di overlay. Buka overlay dalam 30 detik untuk melihatnya. Bila overlay belum dibuka lebih dari 30 detik, contoh dibatalkan. Tidak masuk antrean, Milestone, atau Subathon asli.`,
+      35000);
   }));
   document.querySelectorAll('[data-tts-toggle]').forEach(input=>input.addEventListener('change',()=>{
     const store=loadStore(); store.settings.ttsOn=input.checked; saveStore(store); render();
@@ -3240,6 +3357,63 @@ function bind(){
   }));
 }
 let ruteTerakhir=null;
+// v123 Draf form Overlay ditangkap sebelum halaman digambar
+// ulang dan dipulihkan sesudahnya, termasuk kolom katalog/kata
+// yang ditambah streamer, supaya isian belum disimpan tidak
+// hilang karena simpan form lain atau perubahan tab lain.
+function tangkapDrafOverlay(){
+  if(typeof document==='undefined') return null;
+  const forms=[...document.querySelectorAll('.overlay-panel form')];
+  if(!forms.length) return null;
+  return forms.map(form=>({
+    kelas:[...form.classList].find(c=>c.endsWith('-form'))||'',
+    itemLists:[...form.querySelectorAll('[data-item-field]')].map(field=>({
+      name:field.dataset.itemField,
+      html:field.querySelector('.item-list')?.innerHTML||''})),
+    fields:[...form.querySelectorAll('input[name],select[name],textarea[name]')]
+      .map(el=>({name:el.name,type:el.type,value:el.value,checked:el.checked}))
+  }));
+}
+function pulihkanDrafOverlay(draf){
+  const beriTahu=[];
+  if(!draf) return beriTahu;
+  for(const simpan of draf){
+    if(!simpan.kelas) continue;
+    const form=document.querySelector('.overlay-panel form.'+simpan.kelas);
+    if(!form) continue;
+    for(const daftar of simpan.itemLists){
+      const wadah=form.querySelector(`[data-item-field="${daftar.name}"] .item-list`);
+      if(wadah&&daftar.html) wadah.innerHTML=daftar.html;
+    }
+    const hitung={};
+    for(const field of simpan.fields){
+      const urut=hitung[field.name]=(hitung[field.name]||0)+1;
+      const el=[...form.querySelectorAll(`[name="${field.name}"]`)][urut-1];
+      if(!el||el.type==='file') continue;
+      const berubah=el.type==='checkbox'||el.type==='radio'
+        ? el.checked!==field.checked : el.value!==field.value;
+      if(el.type==='checkbox'||el.type==='radio') el.checked=field.checked;
+      else el.value=field.value;
+      if(berubah&&el.type!=='checkbox'&&el.type!=='radio') beriTahu.push(el);
+    }
+  }
+  return beriTahu;
+}
+// Status Tes/Contoh dari tab overlay dipasang ke pemberitahuan
+// di Overlay Umum tanpa menggambar ulang halaman pengaturan.
+function perbaruiStatusTesDiPengaturan(store){
+  const pasang=(selector,teks,state)=>{
+    if(!teks) return;
+    const box=document.querySelector(selector)?.closest('.card')
+      ?.querySelector('.form-result');
+    if(!box||box.textContent.trim()===teks) return;
+    tampilkanNoticeSementara(box,teks,state==='menunggu'?35000:8000);
+  };
+  pasang('[data-test-overlay]',teksStatusTesOverlay(store),
+    store.overlayTestStatus?.state);
+  pasang('[data-test-besar]',teksStatusContohBesar(store),
+    store.heldExampleStatus?.state);
+}
 function render(){
   const posisiGulir=window.scrollY;
   const store=loadStore();
@@ -3253,6 +3427,8 @@ function render(){
   else if(store.account.loggedIn && route==='admin' && !store.account.isAdmin) route='profil';
   const halamanBerubah=ruteTerakhir!==route;
   ruteTerakhir=route;
+  if(route!=='pengaturan-overlay') overlayDraftForms.clear();
+  const drafOverlay=route==='pengaturan-overlay'?tangkapDrafOverlay():null;
   updateNav(store,route);
   const app=$('#app');
   document.body.classList.toggle('overlay-mode', route.startsWith('overlay'));
@@ -3274,7 +3450,11 @@ function render(){
     if(a.getAttribute('href')==='#/'+route.replace(/-contoh$/,'')) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   });
-  bind(); app.focus({preventScroll:true});
+  const drafBerubah=pulihkanDrafOverlay(drafOverlay);
+  bind();
+  drafBerubah.forEach(el=>el.dispatchEvent(
+    new Event(el.tagName==='SELECT'?'change':'input',{bubbles:true})));
+  app.focus({preventScroll:true});
   // Render pertama selesai: tampilkan halaman utuh sekaligus,
   // jangan kerangka setengah jadi saat refresh (lihat index.html).
   document.documentElement.classList.add('siap');
@@ -3311,8 +3491,16 @@ if(typeof document!=='undefined'){
     const route=(location.hash.replace('#/','')||'');
     applyTheme(loadStore().account.theme);
     if(route.startsWith('overlay')){ updateNav(loadStore(),route); syncOverlay(); }
+    else if(route==='pengaturan-overlay'){
+      // v123 Perubahan tab lain tidak menggambar ulang halaman
+      // pengaturan yang isianya belum disimpan; status Tes dan
+      // Contoh gift besar tetap diperbarui di tempatnya.
+      updateNav(loadStore(),route);
+      if(overlayDraftForms.size) perbaruiStatusTesDiPengaturan(loadStore());
+      else { render(); perbaruiStatusTesDiPengaturan(loadStore()); }
+    }
     else render();
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlaySibuk,pages};
