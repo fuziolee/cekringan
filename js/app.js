@@ -187,7 +187,7 @@ function supporterHistory(store){
       ditahan:'ditahan, menunggu persetujuan',dilaporkan:'dilaporkan tidak masuk'}[q.status]||q.status}));
 }
 
-const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,
+const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,overlayTest:null,
   control:{currentId:null,paused:false,muted:false,blur:false,queuePaused:false,refreshNonce:0,
     song:{currentId:null,paused:false,muted:false,refreshNonce:0,history:[]}},
   settings:{textOn:DEFAULTS.textOn,minText:DEFAULTS.minText,pricePerSecond:DEFAULTS.pricePerSecond,minMedia:DEFAULTS.minMedia,
@@ -214,6 +214,7 @@ function ensureState(store){
   store.links=store.links||{}; store.codes=store.codes||{};
   store.queue=store.queue||[]; store.usedRefs=store.usedRefs||[];
   if(store.songNotice===undefined) store.songNotice=null;
+  if(store.overlayTest===undefined) store.overlayTest=null;
   const isiBawaan=(obj,bawaan)=>{ for(const [k,v] of Object.entries(bawaan)) if(obj[k]===undefined) obj[k]=structuredClone(v); return obj; };
   store.control=isiBawaan(store.control||{},STATE_TEMPLATE.control);
   store.control.song=isiBawaan(store.control.song||{},STATE_TEMPLATE.control.song);
@@ -1359,9 +1360,76 @@ function songCardHtml(store){
       </div>`:''}
     </div></div>`;
 }
+// Tes overlay v62: satu tombol memberi contoh teks, video, lagu,
+// Milestone, dan Subathon bergantian di overlay. Contoh sementara
+// ini tidak masuk antrean, tidak menambah Milestone/Subathon asli,
+// dan tidak menutup gift/lagu asli yang sedang tampil.
+const OVERLAY_TEST_STEPS=['teks','video','lagu','milestone','subathon'];
+const OVERLAY_TEST_STEP_MS=3500;
+function startOverlayTest(store,now=Date.now()){
+  ensureState(store);
+  store.overlayTest={startedAt:null,requestedAt:now,stepMs:OVERLAY_TEST_STEP_MS};
+  saveStore(store); return store.overlayTest;
+}
+function overlayTestStep(store,now=Date.now()){
+  ensureState(store);
+  const test=store.overlayTest;
+  if(!test||!test.startedAt) return null;
+  const stepMs=test.stepMs||OVERLAY_TEST_STEP_MS;
+  const index=Math.floor((now-test.startedAt)/stepMs);
+  return index>=0&&index<OVERLAY_TEST_STEPS.length?OVERLAY_TEST_STEPS[index]:null;
+}
+function overlayTestHtml(store,step){
+  const set=store.settings;
+  const alertCls=`alert-card ${step} alert-bentuk-${set.alertShape||'kartu'} alert-pos-bawah alert-size-${set.alertTextSize} alert-anim-${set.alertAnimation}`;
+  if(step==='teks') return `<div class="${alertCls}">
+      <div class="alert-head"><span class="alert-amount">${rp(10000)}</span>
+      <span><span class="alert-nama">Budi</span> mengirim</span></div>
+      <p class="alert-message">“Semangat live-nya bang!”</p>
+      <p class="alert-meta">Teks tampil 10 detik${set.ttsOn?' · TTS dibacakan':''}</p></div>`;
+  if(step==='video') return `<div class="${alertCls}">
+      <div class="alert-head"><span class="alert-amount">${rp(20000)}</span>
+      <span><span class="alert-nama">Budi</span> mengirim</span></div>
+      <div class="media-wrap"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div></div>
+      <p class="alert-message">“Video ini lucu banget bang!”</p>
+      <p class="alert-meta">Video diputar 200 detik${set.ttsOn?' · TTS dibacakan':''}</p></div>`;
+  if(step==='lagu'){
+    const contoh=structuredClone(store);
+    contoh.settings={...set,songStay:true,songListOn:true,songListMax:Math.max(3,set.songListMax||4)};
+    contoh.queue=[
+      {id:'tes-lagu-1',tab:'lagu',queue:'lagu',amount:10000,name:'Budi',message:'Lagunya enak bang!',title:'Judul lagu pilihan penonton',artist:'Nama penyanyi',mediaLink:'',durationSeconds:100,status:'diputar',createdAt:1},
+      {id:'tes-lagu-2',tab:'lagu',queue:'lagu',amount:10000,name:'Rian',message:'Putar sesudah ini',title:'Judul lagu berikutnya',artist:'',mediaLink:'',durationSeconds:100,status:'menunggu',createdAt:2},
+      {id:'tes-lagu-3',tab:'lagu',queue:'lagu',amount:10000,name:'Dina',message:'Semangat',title:'Judul lagu sesudahnya',artist:'',mediaLink:'',durationSeconds:100,status:'menunggu',createdAt:3},
+      {id:'tes-lagu-4',tab:'lagu',queue:'lagu',amount:10000,name:'Sari',message:'Lagu penutup',title:'Judul lagu pilihan Sari',artist:'',mediaLink:'',durationSeconds:100,status:'menunggu',createdAt:4}];
+    contoh.control={...store.control,song:{...store.control.song,currentId:'tes-lagu-1',paused:false,muted:false}};
+    contoh.songNotice={itemId:'tes-lagu-1',expiresAt:Date.now()+OVERLAY_TEST_STEP_MS};
+    return songCardHtml(contoh);
+  }
+  if(step==='milestone'){
+    const contoh=structuredClone(store);
+    if(!contoh.milestone.collected)
+      contoh.milestone.collected=Math.round(contoh.milestone.target*0.65);
+    return milestoneHtml(contoh);
+  }
+  const contoh=structuredClone(store);
+  contoh.subathon={...store.subathon,enabled:true,running:true,
+    remainingSeconds:store.subathon.remainingSeconds||5050};
+  return subathonHtml(contoh);
+}
 pages.overlay=function(contoh=false){
   const store=loadStore(); if(contoh) seedContoh(store);
   tickSubathon(store);
+  if(!contoh && store.overlayTest){
+    const sibuk=currentGift(store)||currentSong(store)||heldGifts(store).length;
+    if(!sibuk && !store.overlayTest.startedAt){
+      store.overlayTest.startedAt=Date.now(); saveStore(store);
+    }
+    const testStep=sibuk?null:overlayTestStep(store);
+    if(testStep) return `<div class="overlay-stage overlay-test" style="--alert-accent:${store.settings.alertAccent}" data-overlay-test="${testStep}">${overlayTestHtml(store,testStep)}</div>`;
+    if(store.overlayTest.startedAt && !overlayTestStep(store)){
+      store.overlayTest=null; saveStore(store);
+    }
+  }
   const item=claimCurrent(store);
   claimSong(store);
   const top=`${milestoneHtml(store)}${subathonHtml(store)}${heldHtml(store)}${songCardHtml(store)}`;
@@ -1618,10 +1686,32 @@ async function startOverlayPlayback(){
     if(left>overlayState.finishAt-Date.now()) scheduleOverlayFinish(left);
   }else scheduleOverlayFinish(textDisplayMs(null));
 }
+let overlayTestTimer=null, overlayTestSoundKey=null;
+function startOverlayTestPlayback(){
+  clearTimeout(overlayTestTimer);
+  const stage=document.querySelector('.overlay-stage[data-overlay-test]');
+  if(!stage) return;
+  const store=loadStore(), step=stage.dataset.overlayTest;
+  const soundKey=(store.overlayTest?.startedAt||'')+':'+step;
+  if(['teks','video','lagu'].includes(step) && store.settings.alertSound
+      && overlayTestSoundKey!==soundKey){
+    overlayTestSoundKey=soundKey;
+    try{ const audio=new Audio('audio/suara-alert-koin-lembut.wav?v=56');
+      audio.play().catch(()=>{}); }catch(e){}
+  }
+  const stepMs=store.overlayTest?.stepMs||OVERLAY_TEST_STEP_MS;
+  const elapsed=Date.now()-(store.overlayTest?.startedAt||Date.now());
+  const sisa=stepMs-(elapsed%stepMs)+30;
+  overlayTestTimer=setTimeout(render,Math.max(50,sisa));
+}
 function syncOverlay(){
   const store=loadStore(); const item=currentGift(store);
   const stage=document.querySelector('.overlay-stage');
   if(!stage) return;
+  const sibuk=item||currentSong(store)||heldGifts(store).length;
+  const testStep=sibuk?null:overlayTestStep(store);
+  if((store.overlayTest && !sibuk && !stage.dataset.overlayTest)
+      || (testStep && stage.dataset.overlayTest!==testStep)){ render(); return; }
   if(!item || item.id!==overlayState.id){ overlayState.id=null; clearTimeout(overlayState.timer); render(); return; }
   const wrap=stage.querySelector('.media-wrap');
   if(wrap) wrap.classList.toggle('blurred',store.control.blur);
@@ -1919,9 +2009,8 @@ function bind(){
     const store=loadStore(); reportHeld(store,btn.dataset.report); render();
   }));
   document.querySelectorAll('[data-test-overlay]').forEach(btn=>btn.addEventListener('click',()=>{
-    const store=loadStore();
-    enqueueGift(store,{tab:'teks',amount:5000,name:'Budi',message:'Gift contoh dari tombol Tes overlay'});
-    btn.closest('.card').querySelector('.form-result').innerHTML=notice('Gift contoh masuk antrean utama. Buka overlay untuk melihatnya tampil.');
+    const store=loadStore(); startOverlayTest(store);
+    btn.closest('.card').querySelector('.form-result').innerHTML=notice('Contoh teks, video, lagu, Milestone, dan Subathon tampil bergantian di overlay. Buka overlay untuk melihatnya.');
   }));
   document.querySelectorAll('[data-test-besar]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore();
@@ -2251,7 +2340,7 @@ function render(){
     else a.removeAttribute('aria-current');
   });
   bind(); app.focus({preventScroll:true});
-  if(route.startsWith('overlay')){ startOverlayPlayback(); startSongPlayback(); }
+  if(route.startsWith('overlay')){ startOverlayPlayback(); startSongPlayback(); startOverlayTestPlayback(); }
   // Pindah halaman mulai dari atas; render ulang halaman yang sama
   // (sesi Supabase, simpan form, tab lain) tetap di posisi semula,
   // halaman jangan terkadang membawa ke atas.
@@ -2276,4 +2365,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,pages};
