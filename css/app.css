@@ -252,12 +252,15 @@ body.overlay-mode .wrap{max-width:none;padding:0}
 .alert-card.alert-pos-atas{bottom:auto;top:48px}
 .alert-card.alert-pos-tengah{bottom:auto;top:50%;transform:translate(-50%,-50%)}
 .alert-card.alert-pos-bawah{bottom:48px}
-@keyframes alert-muncul{from{opacity:0;scale:.94}to{opacity:1;scale:1}}
-@keyframes alert-geser{from{opacity:0;translate:0 28px}to{opacity:1;translate:0 0}}
-@keyframes alert-pudar{from{opacity:0}to{opacity:1}}
-.alert-anim-muncul{animation:alert-muncul .35s ease-out}
-.alert-anim-geser{animation:alert-geser .4s ease-out}
-.alert-anim-pudar{animation:alert-pudar .6s ease-out}
+/* v46 Animasi alert jelas terlihat: Muncul membesar dari kecil,
+   Geser masuk dari kiri, Memudar muncul perlahan. Durasi cukup
+   lama supaya streamer sempat melihat bedanya di contoh. */
+@keyframes alert-muncul{0%{opacity:0;scale:.8}60%{opacity:1;scale:1.04}100%{opacity:1;scale:1}}
+@keyframes alert-geser{from{opacity:0;translate:-72px 0}to{opacity:1;translate:0 0}}
+@keyframes alert-pudar{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
+.alert-anim-muncul{animation:alert-muncul .9s ease-out}
+.alert-anim-geser{animation:alert-geser .9s ease-out}
+.alert-anim-pudar{animation:alert-pudar 1.2s ease-out}
 @media(max-width:700px){
   .alert-card.alert-pos-atas{top:190px}
   .alert-card.alert-pos-bawah{bottom:14px}
@@ -1293,8 +1296,6 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 .contoh-stage.alert-pos-bawah{justify-content:flex-end}
 .contoh-panel{display:grid;gap:10px;justify-items:center}
 .contoh-panel[hidden]{display:none!important}
-@keyframes contoh-masuk{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
-.contoh-panel.contoh-anim{animation:contoh-masuk .4s ease-out}
 .contoh-card,.contoh-notice{width:min(620px,100%);background:rgba(17,24,39,.94);border:1px solid rgba(255,255,255,.16);border-left:6px solid var(--alert-accent,var(--accent));border-radius:16px;padding:16px 18px;box-shadow:0 14px 30px rgba(16,24,40,.22)}
 .contoh-head b{font-size:18px;line-height:1.35}
 .contoh-nominal{color:var(--alert-accent,var(--accent));font-weight:900;white-space:nowrap}
