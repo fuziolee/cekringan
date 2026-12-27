@@ -1611,3 +1611,14 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
   .milestone-card .progress{height:8px;margin-top:6px}
   .milestone-card .overlay-card-meta{margin-top:5px;font-size:13px}
 }
+
+/* v84 Kontrol Live: tab hanya fitur yang diaktifkan di Overlay
+   (Video tetap ada sebagai antrean utama pesan), tombol yang tidak
+   bisa bekerja tampil nonaktif tanpa bayangan oranye. v85 urutan
+   seperti sebelumnya: ringkasan, sub menu, isi tab; persetujuan
+   gift besar di tab Video, tidak di atas sub menu. */
+.kontrol-tabs{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.kontrol-cbtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.kontrol-cbtn:disabled:active{background:#fbfcfe;box-shadow:none}
+:root[data-theme="gelap"] .kontrol-cbtn:disabled:active{background:#0f1930}
+.kontrol-gift-btns .btn:disabled{background:#e2e8f0;border-color:#e2e8f0;color:#94a3b8;filter:none}
