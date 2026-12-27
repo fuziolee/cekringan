@@ -881,7 +881,7 @@ const pages = {
       ${contohAlertHtml(set)}
       <div class="overlay-save-row"><button class="btn" type="submit">Simpan</button></div><div class="form-result"></div></form>
       </div>`)}
-      ${panel('teks',`<form class="card text-settings-form" novalidate><h2>Teks</h2>
+      ${panel('teks',`<form class="card text-settings-form" novalidate>
         ${toggleHtml('textOn','Teks penonton di overlay',set.textOn)}
         ${toggleHtml('ttsOn','Suara pesan (TTS)',set.ttsOn)}
         <div class="overlay-two">
@@ -895,7 +895,7 @@ const pages = {
         ${itemListHtml('words','Kata tambahan',store.bannedWords,{placeholder:'contoh: spamlink',addLabel:'kata'})}
         <p><button class="btn" type="submit">Simpan</button></p><div class="form-result"></div>
       </form>`)}
-      ${panel('video',`<form class="card video-settings-form" novalidate><h2>Video</h2>
+      ${panel('video',`<form class="card video-settings-form" novalidate>
         ${toggleHtml('videoOn','Video penonton di overlay',set.videoOn)}
         ${toggleHtml('videoYoutube','Sumber YouTube',set.videoYoutube)}
         ${toggleHtml('videoTiktok','Sumber TikTok',set.videoTiktok)}
@@ -916,7 +916,7 @@ const pages = {
         <div class="notice">Tombol <b>Blur</b> di Kontrol Live menyensor video yang sedang diputar.</div>
         <p><button class="btn" type="submit">Simpan</button></p><div class="form-result"></div>
       </form>`)}
-      ${panel('lagu',`<form class="card song-settings-form" novalidate><h2>Lagu</h2>
+      ${panel('lagu',`<form class="card song-settings-form" novalidate>
         <p>Harga lagu per detik mengikuti harga video.</p>
         ${toggleHtml('songStay','Kartu lagu tetap tampil walaupun antrean kosong',set.songStay)}
         ${toggleHtml('songListOn','Tampilkan daftar lagu berikutnya di overlay',set.songListOn)}
@@ -924,7 +924,7 @@ const pages = {
         <div class="overlay-song-card"><div class="cover" aria-hidden="true">♪</div><div class="overlay-song-main"><b>Judul lagu contoh - Nama penyanyi</b><span>dari Dimas</span><div class="overlay-song-progress"><span></span></div><span>Berikutnya: Maya, Putra</span></div></div>
         <p><button class="btn" type="submit">Simpan</button></p><div class="form-result"></div>
       </form>`)}
-      ${panel('milestone',`<form class="card milestone-form" novalidate><h2>Milestone &amp; Goal</h2>
+      ${panel('milestone',`<form class="card milestone-form" novalidate>
         <p>Target bisa diubah saat berjalan. Terkumpul tetap sama, hanya persenan dan kekurangan yang berubah.</p>
         <div class="overlay-two">
         <label>Judul target<input name="title" maxlength="60" value="${esc(store.milestone.title)}" required></label>
@@ -940,7 +940,7 @@ const pages = {
         <button class="btn ghost" type="button" data-milestone-reset>Reset terkumpul</button></p>
         <div class="form-result"></div>
       </form>`)}
-      ${panel('subathon',`<form class="card subathon-form" novalidate><h2>Subathon</h2>
+      ${panel('subathon',`<form class="card subathon-form" novalidate>
         <p>Aturan bisa diubah tengah jalan. Sisa waktu tetap sama.</p>
         ${toggleHtml('enabled','Aktifkan Subathon',store.subathon.enabled)}
         <div class="overlay-three">
@@ -1846,12 +1846,13 @@ function bind(){
     const baris=document.querySelector('.overlay-tabs');
     const aktif=baris?.querySelector('button.active');
     if(!baris||!aktif) return;
-    baris.scrollLeft=Math.max(0,aktif.offsetLeft-(baris.clientWidth-aktif.offsetWidth)/2);
+    baris.scrollTo({left:Math.max(0,aktif.offsetLeft-baris.offsetLeft-(baris.clientWidth-aktif.offsetWidth)/2),behavior:'instant'});
   };
   document.querySelectorAll('[data-overlay-tab]').forEach(btn=>btn.addEventListener('click',()=>{
     overlayTab=btn.dataset.overlayTab; render(); geserTabOverlay();
   }));
   geserTabOverlay();
+  requestAnimationFrame(()=>requestAnimationFrame(geserTabOverlay));
   // Contoh alert bergantian otomatis teks, video, lagu; titik di
   // bawahnya bisa dipencet streamer untuk melihat contoh tertentu.
   document.querySelectorAll('[data-contoh-stage]').forEach(stage=>{
