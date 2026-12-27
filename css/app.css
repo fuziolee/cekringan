@@ -124,7 +124,6 @@ body.overlay-mode .wrap{max-width:none;padding:0}
 .alert-card{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);width:min(760px,calc(100% - 40px));background:rgba(17,24,39,.92);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center}
 .alert-head{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;font-size:20px;font-weight:800}
 .alert-message{color:#fff;font-size:24px;font-weight:800;margin-top:14px;overflow-wrap:anywhere}
-.alert-meta{color:#cbd5e1;font-size:15px;margin-top:8px}
 .manual-link{color:#fed7aa;overflow-wrap:anywhere;margin-top:14px}
 .held-stack{position:absolute;top:52px;right:22px;display:grid;gap:12px;width:min(390px,calc(100% - 44px))}
 .held-card{display:grid;gap:4px;background:rgba(255,247,237,.96);color:#7c4a12;border:1px solid var(--soft-line);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow)}
@@ -167,7 +166,6 @@ body.overlay-mode .wrap{max-width:none;padding:0}
 .subathon-card{position:absolute;top:52px;left:50%;transform:translateX(-50%);width:270px;padding:14px 20px;text-align:center;display:grid;gap:2px}
 .subathon-card span{font-weight:800;color:#fed7aa}
 .subathon-card b{font-size:42px;line-height:1.05;letter-spacing:.02em}
-.subathon-card small{color:#cbd5e1}
 .song-stack{position:absolute;left:22px;bottom:48px;width:min(360px,calc(100% - 44px));display:grid;gap:12px}
 .song-notice{display:grid;gap:2px;padding:14px 16px;font-weight:700}
 .song-card{padding:16px}
@@ -205,7 +203,6 @@ body.overlay-mode .wrap{max-width:none;padding:0}
   .milestone-card{top:34px}
   .subathon-card{top:128px}
   .held-stack{top:222px}
-  .held-card>span:last-child{display:none}
 }
 
 /* Ronde 5: langganan, admin, pendukung */
@@ -1379,9 +1376,7 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 .alert-card.alert-bentuk-tulisan{background:transparent;border:0;box-shadow:none}
 .alert-card.alert-bentuk-tulisan .alert-head,
 .alert-card.alert-bentuk-tulisan .alert-message,
-.alert-card.alert-bentuk-tulisan .alert-meta,
 .alert-card.alert-bentuk-tulisan .manual-link{text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
-.alert-card.alert-bentuk-tulisan .alert-meta{color:#fff}
 .song-notice.alert-bentuk-tulisan{background:transparent;border:0;box-shadow:none;color:#fff;text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
 @media(max-width:700px){
   .overlay-five{grid-template-columns:1fr}
