@@ -4,10 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cekringan — Gift penonton langsung ke streamer</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('cekringan-tema')==='gelap'?'gelap':'terang'}catch(e){document.documentElement.dataset.theme='terang'}</script>
-<link rel="stylesheet" href="css/app.css?v=73">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('cekringan-tema')==='gelap'?'gelap':'terang'}catch(e){document.documentElement.dataset.theme='terang'}setTimeout(function(){document.documentElement.classList.add('siap')},10000)</script>
+<style>
+/* Refresh: kerangka halaman jangan tampil setengah jadi. Shell
+   disembunyikan sampai render pertama selesai (kelas siap dari
+   app.js); bila muatnya lama, yang tampil hanya logo Cekringan. */
+.shell{visibility:hidden}
+html.siap .shell{visibility:visible}
+.memuat{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#f3f5f9;color:#14213d;font:800 22px Inter,"Segoe UI",Arial,sans-serif;opacity:0;animation:memuat-tampil .2s ease .35s forwards}
+html[data-theme="gelap"] .memuat{background:#0a1120;color:#f1f5f9}
+html.siap .memuat{display:none}
+.memuat span{display:flex;align-items:center;gap:10px}
+.memuat i{width:14px;height:14px;border-radius:50%;background:#f97316;box-shadow:0 0 0 5px rgba(249,115,22,.22)}
+@keyframes memuat-tampil{to{opacity:1}}
+</style>
+<link rel="stylesheet" href="css/app.css?v=74">
 </head>
 <body>
+<div class="memuat" aria-hidden="true"><span><i></i>Cekringan</span></div>
 <div class="shell">
   <aside class="sidebar">
     <a class="brand" href="#/"><span class="brand-dot"></span>Cekringan</a>
@@ -31,8 +45,10 @@
     </footer>
   </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/qrcode.js?v=73"></script>
-<script src="js/app.js?v=73"></script>
+<!-- Supabase dimuat async supaya render pertama tidak menunggu CDN;
+     sesudah library siap, sesi disinkronkan lalu halaman dirender ulang. -->
+<script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onload="window.initSupabaseAuth&&initSupabaseAuth()"></script>
+<script src="js/qrcode.js?v=74"></script>
+<script src="js/app.js?v=74"></script>
 </body>
 </html>
