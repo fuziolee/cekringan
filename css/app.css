@@ -1005,7 +1005,7 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
 .kontrol-song-main{flex:1;min-width:0}
 .kontrol-song-title{font-size:16px;font-weight:800;color:#0a1128;line-height:1.3;overflow-wrap:break-word}
 .kontrol-song-from{margin-top:2px;font-size:13.5px;color:#475467;line-height:1.45}
-.kontrol-goal-card,.kontrol-timer-card{margin-top:10px;border:1px solid #e2e8f2;border-radius:14px;background:#fbfcfe;padding:16px}
+.kontrol-goal-card,.kontrol-timer-card,.kontrol-song-card{margin-top:10px;border:1px solid #e2e8f2;border-radius:14px;background:#fbfcfe;padding:16px}
 .kontrol-goal-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
 .kontrol-goal-title{font-size:20px;font-weight:800;color:#0a1128;line-height:1.3}
 .kontrol-state{flex:none;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;font-size:12px;font-weight:800;border-radius:999px;padding:5px 10px}
@@ -1055,7 +1055,7 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
   .kontrol-qwho{font-size:14px}
   .kontrol-song-now{padding:11px}
   .kontrol-song-row .cover{width:44px;height:44px}
-  .kontrol-goal-card,.kontrol-timer-card{padding:13px}
+  .kontrol-goal-card,.kontrol-timer-card,.kontrol-song-card{padding:13px}
   .kontrol-goal-title{font-size:18px}
   .kontrol-goal-amount{font-size:26px}
   .kontrol-detail-grid{gap:6px}
@@ -1066,7 +1066,7 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
   .kontrol-sub-grid .kontrol-cbtn svg{width:15px;height:15px}
 }
 :root[data-theme="gelap"] .kontrol-head-row h1.page-title,:root[data-theme="gelap"] .kontrol-stat b,:root[data-theme="gelap"] .kontrol-section h2,:root[data-theme="gelap"] .kontrol-section h3,:root[data-theme="gelap"] .kontrol-gift-amount,:root[data-theme="gelap"] .kontrol-qamount,:root[data-theme="gelap"] .kontrol-qtitle,:root[data-theme="gelap"] .kontrol-song-title,:root[data-theme="gelap"] .kontrol-goal-title,:root[data-theme="gelap"] .kontrol-goal-amount,:root[data-theme="gelap"] .kontrol-detail b,:root[data-theme="gelap"] .kontrol-timer-big{color:#eef3fb}
-:root[data-theme="gelap"] .kontrol-stat,:root[data-theme="gelap"] .kontrol-qitem,:root[data-theme="gelap"] .kontrol-song-now,:root[data-theme="gelap"] .kontrol-goal-card,:root[data-theme="gelap"] .kontrol-timer-card{background:#0f1930;border-color:#2b3d5c}
+:root[data-theme="gelap"] .kontrol-stat,:root[data-theme="gelap"] .kontrol-qitem,:root[data-theme="gelap"] .kontrol-song-now,:root[data-theme="gelap"] .kontrol-goal-card,:root[data-theme="gelap"] .kontrol-timer-card,:root[data-theme="gelap"] .kontrol-song-card{background:#0f1930;border-color:#2b3d5c}
 :root[data-theme="gelap"] .kontrol-tabs{background:#0a1128}
 :root[data-theme="gelap"] .kontrol-cbtn{background:#0f1930;border-color:#3b4f6e;color:#eef3fb}
 :root[data-theme="gelap"] .kontrol-msg-box,:root[data-theme="gelap"] .kontrol-qmsg,:root[data-theme="gelap"] .kontrol-detail{background:#0a1128;border-color:#2b3d5c;color:#eef3fb}
@@ -1465,7 +1465,7 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
    rapat ke kolom sub menu di atasnya. Umum tidak diubah. */
 .kontrol-panel>.kontrol-queue-toggle{margin-top:8px}
 .kontrol-panel>.kontrol-section.kontrol-first{margin-top:8px;padding-top:0}
-.kontrol-first .kontrol-goal-card,.kontrol-first .kontrol-timer-card{margin-top:0}
+.kontrol-first .kontrol-goal-card,.kontrol-first .kontrol-timer-card,.kontrol-first .kontrol-song-card{margin-top:0}
 #overlay-panel-teks,#overlay-panel-video,#overlay-panel-lagu,
 #overlay-panel-milestone,#overlay-panel-subathon{margin-top:8px}
 #overlay-panel-teks>.card,#overlay-panel-video>.card,#overlay-panel-lagu>.card,
@@ -1474,3 +1474,9 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 #overlay-panel-video>.card>.toggle-row:first-child{padding-top:2px}
 #overlay-panel-lagu>.card>p:first-child,#overlay-panel-milestone>.card>p:first-child,
 #overlay-panel-subathon>.card>p:first-child{margin-top:0}
+
+/* v59 Sub menu Lagu Kontrol Live di dalam kolom kartu seperti
+   Milestone; isi lagu dan antrean tetap kotak putih di dalamnya. */
+.kontrol-song-card .kontrol-song-now,.kontrol-song-card .kontrol-qitem{background:#fff}
+:root[data-theme="gelap"] .kontrol-song-card .kontrol-song-now,
+:root[data-theme="gelap"] .kontrol-song-card .kontrol-qitem{background:#0a1128;border-color:#2b3d5c}
