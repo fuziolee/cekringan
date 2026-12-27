@@ -1593,10 +1593,8 @@ async function startOverlayPlayback(){
   if(!item||item.id!==stage.dataset.currentId) return;
   if(overlayState.id===item.id && overlayState.refreshNonce===store.control.refreshNonce) return;
   overlayState.id=item.id; overlayState.refreshNonce=store.control.refreshNonce;
-  if(store.settings.alertSound){ try{ const ctx=new (window.AudioContext||window.webkitAudioContext)();
-    const osc=ctx.createOscillator(), gain=ctx.createGain(); osc.frequency.value=880;
-    gain.gain.setValueAtTime(.08,ctx.currentTime); gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.35);
-    osc.connect(gain).connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime+.35); }catch(e){} }
+  if(store.settings.alertSound){ try{ const audio=new Audio('audio/suara-alert-koin-lembut.wav?v=56');
+    audio.play().catch(()=>{}); }catch(e){} }
   overlayState.paused=store.control.paused;
   const tts=ttsEligible(store,item) && !overlayState.spoken.has(item.id);
   if(item.tab==='video'){
