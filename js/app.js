@@ -322,7 +322,7 @@ function supporterHistory(store){
 }
 
 const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,songNoticeQueue:[],overlayTest:null,heldExample:null,overlayTestStatus:null,heldExampleStatus:null,
-  control:{currentId:null,paused:false,muted:false,blur:false,queuePaused:false,refreshNonce:0,ttsReplayNonce:0,ttsReplayId:null,lastMessageId:null,
+  control:{currentId:null,paused:false,muted:false,blur:false,queuePaused:false,refreshNonce:0,ttsReplayNonce:0,ttsReplayId:null,lastMessageId:null,videoHistory:[],
     song:{currentId:null,paused:false,muted:false,refreshNonce:0,history:[]}},
   settings:{minText:DEFAULTS.minText,pricePerSecond:DEFAULTS.pricePerSecond,minMedia:DEFAULTS.minMedia,
     maxDuration:DEFAULTS.maxDuration,catalog:[...DEFAULTS.catalog],textCatalog:[...DEFAULTS.textCatalog],
@@ -361,6 +361,7 @@ function ensureState(store){
   const isiBawaan=(obj,bawaan)=>{ for(const [k,v] of Object.entries(bawaan)) if(obj[k]===undefined) obj[k]=structuredClone(v); return obj; };
   store.control=isiBawaan(store.control||{},STATE_TEMPLATE.control);
   store.control.song=isiBawaan(store.control.song||{},STATE_TEMPLATE.control.song);
+  if(!Array.isArray(store.control.videoHistory)) store.control.videoHistory=[];
   if(!Array.isArray(store.control.song.history)) store.control.song.history=[];
   store.settings=isiBawaan(store.settings||{},STATE_TEMPLATE.settings);
   store.milestone=isiBawaan(store.milestone||{},STATE_TEMPLATE.milestone);
@@ -1762,14 +1763,60 @@ function giftDiputar(store){
   ensureState(store);
   return mainQueue(store).find(q=>q.id===store.control.currentId && q.status==='diputar' && !giftBelumDisetujui(store,q))||null;
 }
-function finishCurrent(store, status='selesai'){
+// v124 Video terakhir yang selesai/dilewati/dihentikan, untuk
+// baris Video terakhir + tombol Putar ulang di Kontrol Live,
+// sama polanya dengan Lagu terakhir v116. Sumber utama tumpukan
+// videoHistory; data lama yang belum punya riwayat diambil dari
+// video selesai paling akhir. Video ditahan/belum disetujui,
+// dilaporkan, atau yang sedang diputar tidak pernah jadi video
+// terakhir, jadi tombolnya tidak menghidupkan gift yang belum
+// diperiksa uangnya.
+function videoTerakhir(store){
+  ensureState(store);
+  const sah=q=>q && q.tab==='video' && q.id!==store.control.currentId
+    && ['selesai','dilewati','dihentikan'].includes(q.status)
+    && !giftBelumDisetujui(store,q);
+  for(let i=store.control.videoHistory.length-1;i>=0;i--){
+    const item=mainQueue(store).find(q=>q.id===store.control.videoHistory[i]);
+    if(sah(item)) return item;
+  }
+  return mainQueue(store).filter(sah)
+    .sort((a,b)=>(b.finishedAt||b.createdAt||0)-(a.finishedAt||a.createdAt||0))[0]||null;
+}
+// v126 Pesan terakhir dan Video terakhir tidak tampil dua-duanya
+// barengan (user 2026-12-28): satu baris saja, yaitu yang paling
+// baru selesai. Video yang baru selesai juga mengisi pesan
+// terakhir, jadi untuk gift yang sama baris Video terakhir yang
+// tampil, bukan dua baris untuk satu gift.
+function terakhirKontrol(store,currentId=null){
+  ensureState(store);
+  const pesan=store.queue.find(q=>q.id===store.control.lastMessageId
+    && q.message && q.id!==currentId && q.id!==store.control.currentId
+    && ['selesai','dilewati','dihentikan'].includes(q.status)
+    && !giftBelumDisetujui(store,q))||null;
+  const video=videoTerakhir(store);
+  if(pesan && (!video || (pesan.id!==video.id
+      && (pesan.finishedAt||pesan.createdAt||0)>(video.finishedAt||video.createdAt||0))))
+    return {jenis:'pesan',item:pesan};
+  if(video) return {jenis:'video',item:video};
+  return pesan?{jenis:'pesan',item:pesan}:null;
+}
+function finishCurrent(store, status='selesai', now=Date.now()){
+  ensureState(store);
   const item=mainQueue(store).find(q=>q.id===store.control.currentId);
-  if(item){ item.status=status;
+  // Hanya gift yang benar-benar diputar yang diselesaikan, sama
+  // seperti lagu v120: timer lama tidak menyelesaikan gift
+  // menunggu/ditahan yang belum tampil di overlay.
+  if(item && item.status==='diputar'){ item.status=status; item.finishedAt=now;
+    item.pausedAt=null;
     // Pesan terakhir disimpan supaya bisa dibaca ulang (suara TTS)
     // sesudah lewat, bila streamer kelewat mendengarnya.
-    if(item.message) store.control.lastMessageId=item.id; }
+    if(item.message) store.control.lastMessageId=item.id;
+    // v124 Video terakhir dicatat supaya bisa diputar ulang.
+    if(item.tab==='video' && store.control.videoHistory.at(-1)!==item.id)
+      store.control.videoHistory.push(item.id); }
   store.control.currentId=null; store.control.paused=false; store.control.blur=false;
-  saveStore(store); return item||null;
+  saveStore(store); return item&&item.status===status?item:null;
 }
 function approveHeld(store,id,now=Date.now()){
   ensureState(store);
@@ -1847,6 +1894,36 @@ function applyControl(store, action, now=Date.now()){
     if(terakhir && terakhir.message && ttsEligible(store,terakhir)){
       c.ttsReplayId=terakhir.id; c.ttsReplayNonce=(c.ttsReplayNonce||0)+1; }
   }
+  // v124 Putar ulang: video terakhir diputar lagi sekarang dari
+  // awal, sama seperti Kembali pada lagu. Gift yang sedang
+  // diputar tidak hilang: ia kembali menunggu di depan antrean
+  // berikutnya dan diputar sesudah video ulangan selesai.
+  // Riwayat yang tidak sah (ditahan/dilaporkan/hilang) dilewati,
+  // bukan dihidupkan lagi. Sesudah diputar ulang, Video terakhir
+  // mundur ke video sebelumnya. Tanpa video terakhir, tombol
+  // ini tidak punya efek samping.
+  else if(action==='putar-ulang-video-terakhir'){
+    let prev=null;
+    while(c.videoHistory.length){
+      const prevId=c.videoHistory.pop();
+      const cand=mainQueue(store).find(q=>q.id===prevId);
+      if(cand && cand.tab==='video' && cand.id!==c.currentId
+          && ['selesai','dilewati','dihentikan'].includes(cand.status)
+          && !giftBelumDisetujui(store,cand)){ prev=cand; break; }
+    }
+    if(!prev) prev=videoTerakhir(store);
+    if(prev){
+      if(item && item.id!==prev.id){
+        const menunggu=mainQueue(store).filter(q=>q.status==='menunggu'&&q.id!==item.id);
+        item.status='menunggu'; item.startedAt=null; item.pausedAt=null; item.finishedAt=null;
+        item.createdAt=menunggu.length
+          ? Math.min(...menunggu.map(q=>q.createdAt))-1 : now;
+      }
+      prev.status='diputar'; prev.startedAt=now; prev.pausedAt=null; prev.finishedAt=null;
+      c.currentId=prev.id; c.paused=false; c.queuePaused=false; c.blur=false;
+      c.refreshNonce++;
+    }
+  }
   saveStore(store); return c;
 }
 // Teks: tanpa TTS tetap 10 detik; dengan TTS minimal 10 detik, lalu sampai TTS selesai +2 detik.
@@ -1885,6 +1962,7 @@ function songAudioHtml(store,item,now=Date.now()){
 function seedContoh(store){
   ensureState(store);
   const contoh=[
+    {id:'contoh-video-terakhir',tab:'video',amount:15000,name:'Sari',message:'Bang, video kucing lucu ini wajib ditonton sampai selesai',mediaLink:'https://youtube.com/watch?v=contoh'},
     {id:'contoh-teks',tab:'teks',amount:5000,name:'Budi',message:'Semangat live-nya bang!'},
     {id:'contoh-video',tab:'video',amount:7500,name:'Ani',message:'Bang putar video ini ya',mediaLink:'https://youtube.com/watch?v=contoh'},
     {id:'contoh-besar',tab:'video',amount:150000,name:'Budi',email:'budi@contoh.id',message:'Gift besar contoh, periksa uang masuk dulu',mediaLink:'https://youtube.com/watch?v=contoh'},
@@ -1905,8 +1983,8 @@ function seedContoh(store){
         :data.id==='contoh-teks'?(pesanContohJalan?old.startedAt:Date.now()-3000):null,
       pausedAt:data.id==='contoh-teks'&&pesanContohJalan?old.pausedAt:null,
       durationSeconds:data.tab==='teks'?null:durasiMedia(data.amount,DEFAULTS),
-      finishedAt:data.id==='contoh-lagu-0'?Date.now()-60000:null,
-      status:data.id==='contoh-lagu-0'?'selesai'
+      finishedAt:(data.id==='contoh-lagu-0'||data.id==='contoh-video-terakhir')?Date.now()-60000:null,
+      status:(data.id==='contoh-lagu-0'||data.id==='contoh-video-terakhir')?'selesai'
         :(data.id==='contoh-lagu-1'||data.id==='contoh-teks')?'diputar'
         :data.amount>DEFAULTS.autoplayLimit?'ditahan':'menunggu'};
     if(old) Object.assign(old,fields); else store.queue.push(fields);
@@ -1922,6 +2000,7 @@ function seedContoh(store){
     paused:pesanContohJalan?!!store.control.paused:false,muted:false,blur:false,queuePaused:false,
     refreshNonce:store.control.refreshNonce||0,
     ttsReplayNonce:store.control.ttsReplayNonce||0,ttsReplayId:null,lastMessageId:null,
+    videoHistory:['contoh-video-terakhir'],
     song:{currentId:'contoh-lagu-1',paused:false,muted:false,refreshNonce:store.control.song.refreshNonce||0,history:['contoh-lagu-0']}};
   saveStore(store);
 }
@@ -2236,16 +2315,29 @@ function kontrolMessageHtml(message,orange=false){
   return `<div class="kontrol-msg-head${orange?' orange':''}"><span>Pesan penonton</span><b>${text.length}/150 huruf</b></div>
     <div class="${orange?'kontrol-gift-msg':'kontrol-msg-box'}">“${esc(text)}”</div>`;
 }
+// v127 Video terakhir cukup simbol saja, tanpa gambar/thumbnail
+// video (user 2026-12-28). v128 dibuat simpel seperti antrean
+// berikutnya: lingkaran kecil berisi simbol putar menggantikan
+// nomor antrean, bukan kotak simbol besar terpisah. v129 Pesan
+// terakhir disamakan simpel seperti antrean berikutnya juga,
+// lengkap dengan nominal gift di kanan. v130 dari + nama
+// pengirim diletakkan di bawah teks Pesan terakhir/Video
+// terakhir dan di bawah teks Pesan/Video antrean berikutnya,
+// bukan sejajar di samping pilnya.
+function kontrolLastSymbolHtml(icon,jenis){
+  return `<span class="kontrol-qnum kontrol-last-symbol kontrol-last-${jenis}-symbol" aria-hidden="true">${kontrolIcon(icon)}</span>`;
+}
 function kontrolQueueItemHtml(q,i){
   const type=q.tab==='video'?'Video':'Pesan';
   const dur=q.tab==='teks'?'tampil min. 10 detik':`diputar ${q.durationSeconds} detik`;
   // v115 Daftar lagu Kontrol Live disamakan overlay (user
   // 2026-12-28): judul-penyanyi tebal di atas, dari + nama
   // pengirim di bawahnya, tanpa pil Lagu (sudah di tab Lagu).
-  // Antrean utama Pesan & Video tidak berubah.
+  // v130 antrean utama Pesan & Video juga sama: dari + nama
+  // pengirim di bawah teks Pesan/Video, bukan di samping pil.
   const who=q.tab==='lagu'
     ? `<span class="kontrol-qtitle">${esc(songTitleArtist(q))}</span><span class="kontrol-qfrom">dari <b>${esc(q.name)}</b></span>`
-    : `<span class="kontrol-qtype">${type}</span>dari <b>${esc(q.name)}</b>`;
+    : `<span class="kontrol-qtype">${type}</span><span class="kontrol-qfrom">dari <b>${esc(q.name)}</b></span>`;
   return `<div class="kontrol-qitem"><span class="kontrol-qnum">${i+1}</span><div class="kontrol-qmain">
     <div class="kontrol-qtop"><span class="kontrol-qwho">${who}</span>
     <span class="kontrol-qamount">${rp(q.amount)}<span>${dur}</span></span></div>
@@ -2344,10 +2436,19 @@ pages.kontrol=function(contoh=false){
           ${btn('pause','Pause','pause',!!playing&&store.control.paused,!playing||store.control.paused)}${btn('play','Play','play',!!playing&&!store.control.paused&&!store.control.queuePaused,!store.control.paused&&!store.control.queuePaused)}${btn('skip','Skip','skip',false,!playing)}${btn('stop','Stop','stop',false,!playing)}
           ${btn('mute','Mute','mute',store.control.muted,!playing)}${btn('blur','Blur','blur',store.control.blur,!playing||playing.tab!=='video')}${btn('refresh','Refresh','refresh',false,!playing)}${btn('baca-ulang','Ulangi','baca',false,!playing||!current||!ttsEligible(store,current))}
         </div>`}
-        ${/* v106 Pesan terakhir tetap tampil walau gift berikutnya
-           langsung diputar, supaya Ulangi tidak sembunyi. */''}
-        ${(()=>{ const terakhir=store.queue.find(q=>q.id===store.control.lastMessageId&&q.message&&(!current||q.id!==current.id));
-          return terakhir?`<div class="kontrol-last-msg"><span>Pesan terakhir dari <b>${esc(terakhir.name)}</b>: “${esc(terakhir.message)}”</span>${btn('baca-ulang-terakhir','Ulangi','baca',false,!ttsEligible(store,terakhir))}</div>`:''; })()}
+        ${/* v126 Satu baris terakhir saja: Pesan terakhir ATAU
+           Video terakhir, yang paling baru selesai, tidak
+           dua-duanya barengan (user 2026-12-28). Barisnya tetap
+           tampil walau gift berikutnya langsung diputar, di
+           bawah tombol dan di atas antrean berikutnya (web) /
+           kartu gift besar (HP). Ulangi untuk pesan (TTS),
+           Putar ulang untuk video. */''}
+        ${(()=>{ const terakhir=terakhirKontrol(store,current?current.id:null);
+          if(!terakhir) return '';
+          const item=terakhir.item;
+          return terakhir.jenis==='pesan'
+            ? `<div class="kontrol-last-msg kontrol-qitem">${kontrolLastSymbolHtml('baca','msg')}<div class="kontrol-qmain"><div class="kontrol-qtop"><span class="kontrol-qwho"><span class="kontrol-qtype">Pesan terakhir</span><span class="kontrol-qfrom">dari <b>${esc(item.name)}</b></span></span><span class="kontrol-qamount">${rp(item.amount)}<span>tampil min. 10 detik</span></span></div>${item.message?`<div class="kontrol-qmsg">“${esc(item.message)}”</div>`:''}${btn('baca-ulang-terakhir','Ulangi','baca',false,!ttsEligible(store,item))}</div></div>`
+            : `<div class="kontrol-last-video kontrol-qitem">${kontrolLastSymbolHtml('play','video')}<div class="kontrol-qmain"><div class="kontrol-qtop"><span class="kontrol-qwho"><span class="kontrol-qtype">Video terakhir</span><span class="kontrol-qfrom">dari <b>${esc(item.name)}</b></span></span><span class="kontrol-qamount">${rp(item.amount)}<span>diputar ${item.durationSeconds||0} detik</span></span></div>${item.message?`<div class="kontrol-qmsg">“${esc(item.message)}”</div>`:''}${btn('putar-ulang-video-terakhir','Putar ulang','kembali')}</div></div>`; })()}
       </section>
       ${heldHtmlKontrol}
       <section class="kontrol-section kontrol-next-section">
@@ -3503,4 +3604,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlaySibuk,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlaySibuk,pages};
