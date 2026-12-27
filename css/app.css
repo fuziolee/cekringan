@@ -949,40 +949,65 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
 .kontrol-section h2{font-size:17px;color:#0a1128;margin:0 0 6px}
 .kontrol-section h3{font-size:14.5px;color:#0a1128;margin:14px 0 0}
 .kontrol-section p{font-size:14px;line-height:1.5;color:#344054;margin:5px 0 0;max-width:none}
-.kontrol-queue-toggle{margin-top:10px;padding:8px 0;border-bottom:0;min-height:40px}
+.kontrol-queue-toggle{margin-top:6px;padding:4px 0;border-bottom:0;min-height:32px}
 .kontrol-queue-toggle .switch{width:44px;height:24px}
 .kontrol-queue-toggle .switch-track::after{top:3px;left:3px;width:18px;height:18px}
 .kontrol-queue-toggle .switch input:checked+.switch-track::after{transform:translateX(20px)}
 .kontrol-cbtn{min-height:44px;height:44px;border:1px solid #d0d7e4;border-radius:11px;background:#fbfcfe;font-size:14px;font-weight:700;color:#1d2939;cursor:pointer;padding:0 6px;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;line-height:1;font-family:inherit}
 .kontrol-cbtn:active{background:#f2f4f7;box-shadow:none}
 .kontrol-cbtn svg{width:17px;height:17px;flex:none}
-.kontrol-vgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.kontrol-vgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 .kontrol-vgrid .kontrol-cbtn:last-child{grid-column:span 2}
 .kontrol-song-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .kontrol-sub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.kontrol-media{margin-top:12px}
-.kontrol-msg-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-top:12px}
+.kontrol-media{margin-top:10px}
+.kontrol-msg-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-top:8px}
 .kontrol-msg-head span{font-size:13px;font-weight:700;color:#475467}
 .kontrol-msg-head b{font-size:12.5px;color:#667085;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kontrol-msg-head.orange span{color:#7c4a12}
 .kontrol-msg-head.orange b{color:#9a6a2f}
-.kontrol-msg-box{margin-top:6px;background:#fbfcfe;border:1px solid #e2e8f2;border-radius:11px;padding:10px 12px;font-size:14.5px;line-height:1.55;color:#1d2939;overflow-wrap:break-word}
-.kontrol-gift-card{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:14px}
+.kontrol-msg-box{margin-top:6px;border-left:3px solid var(--accent);padding:2px 0 2px 10px;font-size:14.5px;line-height:1.55;color:#1d2939;overflow-wrap:break-word}
+/* v91 koreksi user: kartu oranye gift besar JANGAN dihilangkan.
+   v93 user: gift besar tertahan PERKARTU, tiap gift satu kartu
+   oranye sendiri-sendiri, bukan satu kartu besar berisi semua.
+   Kolomnya polos (judul + hitungan), isi tiap kartu polos
+   (pesan bergaris oranye di kiri, ceklis baris biasa, tanpa
+   kotak di dalam kartu). Gift yang diputar dan antrean
+   berikutnya tetap polos dipisah garis. */
+.kontrol-playing-section{margin-top:8px;padding:0;border-top:0}
+.kontrol-next-section{margin-top:10px;border-top:1px solid #eaecf0;padding-top:10px}
+.kontrol-held-column{display:flex;flex-direction:column;margin-top:10px;padding-top:10px}
+.kontrol-held-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.kontrol-held-head h2{margin:0}
+.kontrol-held-head span{flex:none;color:#c2410c;font-size:12.5px;font-weight:800;line-height:1.35;white-space:nowrap}
+.kontrol-held-empty{margin-top:10px!important;color:#7c4a12!important}
+/* v94 user: gift besar tertahan ditambah scroll kalau terlalu
+   panjang, perkartu tetap. Judul + hitungan di luar scroll tetap
+   terlihat; daftar kartu bergeser di dalam kolomnya saja, jadi
+   sub menu dan antrean berikutnya tidak terdorong jauh. Batas
+   tinggi menampilkan dua kartu penuh + awal kartu berikutnya
+   sebagai petunjuk masih ada isi di bawah. */
+.kontrol-held-scroll{display:flex;flex-direction:column;max-height:560px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;padding-right:6px;scrollbar-width:thin;scrollbar-color:#fdba74 transparent}
+.kontrol-held-scroll::-webkit-scrollbar{width:8px}
+.kontrol-held-scroll::-webkit-scrollbar-thumb{background:#fdba74;border-radius:999px}
+.kontrol-held-scroll::-webkit-scrollbar-track{background:transparent}
+.kontrol-held-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kontrol-gift-card{margin-top:8px;border:1px solid #fed7aa;background:#fff7ed;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column}
 .kontrol-gift-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.kontrol-gift-amount{font-size:26px;font-weight:800;letter-spacing:-.02em;color:#0a1128;line-height:1.15}
-.kontrol-gift-from{margin-top:2px;font-size:14px;color:#475467}
+.kontrol-gift-amount{font-size:20px;font-weight:800;letter-spacing:-.02em;color:#0a1128;line-height:1.15}
+.kontrol-gift-from{font-size:14px;font-weight:500;letter-spacing:0;color:#475467}
 .kontrol-gift-from b{color:#1d2939}
-.kontrol-gift-limit{flex:none;color:#c2410c;font-size:12px;font-weight:700;line-height:1.35;text-align:right}
-.kontrol-gift-msg{margin-top:6px;background:#fff;border:1px solid #fed7aa;border-radius:11px;padding:10px 12px;font-size:14.5px;line-height:1.55;color:#1d2939;overflow-wrap:break-word}
+.kontrol-gift-limit{flex:none;color:#c2410c;font-size:11.5px;white-space:nowrap;font-weight:700;line-height:1.35;text-align:right}
+.kontrol-gift-msg{margin-top:6px;border-left:3px solid var(--accent);padding-left:10px;font-size:14.5px;line-height:1.55;color:#1d2939;overflow-wrap:break-word}
 .kontrol-gift-note{margin-top:10px;font-size:13px;line-height:1.5;color:#7c4a12}
-.kontrol-gift-check{display:flex;gap:10px;align-items:center;margin-top:12px;background:#fff;border:1px solid #fed7aa;border-radius:11px;padding:11px 12px;font-size:14px;font-weight:600;line-height:1.4;color:#1d2939;cursor:pointer}
+.kontrol-gift-check{display:flex;gap:10px;align-items:center;margin-top:12px;min-height:44px;font-size:14px;font-weight:600;line-height:1.4;color:#1d2939;cursor:pointer}
 .kontrol-gift-check input[type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 20px;margin:0;padding:0;accent-color:var(--accent);box-shadow:none}
 .kontrol-gift-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .kontrol-gift-btns .btn{min-height:46px;gap:7px;padding:9px 8px;box-shadow:none}
 .kontrol-gift-btns .btn svg{width:17px;height:17px;flex:none}
 .kontrol-gift-btns .btn.kontrol-report{color:#b42318;border-color:#f3c6c0}
-.kontrol-queue{margin-top:10px;display:flex;flex-direction:column;gap:8px}
-.kontrol-qitem{display:flex;gap:12px;border:1px solid #e2e8f2;border-radius:13px;background:#fbfcfe;padding:12px}
+.kontrol-queue{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.kontrol-qitem{display:flex;gap:12px;padding:4px 0}.kontrol-qitem+.kontrol-qitem{border-top:1px solid #eaecf0;padding-top:12px}
 .kontrol-qnum{flex:none;width:30px;height:30px;border-radius:50%;background:#0a1128;color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
 .kontrol-qmain{flex:1;min-width:0}
 .kontrol-qtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -991,7 +1016,7 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
 .kontrol-qtitle{display:block;margin-top:3px;font-size:15px;font-weight:800;color:#0a1128;line-height:1.35;overflow-wrap:break-word}
 .kontrol-qamount{flex:none;text-align:right;font-size:15px;font-weight:800;color:#0a1128;line-height:1.3;font-variant-numeric:tabular-nums}
 .kontrol-qamount span{display:block;font-size:12.5px;font-weight:600;color:#667085}
-.kontrol-qmsg{margin-top:8px;background:#fff;border:1px solid #eaecf0;border-radius:10px;padding:9px 11px;font-size:14px;line-height:1.55;color:#1d2939;overflow-wrap:break-word}
+.kontrol-qmsg{margin-top:8px;border-left:3px solid var(--accent);padding:2px 0 2px 10px;font-size:14px;line-height:1.55;color:#1d2939;overflow-wrap:break-word}
 .kontrol-song-now{margin-top:10px;border:1px solid #e2e8f2;border-radius:13px;background:#fbfcfe;padding:12px}
 .kontrol-song-row{display:flex;gap:12px;align-items:center}
 .kontrol-song-row .cover{width:48px;height:48px;border-radius:12px;background:#0a1128;color:var(--accent);font-size:22px}
@@ -1020,8 +1045,21 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
 .kontrol-manual-btns{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kontrol-manual-btns .btn{min-height:44px;padding:9px 8px;box-shadow:none}
 @media(min-width:1100px){
-  #panel-video.kontrol-panel.show{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}
-  #panel-video .kontrol-queue-toggle{grid-column:1/-1}
+  #panel-video.kontrol-panel.show{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"toggle toggle" "playing held" "next held";column-gap:0;row-gap:8px;align-items:start}
+  /* Baris gift diputar setinggi isinya; sisa tinggi kolom scroll
+     gift besar masuk baris antrean berikutnya, jadi tidak ada
+     ruang kosong besar di tengah kolom kiri. */
+  #panel-video.kontrol-panel.show{grid-template-rows:auto min-content 1fr}
+  #panel-video .kontrol-queue-toggle{grid-area:toggle}
+  #panel-video .kontrol-playing-section{grid-area:playing}
+  /* Kolom gift besar setinggi isinya saja (v89), sejajar atas
+     dengan gift yang diputar, tidak direntangkan menyamai kolom kiri. */
+  #panel-video .kontrol-held-column{grid-area:held;align-self:start;margin-left:20px;padding-top:0;border-top:0}
+  #panel-video .kontrol-next-section{grid-area:next}
+  #panel-video .kontrol-section{margin-top:0}
+  #panel-video .kontrol-queue-toggle{margin-top:6px;padding:2px 0 8px;border-bottom:1px solid #eaecf0}
+  #panel-video .kontrol-msg-head{margin-top:8px}
+  .kontrol-playing-section>p:first-of-type{margin-top:8px;font-size:15.5px;line-height:1.45}
   .kontrol-song-grid{grid-template-columns:repeat(6,1fr)}
 }
 @media(max-width:700px){
@@ -1041,8 +1079,11 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
   .kontrol-vgrid .kontrol-cbtn svg{width:15px;height:15px}
   .kontrol-song-grid .kontrol-cbtn{font-size:12.5px;gap:4px;padding:0 3px}
   .kontrol-song-grid .kontrol-cbtn svg{width:15px;height:15px}
-  .kontrol-gift-amount{font-size:24px}
-  .kontrol-qitem{gap:10px;padding:11px}
+  .kontrol-gift-amount{font-size:20px}
+  .kontrol-held-scroll{max-height:520px}
+  .kontrol-gift-top{flex-direction:column;gap:2px}
+  .kontrol-gift-limit{text-align:left}
+  .kontrol-qitem{gap:10px;padding:4px 0}
   .kontrol-qnum{width:27px;height:27px;font-size:13px}
   .kontrol-qamount{font-size:14px}
   .kontrol-qwho{font-size:14px}
@@ -1059,10 +1100,17 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
   .kontrol-sub-grid .kontrol-cbtn svg{width:15px;height:15px}
 }
 :root[data-theme="gelap"] .kontrol-head-row h1.page-title,:root[data-theme="gelap"] .kontrol-stat b,:root[data-theme="gelap"] .kontrol-section h2,:root[data-theme="gelap"] .kontrol-section h3,:root[data-theme="gelap"] .kontrol-gift-amount,:root[data-theme="gelap"] .kontrol-qamount,:root[data-theme="gelap"] .kontrol-qtitle,:root[data-theme="gelap"] .kontrol-song-title,:root[data-theme="gelap"] .kontrol-goal-title,:root[data-theme="gelap"] .kontrol-goal-amount,:root[data-theme="gelap"] .kontrol-detail b,:root[data-theme="gelap"] .kontrol-timer-big{color:#eef3fb}
-:root[data-theme="gelap"] .kontrol-stat,:root[data-theme="gelap"] .kontrol-qitem,:root[data-theme="gelap"] .kontrol-song-now,:root[data-theme="gelap"] .kontrol-goal-card,:root[data-theme="gelap"] .kontrol-timer-card,:root[data-theme="gelap"] .kontrol-song-card{background:#0f1930;border-color:#2b3d5c}
+:root[data-theme="gelap"] .kontrol-stat,:root[data-theme="gelap"] .kontrol-song-now,:root[data-theme="gelap"] .kontrol-goal-card,:root[data-theme="gelap"] .kontrol-timer-card,:root[data-theme="gelap"] .kontrol-song-card{background:#0f1930;border-color:#2b3d5c}
+:root[data-theme="gelap"] .kontrol-next-section{border-color:#2b3d5c}
 :root[data-theme="gelap"] .kontrol-tabs{background:#0a1128}
 :root[data-theme="gelap"] .kontrol-cbtn{background:#0f1930;border-color:#3b4f6e;color:#eef3fb}
-:root[data-theme="gelap"] .kontrol-msg-box,:root[data-theme="gelap"] .kontrol-qmsg,:root[data-theme="gelap"] .kontrol-detail{background:#0a1128;border-color:#2b3d5c;color:#eef3fb}
+:root[data-theme="gelap"] .kontrol-msg-box,:root[data-theme="gelap"] .kontrol-qmsg{color:#eef3fb}
+:root[data-theme="gelap"] .kontrol-detail{background:#0a1128;border-color:#2b3d5c;color:#eef3fb}
+:root[data-theme="gelap"] .kontrol-gift-card{background:rgba(249,115,22,.10);border-color:rgba(249,115,22,.45)}
+:root[data-theme="gelap"] .kontrol-gift-note{color:#fed7aa}
+:root[data-theme="gelap"] .kontrol-held-empty{color:#fed7aa!important}
+:root[data-theme="gelap"] .kontrol-gift-msg,:root[data-theme="gelap"] .kontrol-gift-check{color:#eef3fb}
+:root[data-theme="gelap"] .kontrol-gift-from{color:#aebdd2}
 :root[data-theme="gelap"] .kontrol-section p,:root[data-theme="gelap"] .kontrol-qwho,:root[data-theme="gelap"] .kontrol-song-from,:root[data-theme="gelap"] .kontrol-timer-rule{color:#aebdd2}
 
 
@@ -1454,7 +1502,7 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
    padding section + margin kartu menumpuk sampai 40px), Overlay
    teks pertama sub menu Teks, Video, Lagu, Milestone, Subathon
    rapat ke kolom sub menu di atasnya. Umum tidak diubah. */
-.kontrol-panel>.kontrol-queue-toggle{margin-top:8px}
+.kontrol-panel>.kontrol-queue-toggle{margin-top:6px}
 .kontrol-panel>.kontrol-section.kontrol-first{margin-top:8px;padding-top:0}
 .kontrol-first .kontrol-goal-card,.kontrol-first .kontrol-timer-card,.kontrol-first .kontrol-song-card{margin-top:0}
 #overlay-panel-teks,#overlay-panel-video,#overlay-panel-lagu,
@@ -1622,3 +1670,9 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 .kontrol-cbtn:disabled:active{background:#fbfcfe;box-shadow:none}
 :root[data-theme="gelap"] .kontrol-cbtn:disabled:active{background:#0f1930}
 .kontrol-gift-btns .btn:disabled{background:#e2e8f0;border-color:#e2e8f0;color:#94a3b8;filter:none}
+
+/* v92 Rute contoh belum masuk tanpa navigasi: sidebar web dan
+   nav bawah HP disembunyikan seluruhnya, isi memenuhi layar. */
+body.contoh-mode .sidebar,body.contoh-mode .footer,body.contoh-mode .kontrol-mobile-head{display:none}
+body.contoh-mode .shell{display:block}
+body.contoh-mode .content{padding-bottom:0}
