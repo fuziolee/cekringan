@@ -1580,3 +1580,34 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 /* v80 Teks merah kesalahan rapat di bawah kolom yang salah,
    bukan menggantung di bawah tombol Simpan. */
 .field-error{margin:6px 0 0;font-size:13.5px;line-height:1.45;max-width:none}
+
+/* v81 Kartu oranye gift besar jelas terlihat di overlay
+   transparan/putih: latar oranye muda pekat, garis oranye
+   tegas, bayangan oranye lembut. Nominal tetap oranye
+   tanpa pil, nama ikut warna aksen.
+   v83 Koreksi user: kartu overlay Milestone tetap hitam,
+   hanya gift besar yang oranye. Kartu hitamnya diperbagus:
+   gradasi hitam halus, garis tipis terang, persen dan bar
+   kemajuan aksen oranye, nominal terang terbaca. Kartu
+   tetap tidak terpotong walau judul targetnya panjang;
+   isi bersih: judul, persen, bar kemajuan, terkumpul
+   dari target. */
+.held-card{background:#ffedd5;border:2px solid var(--accent);
+  color:#7c2d12;box-shadow:0 18px 44px rgba(249,115,22,.28)}
+.milestone-card{background:linear-gradient(135deg,rgba(17,24,39,.96),rgba(3,7,18,.94));
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 18px 44px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10)}
+.overlay-stage .milestone-card{max-height:none;overflow:visible;
+  overflow-wrap:anywhere}
+.milestone-card .overlay-card-head{align-items:flex-start}
+.milestone-card .overlay-card-head b{overflow-wrap:anywhere;letter-spacing:.01em}
+.milestone-card .overlay-card-head span{color:#fdba74;font-weight:900;white-space:nowrap}
+.milestone-card .progress{background:rgba(255,255,255,.16)}
+.milestone-card .progress span{background:linear-gradient(90deg,var(--accent),#fb923c)}
+.milestone-card .overlay-card-meta{color:#e2e8f0;font-weight:700}
+@media(max-width:700px){
+  .overlay-stage .milestone-card{max-height:none;overflow:visible;
+    padding:8px 14px}
+  .milestone-card .progress{height:8px;margin-top:6px}
+  .milestone-card .overlay-card-meta{margin-top:5px;font-size:13px}
+}
