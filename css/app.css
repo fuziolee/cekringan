@@ -972,7 +972,7 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
 .kontrol-gift-amount{font-size:26px;font-weight:800;letter-spacing:-.02em;color:#0a1128;line-height:1.15}
 .kontrol-gift-from{margin-top:2px;font-size:14px;color:#475467}
 .kontrol-gift-from b{color:#1d2939}
-.kontrol-gift-badge{flex:none;background:var(--accent);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px;line-height:1.3;text-align:center}
+.kontrol-gift-limit{flex:none;color:#c2410c;font-size:12px;font-weight:700;line-height:1.35;text-align:right}
 .kontrol-gift-msg{margin-top:6px;background:#fff;border:1px solid #fed7aa;border-radius:11px;padding:10px 12px;font-size:14.5px;line-height:1.55;color:#1d2939;overflow-wrap:break-word}
 .kontrol-gift-note{margin-top:10px;font-size:13px;line-height:1.5;color:#7c4a12}
 .kontrol-gift-check{display:flex;gap:10px;align-items:center;margin-top:12px;background:#fff;border:1px solid #fed7aa;border-radius:11px;padding:11px 12px;font-size:14px;font-weight:600;line-height:1.4;color:#1d2939;cursor:pointer}
@@ -1539,3 +1539,6 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 @media(max-width:700px){
   .overlay-stage .held-stack{max-height:none;overflow:visible}
 }
+
+/* v68 Teks batas gift besar ditahan berupa tulisan biasa,
+   tanpa latar, sudut membulat, atau bentuk pil. */
