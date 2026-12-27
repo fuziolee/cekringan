@@ -1450,10 +1450,6 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 /* Nama pengirim ikut warna aksen alert supaya jelas. */
 .contoh-nama,.alert-nama{color:var(--alert-accent,var(--accent))}
 
-/* v51 Teks daftar putar warna teks biasa, tidak ikut warna aksen. */
-.contoh-notice>.contoh-antrean{color:inherit;font-weight:400}
-.song-notice .song-antrean{display:block;margin-top:2px;color:inherit;font-size:.92em}
-
 /* v48 Pemberitahuan video ikut Tulisan saja: kartu gelap hilang,
    kotak video tetap tampil, nama nominal pesan cuma tulisan. */
 .contoh-stage.alert-bentuk-tulisan [data-contoh-panel="video"] .contoh-card{background:transparent;border:0;box-shadow:none;text-align:center}
@@ -1470,8 +1466,8 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
   .contoh-stage.alert-bentuk-tulisan.alert-size-besar [data-contoh-panel="video"] .contoh-pesan{font-size:19px}
 }
 
-/* v54 Alert lagu: judul bersama penyanyi membungkus rapi bila panjang,
-   lalu teks daftar putar; tidak kepotong di HP. */
+/* v54 Alert lagu: judul bersama penyanyi membungkus rapi bila panjang;
+   tidak kepotong di HP. */
 .contoh-notice>.contoh-judul-lagu{font-size:13px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .song-notice>*{min-width:0}
 .song-notice .song-judul{display:block;margin-top:2px;font-size:.92em;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
@@ -1481,11 +1477,11 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
   .contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu{font-size:14px}
 }
 
-/* v52 Judul lagu di alert ikut warna aksen, teks daftar putar tetap biasa. */
+/* v52 Judul lagu di alert ikut warna aksen. */
 .contoh-notice>.contoh-judul-lagu,.song-notice .song-judul{color:var(--alert-accent,var(--accent))}
 
 /* v53 Bentuk Tulisan saja: judul lagu tetap warna aksen, tidak
-   tertimpa aturan tulisan putih; teks daftar putar tetap biasa. */
+   tertimpa aturan tulisan putih. */
 .contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu,
 .song-notice.alert-bentuk-tulisan .song-judul{color:var(--alert-accent,var(--accent))}
 
@@ -1842,3 +1838,24 @@ body.contoh-mode .content{padding-bottom:0}
 .kontrol-last-song-empty{font-size:13.5px;color:#667085;line-height:1.45}
 :root[data-theme="gelap"] .kontrol-last-song{border-color:#2b3d5c}
 :root[data-theme="gelap"] .kontrol-last-song-label,:root[data-theme="gelap"] .kontrol-last-song-empty{color:#aebdd2}
+
+/* v118 Daftar lagu kartu tetap terpisah dari notif lagu (user
+   2026-12-28): kartu daftar lagu tetap di kiri bawah seperti
+   Milestone kiri atas dan Subathon tengah atas, tidak hilang
+   dan tidak bergeser saat notif tampil. Notif lagu di zona
+   alert kanan mengikuti posisi alert (atas/tengah/bawah)
+   seperti gift pesan, bukan di dalam/di atas kartu daftar
+   lagu. Di HP notif selebar layar di bawah, kartu daftar lagu
+   tetap di atasnya di tempatnya. */
+.overlay-stage .song-notice{position:absolute;right:18px;width:min(520px,42vw);padding:16px 18px}
+.overlay-stage .song-notice.alert-pos-atas{top:176px;bottom:auto}
+.overlay-stage .song-notice.alert-pos-tengah{top:50%;bottom:auto;transform:translateY(-50%)}
+.overlay-stage .song-notice.alert-pos-bawah{bottom:18px;top:auto}
+.overlay-stage.contoh-latar .song-notice.alert-pos-atas{top:210px}
+@media(max-width:700px){
+  .overlay-stage .song-notice{left:12px;right:12px;width:auto;padding:10px 14px}
+  .overlay-stage .song-notice.alert-pos-bawah{bottom:12px}
+  .overlay-stage .song-notice.alert-pos-atas{top:318px}
+  .overlay-stage .song-notice.alert-pos-tengah{top:50%}
+  .overlay-stage.contoh-latar .song-notice.alert-pos-atas{top:340px}
+}
