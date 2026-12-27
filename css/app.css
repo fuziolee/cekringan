@@ -1424,10 +1424,11 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
   .contoh-stage.alert-bentuk-tulisan.alert-size-besar [data-contoh-panel="video"] .contoh-pesan{font-size:19px}
 }
 
-/* v50 Alert lagu: judul lagu satu baris kecil, lalu teks daftar putar. */
-.contoh-notice>.contoh-judul-lagu{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v54 Alert lagu: judul bersama penyanyi membungkus rapi bila panjang,
+   lalu teks daftar putar; tidak kepotong di HP. */
+.contoh-notice>.contoh-judul-lagu{font-size:13px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .song-notice>span:last-child{min-width:0}
-.song-notice .song-judul{display:block;margin-top:2px;font-size:.92em;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-notice .song-judul{display:block;margin-top:2px;font-size:.92em;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu{font-size:16px}
 @media(max-width:700px){
   .contoh-notice>.contoh-judul-lagu{font-size:11.5px}
@@ -1436,3 +1437,8 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 
 /* v52 Judul lagu di alert ikut warna aksen, teks daftar putar tetap biasa. */
 .contoh-notice>.contoh-judul-lagu,.song-notice .song-judul{color:var(--alert-accent,var(--accent))}
+
+/* v53 Bentuk Tulisan saja: judul lagu tetap warna aksen, tidak
+   tertimpa aturan tulisan putih; teks daftar putar tetap biasa. */
+.contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu,
+.song-notice.alert-bentuk-tulisan .song-judul{color:var(--alert-accent,var(--accent))}
