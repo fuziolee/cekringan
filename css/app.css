@@ -1453,3 +1453,7 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 .overlay-panel form>p:has(>.btn[type="submit"]){display:flex;justify-content:flex-end}
 .overlay-panel form>p>.btn[type="submit"]{min-width:180px}
 @media(max-width:700px){.overlay-panel form>p>.btn[type="submit"]{flex:1}}
+
+/* v57 Tab Overlay aktif langsung terlihat penuh, geser mendatar
+   di barisnya tanpa animasi lambat yang memotong label tab. */
+.overlay-tabs{scroll-behavior:auto}
