@@ -1726,3 +1726,18 @@ body.contoh-mode .content{padding-bottom:0}
 @media(max-width:700px){
   .pendukung-row{gap:12px}
 }
+
+/* v109 Alert video: video di atas, nama+nominal di bawah video,
+   lalu pesan penonton, sama seperti contoh alert Overlay Umum.
+   Kartu Song Share di HP tidak tertutup alert video: alert video
+   posisi bawah dan kartu lagu disusun berurutan (flex) menempel
+   bawah layar, bukan jarak tetap dari bawah yang ketutup alert
+   video yang lebih tinggi dari alert pesan. */
+.alert-card.video .media-wrap{margin-top:0}
+.alert-card.video .alert-head{margin-top:14px}
+@media(max-width:700px){
+  .overlay-stage:has(.alert-card.video.alert-pos-bawah){display:flex;flex-direction:column}
+  .overlay-stage:has(.alert-card.video.alert-pos-bawah) .song-stack{position:relative;left:auto;right:auto;bottom:auto;width:auto;margin:auto 12px 12px;max-height:none;overflow:visible}
+  .overlay-stage:has(.alert-card.video.alert-pos-bawah) .alert-card.video{position:relative;left:auto;right:auto;bottom:auto;width:auto;margin:0 12px 12px;transform:none;max-height:none;overflow:visible}
+  .overlay-stage:has(.alert-card.video.alert-pos-bawah):not(:has(.song-stack)) .alert-card.video{margin-top:auto}
+}
