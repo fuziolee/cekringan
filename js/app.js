@@ -801,7 +801,7 @@ const pages = {
     const opt=(v,l,cur)=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`;
     const terkumpul=store.milestone.collected, target=store.milestone.target;
     return `<div class="kontrol-mobile-head"><span class="brand-dot"></span>Cekringan</div>
-      <section class="card overlay-card"><div class="overlay-body">
+      <section class="overlay-page"><div class="overlay-body">
       <div class="kontrol-head-row"><h1 class="page-title">Overlay</h1><span class="kontrol-contoh">data contoh</span></div>
       <div class="overlay-tabs" role="tablist" aria-label="Sub menu Overlay">${tabBtn('umum','Umum')}${tabBtn('teks','Teks')}${tabBtn('video','Video')}${tabBtn('lagu','Lagu')}${tabBtn('milestone','Milestone')}${tabBtn('subathon','Subathon')}</div>
       ${panel('umum',`<div class="overlay-grid">
