@@ -981,18 +981,22 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
 .kontrol-held-head h2{margin:0}
 .kontrol-held-head span{flex:none;color:#c2410c;font-size:12.5px;font-weight:800;line-height:1.35;white-space:nowrap}
 .kontrol-held-empty{margin-top:10px!important;color:#7c4a12!important}
-/* v94 user: gift besar tertahan ditambah scroll kalau terlalu
+/* v99 user: kartu gift besar penuh selebar kolom, tepi kanan
+   sejajar judul + hitungan. Wadah scroll dilebarkan 14px ke
+   padding halaman (margin-right:-14px) supaya ruang batang
+   scroll (8px) + jarak 6px tidak memakan lebar kartu.
+   v94 user: gift besar tertahan ditambah scroll kalau terlalu
    panjang, perkartu tetap. Judul + hitungan di luar scroll tetap
    terlihat; daftar kartu bergeser di dalam kolomnya saja, jadi
    sub menu dan antrean berikutnya tidak terdorong jauh. Batas
    tinggi menampilkan dua kartu penuh + awal kartu berikutnya
    sebagai petunjuk masih ada isi di bawah. */
-.kontrol-held-scroll{display:flex;flex-direction:column;max-height:560px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;padding-right:6px;scrollbar-width:thin;scrollbar-color:#fdba74 transparent}
+.kontrol-held-scroll{display:flex;flex-direction:column;max-height:560px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;padding-right:6px;margin-right:-14px;scrollbar-width:thin;scrollbar-color:#fdba74 transparent}
 .kontrol-held-scroll::-webkit-scrollbar{width:8px}
 .kontrol-held-scroll::-webkit-scrollbar-thumb{background:#fdba74;border-radius:999px}
 .kontrol-held-scroll::-webkit-scrollbar-track{background:transparent}
 .kontrol-held-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.kontrol-gift-card{margin-top:8px;border:1px solid #fed7aa;background:#fff7ed;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column}
+.kontrol-gift-card{width:100%;margin-top:8px;border:1px solid #fed7aa;background:#fff7ed;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column}
 .kontrol-gift-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .kontrol-gift-amount{font-size:20px;font-weight:800;letter-spacing:-.02em;color:#0a1128;line-height:1.15}
 .kontrol-gift-from{font-size:14px;font-weight:500;letter-spacing:0;color:#475467}
@@ -1676,3 +1680,17 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 body.contoh-mode .sidebar,body.contoh-mode .footer,body.contoh-mode .kontrol-mobile-head{display:none}
 body.contoh-mode .shell{display:block}
 body.contoh-mode .content{padding-bottom:0}
+
+/* v98 Sub menu Kontrol Live di HP bisa digeser seperti Overlay:
+   label Pesan & Video tidak dipaksa muat dengan tulisan kecil,
+   tiap tab selebar tab Overlay HP dan barisnya digeser mendatar
+   bila tidak muat. Web tetap sejajar penuh. */
+@media(max-width:700px){
+  .kontrol-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;
+    overflow-y:hidden;scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+    scroll-behavior:auto}
+  .kontrol-tabs::-webkit-scrollbar{display:none}
+  .kontrol-tabs button{flex:0 0 auto;min-width:126px;min-height:40px;
+    padding:7px 16px;font-size:14px;white-space:nowrap}
+}
