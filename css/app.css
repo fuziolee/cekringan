@@ -1112,3 +1112,61 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
 @media(min-width:701px){
   .sidebar nav [data-nav="keluar"]{margin-top:8px;padding-top:11px}
 }
+
+
+/* v37 Overlay final: sub menu satu baris bisa digeser (Umum, Teks,
+   Video, Lagu, Milestone, Subathon), gift besar dan antrean pindah
+   dari Profil ke Overlay Umum, web penuh sesudah nav kiri, HP
+   memenuhi layar nav bawah tetap diam. Standar tercatat: toggle
+   kecil, jarak rapat, slider sampai habis, tanpa bayangan oranye. */
+body.overlay-settings-mode .footer{display:none}
+body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16px}
+.overlay-card{border-radius:14px;padding:0;margin-bottom:0;overflow:hidden}
+.overlay-body{padding:16px 18px 18px}
+.overlay-tabs{margin-top:14px;display:flex;flex-wrap:nowrap;gap:6px;background:#eef1f6;border-radius:13px;padding:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.overlay-tabs::-webkit-scrollbar{display:none}
+.overlay-tabs button{flex:1 0 auto;min-width:118px;border:0;background:transparent;border-radius:9px;min-height:42px;font-size:15px;font-weight:700;color:#475467;cursor:pointer;box-shadow:none;padding:8px 18px;font-family:inherit;white-space:nowrap}
+.overlay-tabs button.active{background:var(--accent);color:#fff;box-shadow:none}
+.overlay-panel{display:none;margin-top:12px}
+.overlay-panel.show{display:block}
+.overlay-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.overlay-grid .card{margin-bottom:0}
+.overlay-panel>.card{margin-bottom:0}
+.overlay-panel .card{border-radius:14px;padding:18px}
+.overlay-panel .card.wide{grid-column:1/-1}
+.overlay-panel h2{font-size:19px}
+.overlay-panel p{max-width:none}
+.overlay-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.overlay-actions .btn{min-height:42px;padding:0 15px;box-shadow:none}
+.overlay-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.overlay-three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.overlay-two label,.overlay-three label{margin-top:12px}
+.overlay-note{margin-top:12px;font-size:14px;line-height:1.55;color:#475467}
+.overlay-panel .toggle-row{min-height:0;padding:11px 0}
+.overlay-panel .toggle-row .switch{width:44px;height:24px}
+.overlay-panel .toggle-row .switch-track::after{top:3px;left:3px;width:18px;height:18px}
+.overlay-panel .toggle-row .switch input:checked+.switch-track::after{transform:translateX(20px)}
+.overlay-panel input.overlay-volume{display:block;width:100%;height:24px;min-height:0;margin:2px 0 0;padding:0;border:0;background:transparent}
+.overlay-slider-count{margin:1px 0 0;font-size:13px;line-height:1.45;color:#667085}
+.overlay-song-card{display:flex;gap:12px;align-items:center;margin-top:14px;border:1px solid #e2e8f2;border-radius:13px;background:#fbfcfe;padding:12px;font-size:14.5px;line-height:1.5}
+.overlay-song-card .cover{width:48px;height:48px;flex:none;border-radius:12px;background:#0a1128;color:var(--accent);font-size:22px;display:flex;align-items:center;justify-content:center}
+.overlay-song-card span{color:#475467}
+.overlay-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.overlay-calc-result{margin-top:10px;font-size:15px}
+.overlay-panel .kontrol-goal-progress{margin-top:14px}
+@media(max-width:700px){
+  body.overlay-settings-mode .wrap{padding:0}
+  body.overlay-settings-mode .content{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .overlay-card{border:0;border-radius:0;box-shadow:none;min-height:calc(100vh - 57px)}
+  .overlay-body{padding:18px 18px 24px}
+  .overlay-tabs button{flex:0 0 auto;min-width:126px;min-height:40px;font-size:14px;padding:7px 16px}
+  .overlay-grid{grid-template-columns:1fr}
+  .overlay-two,.overlay-three{grid-template-columns:1fr}
+  .overlay-stats{grid-template-columns:1fr 1fr}
+  .overlay-panel .card{padding:16px}
+}
+:root[data-theme="gelap"] .overlay-tabs{background:#0a1128}
+:root[data-theme="gelap"] .overlay-song-card{background:#0f1930;border-color:#2b3d5c}
+:root[data-theme="gelap"] .overlay-note,:root[data-theme="gelap"] .overlay-song-card span{color:#aebdd2}
+.overlay-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.overlay-btns .btn{min-height:46px;padding:0 8px;box-shadow:none}
