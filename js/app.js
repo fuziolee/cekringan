@@ -226,6 +226,17 @@ function ensureState(store){
   store.profile.wallet=isiBawaan(store.profile.wallet||{},STATE_TEMPLATE.profile.wallet);
   store.account=isiBawaan(store.account||{},STATE_TEMPLATE.account);
   if(!store.account.passwordHash) store.account.passwordHash=hashLocal('contoh123');
+  // v67 Contoh gift besar yang terlanjur dobel (tombol Contoh gift
+  // besar ditekan berkali-kali) dibersihkan: simpan yang pertama,
+  // hapus salinannya dan kembalikan hitungan Milestone-nya.
+  let contohBesarAda=false;
+  store.queue=store.queue.filter(q=>{
+    const contoh=q.status==='ditahan'&&q.name==='Budi'&&q.amount===150000&&q.message==='Gift besar contoh';
+    if(!contoh) return true;
+    if(!contohBesarAda){ contohBesarAda=true; return true; }
+    if(q.milestoneCounted&&store.milestone) store.milestone.collected=Math.max(0,store.milestone.collected-q.amount);
+    return false;
+  });
   store.adminStreamers=store.adminStreamers||[]; store.bannedWords=store.bannedWords||[];
   store.blockedEmails=store.blockedEmails||[]; store.proofs=store.proofs||[];
   if(!store.subscription.startedAt) startTrial(store);
@@ -1327,9 +1338,13 @@ function alertHeadHtml(name,amount){
 function heldHtml(store){
   const held=heldGifts(store);
   if(!held.length) return '';
-  return `<div class="held-stack">${held.map(q=>`<div class="held-card">
+  // v67 Overlay hanya menampilkan satu kartu gift besar (yang
+  // paling lama ditahan) supaya tidak dobel bertumpuk dan
+  // terpotong; gift besar lain tetap terlihat di Kontrol Live.
+  const q=held[0];
+  return `<div class="held-stack"><div class="held-card">
     <b><span class="alert-nama">${esc(q.name)}</span> mengirim <span class="alert-amount">${rp(q.amount)}</span></b>
-    <span>“${esc(q.message)}”</span></div>`).join('')}</div>`;
+    <span>“${esc(q.message)}”</span></div></div>`;
 }
 function milestoneHtml(store){
   const pct=milestoneProgress(store);
@@ -2011,9 +2026,12 @@ function bind(){
   }));
   document.querySelectorAll('[data-test-besar]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore();
-    enqueueGift(store,{tab:'video',amount:150000,name:'Budi',message:'Gift besar contoh',mediaLink:'https://youtube.com/watch?v=contoh'});
+    // v67 Contoh gift besar tidak dobel: bila contoh yang sama
+    // masih ditahan, tombol tidak menambah kartu lagi.
+    const sudahAda=heldGifts(store).some(q=>q.name==='Budi'&&q.amount===150000&&q.message.startsWith('Gift besar contoh'));
+    if(!sudahAda) enqueueGift(store,{id:'contoh-besar-tes',tab:'video',amount:150000,name:'Budi',message:'Gift besar contoh',mediaLink:'https://youtube.com/watch?v=contoh'});
     const box=btn.closest('.card')?.querySelector('.form-result');
-    if(box) box.innerHTML=notice('Contoh gift besar masuk dan ditahan. Buka Kontrol Live untuk menyetujui atau melaporkan.');
+    if(box) box.innerHTML=notice(sudahAda?'Contoh gift besar sudah ada dan masih ditahan. Buka Kontrol Live untuk menyetujui atau melaporkan.':'Contoh gift besar masuk dan ditahan. Buka Kontrol Live untuk menyetujui atau melaporkan.');
     else render();
   }));
   document.querySelectorAll('[data-tts-toggle]').forEach(input=>input.addEventListener('change',()=>{
