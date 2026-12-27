@@ -1176,8 +1176,8 @@ pages.pendukung=function(contoh=false){
   return `<div class="label">Riwayat pendukung · contoh data</div>
   <section class="card"><h1 class="page-title">Pendukung</h1>
     <p>Gift, pengirim, nominal, pesan, dan status video/pesan/lagu. Email yang disembunyikan penonton tidak ditampilkan.</p>
-    ${rows.length?rows.map(r=>`<div class="row"><span><b>${r.tab==='lagu'?'Lagu':r.tab==='video'?'Video':'Pesan'} dari ${esc(r.name)}</b> · ${esc(r.email)}<br>
-      <span class="hint">“${esc(r.message)}” · ${esc(r.status)}</span></span><b>${rp(r.amount)}</b></div>`).join('')
+    ${rows.length?rows.map(r=>`<div class="row pendukung-row"><span><b>${r.tab==='lagu'?'Lagu':r.tab==='video'?'Video':'Pesan'} dari ${esc(r.name)}</b> · ${esc(r.email)}<br>
+      <span class="hint">“${esc(r.message)}” · ${esc(r.status)}</span></span><b class="pendukung-nominal">${rp(r.amount)}</b></div>`).join('')
     :'<p>Belum ada gift tercatat.</p>'}
   </section>
   <section class="card"><h2>Laporan bukti palsu</h2>
@@ -1561,7 +1561,7 @@ function applyControl(store, action, now=Date.now()){
       c.ttsReplayId=item.id; c.ttsReplayNonce=(c.ttsReplayNonce||0)+1; }
   }
   else if(action==='baca-ulang-terakhir'){
-    const terakhir=!item && store.queue.find(q=>q.id===c.lastMessageId);
+    const terakhir=store.queue.find(q=>q.id===c.lastMessageId && (!item||q.id!==item.id));
     if(terakhir && terakhir.message && ttsEligible(store,terakhir)){
       c.ttsReplayId=terakhir.id; c.ttsReplayNonce=(c.ttsReplayNonce||0)+1; }
   }
@@ -1950,7 +1950,9 @@ pages.kontrol=function(contoh=false){
           ${btn('pause','Pause','pause',!!playing&&store.control.paused,!playing||store.control.paused)}${btn('play','Play','play',!!playing&&!store.control.paused&&!store.control.queuePaused,!store.control.paused&&!store.control.queuePaused)}${btn('skip','Skip','skip',false,!playing)}${btn('stop','Stop','stop',false,!playing)}
           ${btn('mute','Mute','mute',store.control.muted,!playing)}${btn('blur','Blur','blur',store.control.blur,!playing||playing.tab!=='video')}${btn('refresh','Refresh','refresh',false,!playing)}${btn('baca-ulang','Ulangi','baca',false,!playing||!current||!ttsEligible(store,current))}
         </div>`}
-        ${(()=>{ const terakhir=!playing&&store.queue.find(q=>q.id===store.control.lastMessageId&&q.message&&(!current||q.id!==current.id));
+        ${/* v106 Pesan terakhir tetap tampil walau gift berikutnya
+           langsung diputar, supaya Ulangi tidak sembunyi. */''}
+        ${(()=>{ const terakhir=store.queue.find(q=>q.id===store.control.lastMessageId&&q.message&&(!current||q.id!==current.id));
           return terakhir?`<div class="kontrol-last-msg"><span>Pesan terakhir dari <b>${esc(terakhir.name)}</b>: “${esc(terakhir.message)}”</span>${btn('baca-ulang-terakhir','Ulangi','baca',false,!ttsEligible(store,terakhir))}</div>`:''; })()}
       </section>
       ${heldHtmlKontrol}
