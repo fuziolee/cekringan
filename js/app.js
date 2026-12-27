@@ -973,7 +973,6 @@ const pages = {
         ${itemListHtml('textCatalog','Katalog nominal pesan (Rp, maksimal 8)',set.textCatalog,{type:'number',placeholder:'Contoh 5.000',addLabel:'nominal'})}
         <h3>Kata terlarang</h3>
         <p>Nama dan pesan penonton diperiksa sebelum bayar. Yang mengandung kata terlarang ditolak.</p>
-        <div class="banned-defaults"><span class="item-label">Kata bawaan (selalu aktif)</span><div>${DEFAULT_BANNED.map(w=>`<span>${esc(w)}</span>`).join('')}</div></div>
         ${itemListHtml('words','Kata tambahan',store.bannedWords,{placeholder:'Contoh: spam',addLabel:'kata'})}
         <div class="overlay-save-row"><button class="btn" type="submit">Simpan</button></div><div class="form-result"></div>
       </form>`)}
