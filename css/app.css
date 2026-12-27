@@ -1530,3 +1530,12 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
    sebelum judul lagu, sama di contoh, Tes overlay, dan asli. */
 .song-notice .song-pesan{color:#cbd5e1;font-weight:400;overflow-wrap:anywhere}
 .song-notice.alert-bentuk-tulisan .song-pesan{color:inherit}
+
+/* v67 Kartu oranye gift besar tidak dobel dan tidak terpotong:
+   overlay menampilkan satu kartu utuh, tanpa batas tinggi yang
+   memotong kartu di bawahnya, di web dan HP. */
+.overlay-stage .held-stack{max-height:none;overflow:visible}
+.overlay-stage .held-card{overflow-wrap:anywhere}
+@media(max-width:700px){
+  .overlay-stage .held-stack{max-height:none;overflow:visible}
+}
