@@ -819,6 +819,9 @@ async function saveStreamerToSupabase(store){
 function navItems(store,route=''){
   ensureState(store);
   if(route==='masuk' || route==='daftar' || route==='lupa-kata-sandi' || route==='streamer') return [];
+  // Rute contoh belum masuk: tanpa navigasi sama sekali, jangan
+  // tampilkan Masuk/Daftar di sidebar/bawah seolah sudah masuk.
+  if(!store.account.loggedIn && route.endsWith('-contoh')) return [];
   if(!store.account.loggedIn) return ['masuk','daftar'];
   return ['kontrol','overlay','pendukung','profil',
     ...(store.account.isAdmin?['admin']:[]),'keluar'];
@@ -828,6 +831,7 @@ function updateNav(store,route=''){
   document.body.classList.toggle('streamer-mode',route==='streamer');
   document.body.classList.toggle('kontrol-mode',route==='kontrol' || route==='kontrol-contoh');
   document.body.classList.toggle('overlay-settings-mode',route==='pengaturan-overlay');
+  document.body.classList.toggle('contoh-mode',!store.account.loggedIn && route.endsWith('-contoh'));
   const items=navItems(store,route);
   document.querySelectorAll('[data-nav]').forEach(el=>{ el.hidden=!items.includes(el.dataset.nav); });
   document.querySelectorAll('[data-nav-group]').forEach(el=>{
@@ -1848,38 +1852,43 @@ pages.kontrol=function(contoh=false){
   const sub=store.subathon;
   const subState=sub.running?'Berjalan':sub.remainingSeconds<=0?'Selesai':sub.started?'Dijeda':'Belum mulai';
   // Urutan Kontrol Live seperti sebelumnya (user 2026-12-27 22:58):
-  // ringkasan, sub menu, isi tab. Persetujuan gift besar di tab Video
-  // sesudah gift yang diputar, sebelum antrean berikutnya, TIDAK di
-  // atas sub menu supaya sub menu tetap terlihat walau gift besar
-  // yang tertahan banyak berbaris ke bawah.
-  const heldHtmlKontrol=held.length?`<section class="kontrol-section">
-        <h2>Gift besar menunggu persetujuan</h2>
-        ${held.map(q=>`<div class="kontrol-gift-card">
-          <div class="kontrol-gift-top"><div><div class="kontrol-gift-amount">${rp(q.amount)}</div>
-          <div class="kontrol-gift-from">dari <b>${esc(q.name)}</b></div></div>
-          <span class="kontrol-gift-limit">Di atas batas<br>${rp(store.settings.autoplayLimit)}</span></div>
+  // ringkasan, sub menu, isi tab. Gift besar tertahan punya kolom
+  // sendiri di tab Video (user 2026-12-27 23:07): web di kanan
+  // sejajar gift yang diputar, HP sesudah gift yang diputar dan
+  // sebelum antrean berikutnya, TIDAK di atas sub menu supaya sub
+  // menu tetap terlihat walau gift besar tertahan banyak. Tiap
+  // gift besar tertahan satu kartu oranye sendiri (perkartu,
+  // user 2026-12-27 23:27), isi kartu polos tanpa kotak di dalam.
+  // Daftar kartunya bisa digeser (scroll) kalau terlalu panjang
+  // (user 2026-12-27 23:30); judul + hitungan tetap di luar
+  // scroll supaya selalu terlihat.
+  const heldHtmlKontrol=`<section class="kontrol-section kontrol-held-column" aria-label="Gift besar menunggu persetujuan">
+        <div class="kontrol-held-head"><h2>Gift besar menunggu persetujuan</h2><span>${held.length} gift</span></div>
+        ${held.length?`<div class="kontrol-held-scroll" tabindex="0" aria-label="Daftar gift besar menunggu persetujuan, bisa digeser">${held.map(q=>`<div class="kontrol-gift-card">
+          <div class="kontrol-gift-top"><div class="kontrol-gift-amount">${rp(q.amount)} <span class="kontrol-gift-from">dari <b>${esc(q.name)}</b></span></div>
+          <span class="kontrol-gift-limit">Di atas batas ${rp(store.settings.autoplayLimit)}</span></div>
           ${kontrolMessageHtml(q.message,true)}
-          <p class="kontrol-gift-note">${q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Pesan'} ${q.tab==='teks'?'belum tampil':'belum diputar'}. Periksa dulu uangnya sudah masuk ke dompet/rekening kamu.</p>
+          <p class="kontrol-gift-note">${q.tab==='lagu'?'Lagu':q.tab==='video'?'Video':'Pesan'} ${q.tab==='teks'?'belum tampil':'belum diputar'}. Periksa uang masuk dulu.</p>
           <label class="kontrol-gift-check check"><input type="checkbox" data-approve-check><span>Sudah kuperiksa, uangnya masuk</span></label>
           <div class="kontrol-gift-btns">
             <button class="btn" type="button" data-approve="${q.id}" disabled>${kontrolIcon('setujui')}Setujui</button>
             <button class="btn ghost kontrol-report" type="button" data-report="${q.id}">${kontrolIcon('laporkan')}Laporkan</button>
-          </div></div>`).join('')}
-      </section>`:'';
+          </div></div>`).join('')}</div>`:'<p class="kontrol-held-empty">Tidak ada gift besar ditahan.</p>'}
+      </section>`;
   return `<div class="kontrol-mobile-head"><span class="brand-dot"></span>Cekringan</div>
   <section class="card kontrol-card"><div class="kontrol-body">
     <div class="kontrol-head-row"><h1 class="page-title">Kontrol Live</h1>${contoh?'<span class="kontrol-contoh">data contoh</span>':''}</div>
     <div class="kontrol-summary">
-      <div class="kontrol-stat"><span class="kontrol-stat-label">Antrean utama</span><b>${queue.filter(q=>q.status==='menunggu').length} gift</b><span class="kontrol-stat-note">${queue.some(q=>q.status==='menunggu')?'menunggu · berikutnya '+esc(queue.find(q=>q.status==='menunggu').name):playing?'sedang diputar':'kosong'}</span></div>
-      <div class="kontrol-stat"><span class="kontrol-stat-label">Antrean lagu</span><b>${songQueue(store).filter(q=>q.status==='menunggu').length} lagu</b><span class="kontrol-stat-note">${songQueue(store).some(q=>q.status==='menunggu')?'menunggu · berikutnya '+esc(songQueue(store).find(q=>q.status==='menunggu').name):songPlaying?'sedang diputar':'kosong'}</span></div>
+      <div class="kontrol-stat"><span class="kontrol-stat-label">Antrean utama</span><b>${queue.filter(q=>q.status==='menunggu').length} gift</b><span class="kontrol-stat-note">${queue.some(q=>q.status==='menunggu')?'berikutnya '+esc(queue.find(q=>q.status==='menunggu').name):playing?'sedang diputar':'kosong'}</span></div>
+      <div class="kontrol-stat"><span class="kontrol-stat-label">Antrean lagu</span><b>${songQueue(store).filter(q=>q.status==='menunggu').length} lagu</b><span class="kontrol-stat-note">${songQueue(store).some(q=>q.status==='menunggu')?'berikutnya '+esc(songQueue(store).find(q=>q.status==='menunggu').name):songPlaying?'sedang diputar':'kosong'}</span></div>
       <div class="kontrol-stat${held.length?' warn':''}"><span class="kontrol-stat-label">Gift besar ditahan</span><b>${held.length} gift</b><span class="kontrol-stat-note">${held.length?'menunggu persetujuan':'tidak ada'}</span></div>
       <div class="kontrol-stat"><span class="kontrol-stat-label">TTS</span><b>${store.settings.ttsOn?'Nyala':'Mati'}</b><span class="kontrol-stat-note">minimal ${rp(store.settings.minTts)}</span></div>
     </div>
     <div class="kontrol-tabs" role="tablist">${tabBtn('video','Video')}${tabTampil.includes('lagu')?tabBtn('lagu','Lagu'):''}${tabTampil.includes('milestone')?tabBtn('milestone','Milestone'):''}${tabTampil.includes('subathon')?tabBtn('subathon','Subathon'):''}</div>
     ${panel('video',`
       <label class="toggle-row kontrol-queue-toggle"><span>Antrean berjalan</span>${switchHtml('queueRunning',!store.control.queuePaused,'data-queue-toggle')}</label>
-      <section class="kontrol-section">
-        <h2>${playing?(playing.tab==='video'?'Video sedang diputar':'Pesan sedang tampil'):current?'Gift berikutnya menunggu overlay':'Tidak ada gift diputar'}</h2>
+      <section class="kontrol-section kontrol-playing-section">
+        ${playing?`<h2>${playing.tab==='video'?'Video sedang diputar':'Pesan sedang tampil'}</h2>`:current?'':'<h2>Tidak ada gift diputar</h2>'}
         ${current?`<p><b>${esc(current.name)} mengirim ${rp(current.amount)}</b>${playing?` · sisa <span data-sisa-main>${formatSisa(sisaMain)}</span>${current.durationSeconds?` dari ${current.durationSeconds} detik`:''}`:current.durationSeconds?` · ${current.durationSeconds} detik`:''}</p>
         ${kontrolMessageHtml(current.message)}
         ${current.tab==='video'?(playing?`<div class="media-wrap kontrol-media">${mediaEmbedHtml(current,true,'main-frame',{startSeconds:lewatMain})}</div>`
@@ -1892,7 +1901,7 @@ pages.kontrol=function(contoh=false){
         </div>
       </section>
       ${heldHtmlKontrol}
-      <section class="kontrol-section">
+      <section class="kontrol-section kontrol-next-section">
         <h2>Antrean berikutnya</h2>
         ${waiting.length?`<div class="kontrol-queue">${waiting.map((q,i)=>kontrolQueueItemHtml(q,i)).join('')}</div>`
         :'<p>Antrean berikutnya kosong.</p>'}
