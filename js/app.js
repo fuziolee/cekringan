@@ -278,6 +278,10 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,ove
   adminStreamers:[],bannedWords:[],blockedEmails:[],proofs:[]};
 const memoryStore=structuredClone(STATE_TEMPLATE);
 // Lengkapi state lama/uji dengan bawaan ronde 4 tanpa menghapus data yang ada.
+function giftBelumDisetujui(store,q){
+  const batas=store&&store.settings?store.settings.autoplayLimit:DEFAULTS.autoplayLimit;
+  return !!q && q.amount>batas && !q.approved;
+}
 function ensureState(store){
   store.links=store.links||{}; store.codes=store.codes||{};
   store.queue=store.queue||[]; store.usedRefs=store.usedRefs||[];
@@ -295,6 +299,13 @@ function ensureState(store){
   store.profile.wallet=isiBawaan(store.profile.wallet||{},STATE_TEMPLATE.profile.wallet);
   store.account=isiBawaan(store.account||{},STATE_TEMPLATE.account);
   if(!store.account.passwordHash) store.account.passwordHash=hashLocal('contoh123');
+  // v108 Gift di atas batas yang belum disetujui tidak boleh
+  // tampil sebagai alert hitam di overlay, apa pun status lamanya
+  // (contoh lama yang terlanjur diputar, batas diturunkan sesudah
+  // gift masuk antrean). Hanya kartu oranye nama+nominal yang
+  // tampil; alert hitam baru sesudah streamer menyetujui.
+  const contohLama=q=>q.id==='contoh-besar-tes'
+    ||(q.name==='Budi'&&q.amount===150000&&q.message==='Gift besar contoh');
   // v67 Contoh gift besar yang terlanjur dobel (tombol Contoh gift
   // besar ditekan berkali-kali) dibersihkan: simpan yang pertama,
   // hapus salinannya dan kembalikan hitungan Milestone-nya.
@@ -302,7 +313,7 @@ function ensureState(store){
   // Contoh lama dari tombol (id contoh-besar-tes) dibersihkan dan
   // hitungan Milestone/Subathon-nya dikembalikan.
   store.queue=store.queue.filter(q=>{
-    const contoh=q.id==='contoh-besar-tes'||(q.status==='ditahan'&&q.name==='Budi'&&q.amount===150000&&q.message==='Gift besar contoh');
+    const contoh=contohLama(q);
     if(!contoh) return true;
     if(q.milestoneCounted&&store.milestone) store.milestone.collected=Math.max(0,store.milestone.collected-q.amount);
     if(q.subathonAddedSeconds&&store.subathon){
@@ -310,6 +321,14 @@ function ensureState(store){
       store.subathon.remainingSeconds=Math.max(0,store.subathon.remainingSeconds-q.subathonAddedSeconds);
     }
     return false;
+  });
+  store.queue.forEach(q=>{
+    if(giftBelumDisetujui(store,q)&&(q.status==='menunggu'||q.status==='diputar')){
+      q.status='ditahan'; q.startedAt=null; q.pausedAt=null;
+      if(store.control.currentId===q.id) store.control.currentId=null;
+      if(store.control.song.currentId===q.id) store.control.song.currentId=null;
+      if(store.songNotice&&store.songNotice.itemId===q.id) store.songNotice=null;
+    }
   });
   store.adminStreamers=store.adminStreamers||[]; store.bannedWords=store.bannedWords||[];
   store.blockedEmails=store.blockedEmails||[]; store.proofs=store.proofs||[];
@@ -1372,8 +1391,8 @@ function songQueue(store){ ensureState(store); return store.queue.filter(q=>q.qu
 function heldGifts(store){ ensureState(store); return [...store.queue].filter(q=>q.status==='ditahan').sort((a,b)=>a.createdAt-b.createdAt); }
 function currentSong(store){
   ensureState(store);
-  return songQueue(store).find(q=>q.id===store.control.song.currentId && q.status==='diputar')
-    || songQueue(store).find(q=>q.status==='menunggu') || null;
+  return songQueue(store).find(q=>q.id===store.control.song.currentId && q.status==='diputar' && !giftBelumDisetujui(store,q))
+    || songQueue(store).find(q=>q.status==='menunggu' && !giftBelumDisetujui(store,q)) || null;
 }
 function claimSong(store,now=Date.now()){
   const item=currentSong(store);
@@ -1413,7 +1432,7 @@ function finishSong(store,status='selesai'){
 }
 function laguDiputar(store){
   ensureState(store);
-  return songQueue(store).find(q=>q.id===store.control.song.currentId && q.status==='diputar')||null;
+  return songQueue(store).find(q=>q.id===store.control.song.currentId && q.status==='diputar' && !giftBelumDisetujui(store,q))||null;
 }
 function applySongControl(store,action,now=Date.now()){
   ensureState(store); const c=store.control.song;
@@ -1464,10 +1483,10 @@ function songTitleArtist(item){
   return `${title} - ${artist}`;
 }
 function currentGift(store){
-  const byId=mainQueue(store).find(q=>q.id===store.control.currentId && q.status==='diputar');
+  const byId=mainQueue(store).find(q=>q.id===store.control.currentId && q.status==='diputar' && !giftBelumDisetujui(store,q));
   if(byId) return byId;
   if(store.control.queuePaused) return null;
-  return mainQueue(store).find(q=>q.status==='menunggu')||null;
+  return mainQueue(store).find(q=>q.status==='menunggu' && !giftBelumDisetujui(store,q))||null;
 }
 function claimCurrent(store,now=Date.now()){
   const item=currentGift(store);
@@ -1479,7 +1498,7 @@ function claimCurrent(store,now=Date.now()){
 }
 function giftDiputar(store){
   ensureState(store);
-  return mainQueue(store).find(q=>q.id===store.control.currentId && q.status==='diputar')||null;
+  return mainQueue(store).find(q=>q.id===store.control.currentId && q.status==='diputar' && !giftBelumDisetujui(store,q))||null;
 }
 function finishCurrent(store, status='selesai'){
   const item=mainQueue(store).find(q=>q.id===store.control.currentId);
@@ -1494,7 +1513,7 @@ function approveHeld(store,id,now=Date.now()){
   ensureState(store);
   const item=store.queue.find(q=>q.id===id && q.status==='ditahan');
   if(!item) return {ok:false,reason:'Gift besar tidak ditemukan atau sudah diproses.'};
-  item.status='menunggu';
+  item.status='menunggu'; item.approved=true;
   // Baru sekarang Milestone/Subathon bertambah, sesudah streamer
   // memeriksa uang masuk dan menyetujui.
   applyGiftEffects(store,item,now);
@@ -1716,7 +1735,7 @@ function songCardHtml(store){
   const song=currentSong(store);
   if(!store.settings.songStay && !song) return '';
   const noticeItem=store.songNotice && store.songNotice.expiresAt>Date.now()
-    ? songQueue(store).find(q=>q.id===store.songNotice.itemId) : null;
+    ? songQueue(store).find(q=>q.id===store.songNotice.itemId && !giftBelumDisetujui(store,q)) : null;
   const next=nextSongs(store);
   return `<div class="song-stack">
     ${noticeItem?`<div class="song-notice alert-bentuk-${store.settings.alertShape||'kartu'}">
@@ -1767,9 +1786,11 @@ function overlayTestHtml(store,step){
   if(step==='teks') return `<div class="${alertCls}">
       ${alertHeadHtml('Budi',10000)}
       <p class="alert-message">“Semangat live-nya bang!”</p></div>`;
+  // v109 Nama+nominal di bawah video, sama seperti contoh
+  // alert di Overlay Umum dan alert video asli.
   if(step==='video') return `<div class="${alertCls}">
-      ${alertHeadHtml('Budi',20000)}
       <div class="media-wrap"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div></div>
+      ${alertHeadHtml('Budi',20000)}
       <p class="alert-message">“Video ini lucu banget bang!”</p></div>`;
   if(step==='lagu'){
     const contoh=structuredClone(store);
@@ -1822,11 +1843,14 @@ pages.overlay=function(contoh=false){
   const body=item.tab==='video'
     ? `<div class="media-wrap ${store.control.blur?'blurred':''}" data-refresh="${store.control.refreshNonce}">${tts?'<div class="video media-fallback" aria-hidden="true">♪</div>':mediaEmbedHtml(item,store.control.muted)}</div>`
     : item.mediaLink?`<p class="manual-link">${esc(item.mediaLink)}</p>`:'';
+  // v109 Alert video: video dulu, nama+nominal di bawah video,
+  // lalu pesan penonton. Alert pesan tetap nama+nominal dulu.
+  const isi=item.tab==='video'
+    ? `${body}${alertHeadHtml(item.name,item.amount)}<p class="alert-message">“${esc(item.message)}”</p>`
+    : `${alertHeadHtml(item.name,item.amount)}${body}<p class="alert-message">“${esc(item.message)}”</p>`;
   return `<div class="overlay-stage ${contoh?'contoh-latar':''}" style="--alert-accent:${store.settings.alertAccent}" data-current-id="${item.id}">${top}
     <div class="alert-card ${item.tab} ${(item.tab==='teks'||item.tab==='video')?'alert-bentuk-'+(store.settings.alertShape||'kartu'):''} alert-pos-${store.settings.alertPosition} alert-size-${store.settings.alertTextSize} alert-anim-${store.settings.alertAnimation}">
-      ${alertHeadHtml(item.name,item.amount)}
-      ${body}
-      <p class="alert-message">“${esc(item.message)}”</p>
+      ${isi}
     </div></div>`;
 };
 // Ikon tombol kontrol: satu sumber simbol, semua tombol bersimbol.
@@ -2914,4 +2938,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,validateSubathonManual,sisaDetik,formatSisa,laguDiputar,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,songCardHtml,applyGiftEffects,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,laguDiputar,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,songCardHtml,applyGiftEffects,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,pages};
