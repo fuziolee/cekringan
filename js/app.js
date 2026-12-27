@@ -1042,7 +1042,7 @@ const pages = {
         <label data-queue-field="jumlah" ${set.queueMode==='jumlah'?'':'hidden'}>Maksimal gift menunggu<input name="queueMaxCount" type="text" inputmode="numeric" autocomplete="off" value="${set.queueMaxCount}" required></label>
         <label data-queue-field="waktu" ${set.queueMode==='waktu'?'':'hidden'}>Maksimal perkiraan tunggu (menit)<input name="queueMaxWaitMinutes" type="text" inputmode="numeric" autocomplete="off" value="${set.queueMaxWaitMinutes}" required></label>
       </div>
-      <p class="overlay-note">Gift di atas batas tetap masuk, jumlah, pengirim, dan pesan tampil di overlay, media ditahan sampai streamer memeriksa uang masuk dan menyetujui di Kontrol Live. Bila batas antrean tercapai, gift baru ditolak sebelum bayar.</p>
+      <p class="overlay-note">Gift di atas batas tetap masuk, jumlah dan pengirim tampil di overlay, pesan dan media ditahan sampai streamer memeriksa uang masuk dan menyetujui di Kontrol Live. Bila batas antrean tercapai, gift baru ditolak sebelum bayar.</p>
       <div class="overlay-save-row"><button class="btn" type="submit">Simpan</button></div><div class="form-result"></div></form>
       <form class="card wide appearance-form" novalidate><h2>Tampilan overlay</h2>
       <div class="overlay-five">
@@ -1683,16 +1683,19 @@ function heldHtml(store,now=Date.now()){
   const held=heldGifts(store);
   const contoh=held.length?null:heldExampleAktif(store,now);
   if(!held.length && !contoh) return '';
+  // v107 Pesan gift besar TIDAK tampil di overlay penonton
+  // sebelum disetujui: pesan palsu tidak boleh terlihat penonton
+  // sebelum streamer memeriksa uang masuk. Overlay hanya
+  // menampilkan pengirim dan nominal; pesan tetap terlihat
+  // streamer di Kontrol Live dan baru tampil sesudah disetujui.
   if(contoh) return `<div class="held-stack"><div class="held-card">
-    <b><span class="alert-nama">${esc(contoh.name)}</span> mengirim <span class="alert-amount">${rp(contoh.amount)}</span></b>
-    <span>“${esc(contoh.message)}”</span></div></div>`;
+    <b><span class="alert-nama">${esc(contoh.name)}</span> mengirim <span class="alert-amount">${rp(contoh.amount)}</span></b></div></div>`;
   // v67 Overlay hanya menampilkan satu kartu gift besar (yang
   // paling lama ditahan) supaya tidak dobel bertumpuk dan
   // terpotong; gift besar lain tetap terlihat di Kontrol Live.
   const q=held[0];
   return `<div class="held-stack"><div class="held-card">
-    <b><span class="alert-nama">${esc(q.name)}</span> mengirim <span class="alert-amount">${rp(q.amount)}</span></b>
-    <span>“${esc(q.message)}”</span></div></div>`;
+    <b><span class="alert-nama">${esc(q.name)}</span> mengirim <span class="alert-amount">${rp(q.amount)}</span></b></div></div>`;
 }
 function milestoneHtml(store){
   ensureState(store);
