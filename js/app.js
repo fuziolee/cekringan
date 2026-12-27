@@ -25,6 +25,7 @@ const TABS = [
 let activeTab = 'teks';
 let kontrolTab = 'video';
 let overlayTab = 'umum';
+let contohAlertIdx = 0;
 
 // ===== Ronde 2: alur link gift lokal untuk pengujian =====
 // PENTING: pemeriksaan bukti di sini hanya pengujian lokal di browser.
@@ -677,7 +678,7 @@ function contohAlertHtml(set){
   <div class="appearance-preview contoh-stage alert-bentuk-${set.alertShape||'kartu'} alert-pos-${set.alertPosition} alert-size-${set.alertTextSize}" data-contoh-stage style="--alert-accent:${set.alertAccent}">
     ${card('teks',`<div class="contoh-card">${head('Budi','Rp10.000','Semangat live-nya bang!')}</div>`)}
     ${card('video',`<div class="contoh-card"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div>${head('Budi','Rp20.000','Video ini lucu banget bang!')}</div>`)}
-    ${card('lagu',`<div class="contoh-notice"><b><span class="contoh-nama">Budi</span> mengirim <span class="contoh-nominal">Rp10.000</span></b><span>“Lagunya enak bang!”</span><span class="contoh-judul-lagu">Judul lagu pilihan penonton</span><span class="contoh-antrean">Lagu sudah masuk daftar putar</span></div>
+    ${card('lagu',`<div class="contoh-notice"><b><span class="contoh-nama">Budi</span> mengirim <span class="contoh-nominal">Rp10.000</span></b><span>“Lagunya enak bang!”</span><span class="contoh-judul-lagu">Judul lagu pilihan penonton - Nama penyanyi</span><span class="contoh-antrean">Lagu sudah masuk daftar putar</span></div>
     <div class="contoh-card contoh-song"><div class="contoh-song-now"><span class="contoh-song-icon" aria-hidden="true">♪</span><div class="contoh-song-text"><b>Judul lagu pilihan penonton</b><span>Nama penyanyi · dari Budi</span></div><span class="contoh-song-time">1:24 / 3:45</span></div>
     <span class="contoh-bar"><span style="width:37%"></span></span>
     <div class="contoh-next"><b>Berikutnya</b>
@@ -1092,7 +1093,7 @@ function enqueueGift(store, data, now=Date.now()){
   const item={id:data.id||randomCode(6), tab:data.tab, amount:data.amount,
     total:data.total??data.amount, name:data.name, email:data.email||'', hideEmail:!!data.hideEmail,
     message:data.message||'',
-    title:data.title||'', mediaLink:data.mediaLink||'', queue:data.tab==='lagu'?'lagu':'utama',
+    title:data.title||'', artist:data.artist||'', mediaLink:data.mediaLink||'', queue:data.tab==='lagu'?'lagu':'utama',
     durationSeconds:data.tab==='teks'?null:Math.min(store.settings.maxDuration,Math.floor(data.amount/store.settings.pricePerSecond)),
     status:data.amount>store.settings.autoplayLimit?'ditahan':'menunggu',
     createdAt:now};
@@ -1205,6 +1206,14 @@ function songTitle(item){
   if(media) return media.kind==='youtube'?'Lagu dari link YouTube':'Lagu dari link TikTok';
   return 'Lagu dari link penonton';
 }
+// Alert lagu menampilkan judul bersama nama penyanyi bila datanya ada;
+// tanpa data penyanyi, judul saja supaya tidak mengarang nama.
+function songTitleArtist(item){
+  const title=songTitle(item).trim();
+  const artist=String(item.artist||'').trim();
+  if(!artist || title.toLowerCase().includes(artist.toLowerCase())) return title;
+  return `${title} - ${artist}`;
+}
 function currentGift(store){
   const byId=mainQueue(store).find(q=>q.id===store.control.currentId && q.status==='diputar');
   if(byId) return byId;
@@ -1287,7 +1296,7 @@ function seedContoh(store){
     {id:'contoh-teks',tab:'teks',amount:5000,name:'Budi',message:'Semangat live-nya bang!'},
     {id:'contoh-video',tab:'video',amount:7500,name:'Ani',message:'Bang putar video ini ya',mediaLink:'https://youtube.com/watch?v=contoh'},
     {id:'contoh-besar',tab:'video',amount:150000,name:'Budi',email:'budi@contoh.id',message:'Gift besar contoh, periksa uang masuk dulu',mediaLink:'https://youtube.com/watch?v=contoh'},
-    {id:'contoh-lagu-1',tab:'lagu',amount:12000,name:'Ani',message:'Lagu favoritku bang',title:'Lagu contoh dari Ani',mediaLink:'https://youtube.com/watch?v=contoh'},
+    {id:'contoh-lagu-1',tab:'lagu',amount:12000,name:'Ani',message:'Lagu favoritku bang',title:'Lagu contoh dari Ani',artist:'Nama penyanyi',mediaLink:'https://youtube.com/watch?v=contoh'},
     {id:'contoh-lagu-2',tab:'lagu',amount:10000,name:'Rudi',message:'Putar sesudah ini',title:'Lagu berikutnya dari Rudi',mediaLink:'https://youtube.com/watch?v=contoh'},
     {id:'contoh-lagu-3',tab:'lagu',amount:5000,name:'Sari',message:'Semangat',title:'Lagu dari Sari',mediaLink:'https://youtube.com/watch?v=contoh'},
     {id:'contoh-lagu-4',tab:'lagu',amount:20000,name:'Dedi',message:'Request lagu',title:'Lagu dari Dedi',mediaLink:'https://youtube.com/watch?v=contoh'},
@@ -1340,7 +1349,7 @@ function songCardHtml(store){
   const pausedByVideo=songPausedByVideo(store);
   return `<div class="song-stack">
     ${noticeItem?`<div class="song-notice alert-bentuk-${store.settings.alertShape||'kartu'}"><span class="alert-amount">${rp(noticeItem.amount)}</span>
-      <span><span class="alert-nama">${esc(noticeItem.name)}</span> mengirim · “${esc(noticeItem.message)}”<span class="song-judul">${esc(songTitle(noticeItem))}</span><span class="song-antrean">Lagu sudah masuk daftar putar</span></span></div>`:''}
+      <span><span class="alert-nama">${esc(noticeItem.name)}</span> mengirim · “${esc(noticeItem.message)}”<span class="song-judul">${esc(songTitleArtist(noticeItem))}</span><span class="song-antrean">Lagu sudah masuk daftar putar</span></span></div>`:''}
     <div class="song-card">
       <div class="song-now"><div class="cover">♪</div><div class="song-text">
         <b>${song?esc(songTitle(song)):'Song Share terbuka'}</b>
@@ -1773,8 +1782,10 @@ function enhanceDropdowns(){
       button.setAttribute('aria-expanded','true');
       menu.hidden=false;
       positionDropdown(box);
-      menu.querySelector('.dropdown-option.selected')?.focus({preventScroll:true});
-      menu.querySelector('.dropdown-option.selected')?.scrollIntoView({block:'nearest'});
+      const terpilih=menu.querySelector('.dropdown-option.selected');
+      terpilih?.focus({preventScroll:true});
+      // Gulir di dalam daftar saja, halaman jangan ikut bergerak.
+      if(terpilih) menu.scrollTop=Math.max(0,terpilih.offsetTop-menu.clientHeight/2+terpilih.offsetHeight/2);
     };
     const toggle=()=>box.classList.contains('open')?closeDropdowns():open();
 
@@ -1839,22 +1850,27 @@ function bind(){
   document.querySelectorAll('[data-kontrol-tab]').forEach(btn=>btn.addEventListener('click',()=>{
     kontrolTab=btn.dataset.kontrolTab; render();
   }));
+  // Tab aktif digeser mendatar di dalam barisnya saja; halaman
+  // jangan ikut naik ke atas saat render ulang.
+  const geserTabOverlay=()=>{
+    const baris=document.querySelector('.overlay-tabs');
+    const aktif=baris?.querySelector('button.active');
+    if(!baris||!aktif) return;
+    baris.scrollLeft=Math.max(0,aktif.offsetLeft-(baris.clientWidth-aktif.offsetWidth)/2);
+  };
   document.querySelectorAll('[data-overlay-tab]').forEach(btn=>btn.addEventListener('click',()=>{
-    overlayTab=btn.dataset.overlayTab; render();
-    document.querySelector('[data-overlay-tab="'+overlayTab+'"]')
-      ?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});
+    overlayTab=btn.dataset.overlayTab; render(); geserTabOverlay();
   }));
-  document.querySelector('.overlay-tabs button.active')
-    ?.scrollIntoView({block:'nearest',inline:'nearest'});
+  geserTabOverlay();
   // Contoh alert bergantian otomatis teks, video, lagu; titik di
   // bawahnya bisa dipencet streamer untuk melihat contoh tertentu.
   document.querySelectorAll('[data-contoh-stage]').forEach(stage=>{
     const form=stage.closest('form');
     const panels=[...stage.querySelectorAll('[data-contoh-panel]')];
     const dots=[...form.querySelectorAll('[data-contoh-dot]')];
-    let idx=0, timer=null;
+    let idx=contohAlertIdx, timer=null;
     let animasi=form.querySelector('[name=alertAnimation]')?.value||'muncul';
-    const tampil=i=>{ idx=i;
+    const tampil=i=>{ idx=i; contohAlertIdx=i;
       panels.forEach((panel,j)=>{ panel.hidden=j!==i;
         if(j===i){ panel.classList.remove('alert-anim-muncul','alert-anim-geser','alert-anim-pudar');
           void panel.offsetWidth; panel.classList.add('alert-anim-'+animasi); } });
@@ -1864,7 +1880,7 @@ function bind(){
     dots.forEach((dot,j)=>dot.addEventListener('click',()=>{ tampil(j); jalan(); }));
     stage.addEventListener('mouseenter',()=>clearInterval(timer));
     stage.addEventListener('mouseleave',jalan);
-    tampil(0); jalan();
+    tampil(idx); jalan();
     // Pilihan tampilan langsung mengubah contoh sebelum disimpan.
     // Ganti animasi langsung memutar ulang contoh yang tampil.
     form.querySelector('[name=alertAnimation]')?.addEventListener('change',e=>{
@@ -2206,7 +2222,9 @@ function bind(){
     result.innerHTML=notice('Formulir valid. Akun dan verifikasi email live menyusul ronde akun dan Supabase.');
   }));
 }
+let ruteTerakhir=null;
 function render(){
+  const posisiGulir=window.scrollY;
   const store=loadStore();
   applyTheme(store.account.theme);
   let route=(location.hash.replace('#/','')||'').split('?')[0];
@@ -2216,6 +2234,8 @@ function render(){
   if(store.account.loggedIn && (route==='masuk' || route==='daftar' || route==='lupa-kata-sandi')) route='profil';
   else if(!store.account.loggedIn && streamerRoutes.includes(route)) route='masuk';
   else if(store.account.loggedIn && route==='admin' && !store.account.isAdmin) route='profil';
+  const halamanBerubah=ruteTerakhir!==route;
+  ruteTerakhir=route;
   updateNav(store,route);
   const app=$('#app');
   document.body.classList.toggle('overlay-mode', route.startsWith('overlay'));
@@ -2239,7 +2259,13 @@ function render(){
   });
   bind(); app.focus({preventScroll:true});
   if(route.startsWith('overlay')){ startOverlayPlayback(); startSongPlayback(); }
-  else if(!route.startsWith('kontrol')) window.scrollTo(0,0);
+  // Pindah halaman mulai dari atas; render ulang halaman yang sama
+  // (sesi Supabase, simpan form, tab lain) tetap di posisi semula,
+  // halaman jangan terkadang membawa ke atas.
+  else if(halamanBerubah && !route.startsWith('kontrol'))
+    window.scrollTo({top:0,left:0,behavior:'instant'});
+  else if(!halamanBerubah)
+    window.scrollTo({top:posisiGulir,left:0,behavior:'instant'});
   if(document.querySelector('[data-subathon-timer]')){
     const tick=()=>{ const store=loadStore(); tickSubathon(store); saveStore(store);
       document.querySelectorAll('[data-subathon-timer]').forEach(el=>el.textContent=formatClock(store.subathon.remainingSeconds)); };
@@ -2257,4 +2283,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,pages};
