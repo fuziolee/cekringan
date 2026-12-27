@@ -331,7 +331,30 @@ function proofExample(link, paidAt=new Date()){
 }
 
 
-function notice(text){ return `<div class="notice" role="status">${esc(text)}</div>`; }
+function notice(text,kelas=''){ return `<div class="notice${kelas?' '+kelas:''}" role="status">${esc(text)}</div>`; }
+// Pemberitahuan berhasil untuk semua tombol Simpan dan tombol ubah
+// yang fungsinya sama. Render ulang sesudah simpan tidak boleh
+// menghapus pemberitahuannya, jadi pesan dititipkan sebentar lalu
+// dipasang lagi ke form yang sama sesudah halaman digambar ulang.
+let pemberitahuanTersimpan=null, timerPemberitahuanTersimpan=null;
+function tampilkanPemberitahuanTersimpan(){
+  if(!pemberitahuanTersimpan || typeof document==='undefined') return;
+  const route=(location.hash.replace('#/','')||'').split('?')[0];
+  if(route!==pemberitahuanTersimpan.route) return;
+  const box=document.querySelector(pemberitahuanTersimpan.selector+' .form-result')
+    || document.querySelector(pemberitahuanTersimpan.selector);
+  if(box) box.innerHTML=notice(pemberitahuanTersimpan.pesan,'notice-sukses');
+}
+function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true){
+  pemberitahuanTersimpan={selector,pesan,
+    route:(location.hash.replace('#/','')||'').split('?')[0]};
+  clearTimeout(timerPemberitahuanTersimpan);
+  timerPemberitahuanTersimpan=setTimeout(()=>{
+    pemberitahuanTersimpan=null;
+    document.querySelectorAll('.notice-sukses').forEach(el=>el.remove());
+  },5000);
+  if(renderUlang) render(); else tampilkanPemberitahuanTersimpan();
+}
 function switchHtml(name,checked,attrs=''){
   return `<span class="switch"><input type="checkbox" role="switch" name="${name}" ${checked?'checked':''} ${attrs}><span class="switch-track" aria-hidden="true"></span></span>`;
 }
@@ -1015,7 +1038,7 @@ pages.admin=function(contoh=false){
   const label={ 'gratis-14-hari':'Gratis 14 hari',berbayar:'Berbayar Rp29.000/bulan',
     promo:'Promo gratis', 'promo-selamanya':'Promo gratis selamanya'};
   return `<div class="label">Admin Cekringan · contoh data</div>
-  <section class="card"><h1 class="page-title">Admin</h1>
+  <section class="card admin-card"><h1 class="page-title">Admin</h1>
     <p>Daftar streamer contoh. Admin memberi promo gratis berbulan-bulan atau selamanya untuk promosi, dan dapat mencabutnya kembali menjadi berbayar.</p>
     ${store.adminStreamers.map(r=>`<div class="row"><span><b>${esc(r.name)}</b> · ${esc(r.email)}<br>
       <span class="hint">${label[r.plan]||r.plan}${r.endsAt?' · sampai '+tanggal(r.endsAt):''}</span></span>
@@ -2057,7 +2080,8 @@ function bind(){
       .forEach(el=>el.addEventListener('input',hitung));
   });
   document.querySelectorAll('[data-milestone-reset]').forEach(btn=>btn.addEventListener('click',()=>{
-    const store=loadStore(); store.milestone.collected=0; saveStore(store); render();
+    const store=loadStore(); store.milestone.collected=0; saveStore(store);
+    beriTahuTersimpan('.milestone-form','Berhasil direset.');
   }));
   document.querySelectorAll('[data-lang-toggle]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore();
@@ -2099,10 +2123,11 @@ function bind(){
   document.querySelectorAll('[data-promo]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore();
     setPromo(store,btn.dataset.promo,btn.dataset.bulan==='selamanya'?'selamanya':'bulan',Number(btn.dataset.bulan)||1);
-    render();
+    beriTahuTersimpan('.admin-card');
   }));
   document.querySelectorAll('[data-revoke]').forEach(btn=>btn.addEventListener('click',()=>{
-    const store=loadStore(); revokePromo(store,btn.dataset.revoke); render();
+    const store=loadStore(); revokePromo(store,btn.dataset.revoke);
+    beriTahuTersimpan('.admin-card','Berhasil dicabut.');
   }));
   document.querySelectorAll('[data-item-field]').forEach(field=>field.addEventListener('click',event=>{
     const list=field.querySelector('.item-list');
@@ -2119,9 +2144,11 @@ function bind(){
   }));
   document.querySelectorAll('[name=theme]').forEach(select=>select.addEventListener('change',()=>{
     const store=loadStore(); store.account.theme=applyTheme(select.value); saveStore(store);
+    beriTahuTersimpan('.display-form','Berhasil disimpan.',false);
   }));
   document.querySelectorAll('[data-photo-delete]').forEach(btn=>btn.addEventListener('click',()=>{
-    const store=loadStore(); store.profile.photo=null; saveStore(store); render();
+    const store=loadStore(); store.profile.photo=null; saveStore(store);
+    beriTahuTersimpan('.profile-form','Berhasil dihapus.');
   }));
   document.querySelectorAll('[name=photoFile]').forEach(input=>input.addEventListener('change',()=>{
     const file=input.files[0]; if(!file) return;
@@ -2129,7 +2156,8 @@ function bind(){
     img.onload=()=>{ const scale=Math.min(1,512/Math.max(img.width,img.height));
       const canvas=document.createElement('canvas'); canvas.width=Math.round(img.width*scale); canvas.height=Math.round(img.height*scale);
       canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height); URL.revokeObjectURL(url);
-      const store=loadStore(); store.profile.photo=canvas.toDataURL('image/jpeg',.85); saveStore(store); render(); };
+      const store=loadStore(); store.profile.photo=canvas.toDataURL('image/jpeg',.85); saveStore(store);
+      beriTahuTersimpan('.profile-form'); };
     img.src=url;
   }));
   document.querySelectorAll('[data-soon]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -2177,7 +2205,8 @@ function bind(){
       store.settings.minTts=Math.max(2000,Math.round((Number(data.get('minTts'))||DEFAULTS.minTts)/500)*500);
       store.settings.textCatalog=parseCatalog(data.getAll('textCatalog'),DEFAULTS.textCatalog);
       store.bannedWords=data.getAll('words').map(w=>String(w).trim()).filter(Boolean);
-      saveStore(store); saveStreamerToSupabase(store); render(); return;
+      saveStore(store); saveStreamerToSupabase(store);
+      beriTahuTersimpan('.text-settings-form'); return;
     }
     if(form.classList.contains('video-settings-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -2190,20 +2219,23 @@ function bind(){
       store.settings.videoTiktok=!!data.get('videoTiktok');
       store.settings.videoVolume=Math.min(100,Math.max(0,Number(data.get('videoVolume'))||0));
       store.settings.ttsBeforeVideo=data.get('ttsTiming')!=='sesudah';
-      saveStore(store); saveStreamerToSupabase(store); render(); return;
+      saveStore(store); saveStreamerToSupabase(store);
+      beriTahuTersimpan('.video-settings-form'); return;
     }
     if(form.classList.contains('song-settings-form')){
       const store=loadStore(); const data=new FormData(form);
       store.settings.songStay=!!data.get('songStay');
       store.settings.songListOn=!!data.get('songListOn');
       store.settings.songListMax=Math.min(10,Math.max(1,Number(data.get('songListMax'))||4));
-      saveStore(store); saveStreamerToSupabase(store); render(); return;
+      saveStore(store); saveStreamerToSupabase(store);
+      beriTahuTersimpan('.song-settings-form'); return;
     }
     if(form.classList.contains('milestone-form')){
       const store=loadStore(); const data=new FormData(form);
       store.milestone.title=String(data.get('title')).trim();
       store.milestone.target=Math.max(1000,Number(data.get('target'))||DEFAULTS.milestoneTarget);
-      saveStore(store); render(); return;
+      saveStore(store);
+      beriTahuTersimpan('.milestone-form'); return;
     }
     if(form.classList.contains('subathon-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -2211,7 +2243,8 @@ function bind(){
       store.subathon.ruleAmount=Math.max(500,Number(data.get('ruleAmount'))||DEFAULTS.subathonRuleAmount);
       store.subathon.ruleMinutes=Math.max(1,Number(data.get('ruleMinutes'))||DEFAULTS.subathonRuleMinutes);
       store.subathon.maxAddedMinutes=Math.max(0,Number(data.get('maxAddedMinutes'))||0);
-      saveStore(store); render(); return;
+      saveStore(store);
+      beriTahuTersimpan('.subathon-form'); return;
     }
     if(form.classList.contains('gift-queue-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -2219,25 +2252,28 @@ function bind(){
       store.settings.queueMode=['tanpa-batas','jumlah','waktu'].includes(data.get('queueMode'))?data.get('queueMode'):'tanpa-batas';
       store.settings.queueMaxCount=Math.max(1,Number(data.get('queueMaxCount'))||DEFAULTS.queueMaxCount);
       store.settings.queueMaxWaitMinutes=Math.max(1,Number(data.get('queueMaxWaitMinutes'))||DEFAULTS.queueMaxWaitMinutes);
-      saveStore(store); saveStreamerToSupabase(store); render(); return;
+      saveStore(store); saveStreamerToSupabase(store);
+      beriTahuTersimpan('.gift-queue-form'); return;
     }
     if(form.classList.contains('profile-form')){
       const store=loadStore(); const data=new FormData(form);
       store.profile.name=String(data.get('profileName')).trim();
       store.profile.slug=String(data.get('profileSlug')).trim().toLowerCase();
-      saveStore(store); saveStreamerToSupabase(store); render(); return;
+      saveStore(store); saveStreamerToSupabase(store);
+      beriTahuTersimpan('.profile-form'); return;
     }
     if(form.classList.contains('wallet-form')){
       const store=loadStore(); const data=new FormData(form);
       store.profile.wallet={provider:String(data.get('walletProvider')),number:String(data.get('walletNumber')).trim(),owner:String(data.get('walletOwner')).trim()};
-      saveStore(store); result.innerHTML=notice('Wallet/bank tersimpan. QRIS tetap tujuan gift utama.'); return;
+      saveStore(store);
+      beriTahuTersimpan('.wallet-form','Berhasil disimpan.',false); return;
     }
     if(form.classList.contains('display-form')){
       const store=loadStore(); const data=new FormData(form);
       store.account.theme=applyTheme(data.get('theme'));
       store.account.language=data.get('language');
       document.documentElement.lang=store.account.language; saveStore(store);
-      result.innerHTML=notice('Tema dan pilihan bahasa tersimpan. Terjemahan penuh menyusul.'); return;
+      beriTahuTersimpan('.display-form','Berhasil disimpan.',false); return;
     }
     if(form.classList.contains('email-form')){
       const store=loadStore(); const email=String(new FormData(form).get('newEmail')).trim().toLowerCase();
@@ -2246,7 +2282,7 @@ function bind(){
       if(!client){ result.innerHTML='<p class="error">Koneksi akun belum siap.</p>'; return; }
       client.auth.updateUser({email}).then(({error})=>{
         result.innerHTML=error?'<p class="error">Email belum bisa diubah, periksa lagi.</p>'
-          :notice('Tautan verifikasi dikirim ke email baru. Email berubah sesudah tautan dibuka.');
+          :notice('Tautan terkirim. Buka tautan untuk mengubah email.','notice-sukses');
       });
       return;
     }
@@ -2255,7 +2291,8 @@ function bind(){
       if(String(new FormData(form).get('emailCode')).trim()!==store.account.emailCode){
         result.innerHTML='<p class="error">Kode verifikasi salah.</p>'; return; }
       store.account.email=store.account.pendingEmail; store.account.pendingEmail=null; store.account.emailCode=null;
-      saveStore(store); render(); return;
+      saveStore(store);
+      beriTahuTersimpan('.email-form','Berhasil diubah.'); return;
     }
     if(form.classList.contains('password-form')){
       const store=loadStore(); const data=new FormData(form);
@@ -2268,7 +2305,7 @@ function bind(){
         if(!res.ok){ result.innerHTML='<p class="error">Kata sandi lama salah.</p>'; return; }
         const {error}=await client.auth.updateUser({password:String(data.get('newPassword'))});
         result.innerHTML=error?'<p class="error">Kata sandi belum bisa diubah.</p>'
-          :notice('Kata sandi berhasil diubah.'); if(!error) form.reset();
+          :notice('Berhasil diubah.','notice-sukses'); if(!error) form.reset();
       });
       return;
     }
@@ -2280,7 +2317,8 @@ function bind(){
       store.settings.alertPosition=String(data.get('alertPosition'));
       store.settings.alertAnimation=String(data.get('alertAnimation'));
       store.settings.alertSound=!!data.get('alertSound');
-      saveStore(store); render(); return;
+      saveStore(store);
+      beriTahuTersimpan('.appearance-form'); return;
     }
     if(form.classList.contains('sub-proof-form')){
       const store=loadStore();
@@ -2363,6 +2401,7 @@ function render(){
     window.scrollTo({top:0,left:0,behavior:'instant'});
   else if(!halamanBerubah)
     window.scrollTo({top:posisiGulir,left:0,behavior:'instant'});
+  tampilkanPemberitahuanTersimpan();
   if(document.querySelector('[data-subathon-timer]')){
     const tick=()=>{ const store=loadStore(); tickSubathon(store); saveStore(store);
       document.querySelectorAll('[data-subathon-timer]').forEach(el=>el.textContent=formatClock(store.subathon.remainingSeconds)); };
