@@ -1081,7 +1081,7 @@ const pages = {
           ${[['muncul','Muncul'],['geser','Geser'],['pudar','Memudar']].map(([v,l])=>opt(v,l,set.alertAnimation)).join('')}
         </select></label>
       </div>
-      <p class="overlay-note">Bentuk alert untuk pemberitahuan gift. Kartu gelap lebih jelas dibaca, tulisan saja transparan tanpa kartu. Kotak video dan kartu lagu yang diputar tetap tampil seperti biasa.</p>
+      <p class="overlay-note">Bentuk alert untuk pemberitahuan gift, Milestone, dan Subathon. Kartu gelap lebih jelas dibaca, tulisan saja transparan tanpa kartu. Kotak video dan kartu lagu yang diputar tetap tampil seperti biasa.</p>
       ${toggleHtml('alertSound','Suara alert',set.alertSound)}
       ${contohAlertHtml(set)}
       <div class="overlay-save-row"><button class="btn" type="submit">Simpan</button></div><div class="form-result"></div></form>
@@ -1724,17 +1724,20 @@ function heldHtml(store,now=Date.now()){
   return `<div class="held-stack"><div class="held-card">
     <b><span class="alert-nama">${esc(q.name)}</span> mengirim <span class="alert-amount">${rp(q.amount)}</span></b></div></div>`;
 }
+// v111 Bentuk alert berlaku juga Milestone dan Subathon:
+// Kartu gelap seperti biasa, Tulisan saja transparan tanpa kartu.
 function milestoneHtml(store){
   ensureState(store);
   if(!store.settings.milestoneOn) return '';
   const pct=milestoneProgress(store);
-  return `<div class="milestone-card"><div class="overlay-card-head"><b>${esc(store.milestone.title)}</b><span>${pct}%</span></div>
+  return `<div class="milestone-card alert-bentuk-${store.settings.alertShape||'kartu'}"><div class="overlay-card-head"><b>${esc(store.milestone.title)}</b><span>${pct}%</span></div>
     <div class="progress"><span style="width:${pct}%"></span></div>
     <div class="overlay-card-meta">${rp(store.milestone.collected)} dari ${rp(store.milestone.target)}</div></div>`;
 }
 function subathonHtml(store){
+  ensureState(store);
   if(!store.subathon.enabled) return '';
-  return `<div class="subathon-card"><span>Waktu Tersisa</span>
+  return `<div class="subathon-card alert-bentuk-${store.settings.alertShape||'kartu'}"><span>Waktu Tersisa</span>
     <b data-subathon-timer>${formatClock(store.subathon.remainingSeconds)}</b></div>`;
 }
 function songCardHtml(store){
@@ -2953,4 +2956,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,songCardHtml,applyGiftEffects,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,startOverlayTest,overlayTestStep,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,giftDiputar,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,applyGiftEffects,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,pages};
