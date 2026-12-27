@@ -1264,7 +1264,7 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 .gift-queue-form [data-queue-field][hidden]{display:none!important}
 .overlay-save-row{display:flex;justify-content:flex-end;margin-top:12px}
 .overlay-save-row .btn{min-width:250px;box-shadow:none}
-.appearance-form .toggle-row{margin-top:12px;padding:2px 0;border-bottom:0}
+.appearance-form .toggle-row{margin-top:12px;padding:2px 0;border-bottom:0;justify-content:flex-start;gap:12px}
 .appearance-form .appearance-preview{margin-top:12px;padding:16px;border-radius:14px}
 @media(max-width:700px){
   .overlay-four{grid-template-columns:1fr}
@@ -1576,3 +1576,7 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
   .pesan-duration-note{font-size:13.5px}
   #overlay-panel-teks [data-item-field="words"] .item-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* v80 Teks merah kesalahan rapat di bawah kolom yang salah,
+   bukan menggantung di bawah tombol Simpan. */
+.field-error{margin:6px 0 0;font-size:13.5px;line-height:1.45;max-width:none}
