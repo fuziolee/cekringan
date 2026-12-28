@@ -2241,7 +2241,7 @@ const pages = {
             <input class="overlay-volume" name="ttsVolume" type="range" min="0" max="100" step="5" value="${set.ttsVolume??100}" ${set.ttsOn?'':'disabled'}>
             <small class="field-warning" data-tts-volume-warning ${set.ttsOn&&Number(set.ttsVolume)===0?'':'hidden'}>${TP('Volume 0%, suara pesan tidak akan terdengar.','Volume is 0%, message voice will not be heard.')}</small></label>
           </div>
-          <p class="tts-caption"><span>${TP('Yang dibacakan','Read aloud')}:</span> <b data-tts-caption>${esc(teksUntukSuara(set.ttsNickname||store.profile.name))}, [jeda] ada cekring dari Sari sepuluh ribu rupiah, [jeda] pesan: semangat live-nya bang!</b></p>
+          <p class="tts-caption"><span>${TP('Yang dibacakan','Read aloud')}:</span> <b data-tts-caption>${esc(teksUntukSuara(set.ttsNickname||store.profile.name))} ada cekring dari Sari sepuluh ribu rupiah, pesan: semangat live-nya bang!</b></p>
           <p class="overlay-mini-note" data-tts-status role="status"></p>
         </div>
         <div class="overlay-two">
@@ -4097,11 +4097,11 @@ const overlayState={id:null,refreshNonce:null,timer:null,finishAt:0,remainingMs:
 // (user 2026-12-28): "Budi, ada cekring dari Sari sepuluh ribu
 // rupiah, pesan: semangat live-nya bang!" Pesan kosong tanpa
 // label dan pembuka tetap diakhiri titik.
-// v152 Sesudah nama streamer ada jeda nyata 450 ms, sama
-// seperti jeda sebelum label pesan (user 2026-12-28): "Budi,
-// [jeda] ada cekring dari Sari sepuluh ribu rupiah, [jeda]
-// pesan: semangat live-nya bang!" Jeda tidak hanya mengandalkan
-// koma karena sebagian suara browser membacanya terlalu tipis.
+// v163 Jeda nyata sesudah nama streamer dan sebelum label
+// pesan dihapus atas permintaan user (2026-12-28): bacaan
+// mengalir satu kalimat "Budi ada cekring dari Sari sepuluh
+// ribu rupiah, pesan: semangat live-nya bang!" tanpa jeda
+// buatan di tengahnya.
 function nominalKata(nilai){
   let n=Math.trunc(Number(nilai)||0);
   if(n<0) return 'minus '+nominalKata(-n);
@@ -4160,21 +4160,18 @@ function teksUntukSuara(text){
     .replace(/([.!?,])\1+/g,'$1')
     .replace(/\s+/g,' ').trim();
 }
-const JEDA_TTS_MS=450;
-// v153 Potongan bacaan dibuat terstruktur sejak awal, bukan
-// dipotong dari kalimat jadi. Nama pengirim/panggilan yang
-// mengandung ", pesan:" atau ", ada cekring" tidak bisa
-// menggeser jeda dan label pesan.
+// v153 Bacaan dibuat terstruktur sejak awal, bukan dipotong
+// dari kalimat jadi. Nama pengirim/panggilan yang mengandung
+// ", pesan:" atau ", ada cekring" tidak bisa menggeser label
+// pesan. v163 Satu kalimat utuh tanpa jeda buatan.
 function potonganBacaanPesan(item,settings={},namaStreamer=''){
   const pesan=teksUntukSuara(item?.message||'');
   const streamer=teksUntukSuara(settings?.ttsNickname||namaStreamer||'');
   const pengirim=teksUntukSuara(item?.name||'');
-  const pembuka=(streamer?'ada cekring':'Ada cekring')
+  const pembuka=(streamer?streamer+' ada cekring':'Ada cekring')
     +(pengirim?' dari '+pengirim:'')
     +' '+nominalKata(item?.amount||0)+' rupiah';
-  return [streamer?streamer+',':'',
-    pesan?pembuka+',':pembuka+'.',
-    pesan?'pesan: '+pesan:''].filter(Boolean);
+  return [pesan?pembuka+', pesan: '+pesan:pembuka+'.'];
 }
 function teksBacaanPesan(item,settings={},namaStreamer=''){
   return potonganBacaanPesan(item,settings,namaStreamer).join(' ');
@@ -4191,8 +4188,7 @@ function perkiraanTtsMs(text,rate=1){
   const potongan=potongBacaanTts(text);
   const bersih=potongan.join(' ');
   const kecepatan=Math.min(1.3,Math.max(0.7,Number(rate)||1));
-  const jeda=Math.max(0,potongan.length-1)*JEDA_TTS_MS;
-  return Math.ceil((900+bersih.length*82)/kecepatan)+jeda;
+  return Math.ceil((900+bersih.length*82)/kecepatan);
 }
 // v157 Pilihan bahasa suara seperti sebelumnya: suara
 // asli browser/OBS dipilih streamer dari dropdown sendiri.
@@ -4215,7 +4211,9 @@ function infoSuaraPesan(voices,pilihan='',jenis='wanita'){
   const terpilih=mau?daftar.find(v=>
     (v.voiceURI||'')===mau||(v.name||'')===mau):null;
   const voice=terpilih
+    ||daftar.find(v=>indo(v)&&cocok(v)&&v.localService)
     ||daftar.find(v=>indo(v)&&cocok(v))
+    ||daftar.find(v=>indo(v)&&!lawan(v)&&v.localService)
     ||daftar.find(v=>indo(v)&&!lawan(v))
     ||daftar.find(v=>cocok(v))
     ||daftar.find(v=>indo(v))
@@ -4270,10 +4268,18 @@ async function speakText(text,settings={}){
         setTimeout(()=>finish({ok:true,timeout:true}),
           perkiraanTtsMs(potongan[i],settings.ttsRate)+15000);
       });
-      if(!hasil.ok)
-        return {ok:false,spoken:false,reason:hasil.reason};
-      if(i<potongan.length-1)
-        await new Promise(resolve=>setTimeout(resolve,JEDA_TTS_MS));
+      if(!hasil.ok){
+        // v163 Suara pilihan yang gagal diputar (banyak suara
+        // bahasa lain di daftar browser tidak bisa berbunyi)
+        // tidak membuat pesan diam: coba sekali lagi dengan
+        // suara otomatis bahasa Indonesia.
+        const cadangan=infoSuaraPesan(
+          speechSynthesis.getVoices?.()||[],'',settings.ttsVoiceGender);
+        if(!voice||!cadangan?.voice||cadangan.voice===voice
+            ||token!==ttsSpeakToken)
+          return {ok:false,spoken:false,reason:hasil.reason};
+        return speakText(text,{...settings,ttsVoice:''});
+      }
     }
     if(token!==ttsSpeakToken)
       return {ok:false,spoken:false,reason:'digantikan'};
@@ -4284,7 +4290,7 @@ async function speakText(text,settings={}){
       voiceOtomatis:!!infoSuara?.otomatis,
       voiceTerpilih:!!infoSuara?.terpilih,
       voicePilihanHilang:!!infoSuara?.pilihanHilang,
-      potongan,jedaMs:JEDA_TTS_MS};
+      potongan,jedaMs:0};
   }catch(e){
     await new Promise(resolve=>setTimeout(resolve,Math.min(estimate,3000)));
     return {ok:false,spoken:false,
@@ -4933,9 +4939,8 @@ function perbaruiPanelPesan(form){
     // bacaan asli, jadi angka/simbol/emoji di nama panggilan
     // tidak membuat caption beda dari yang dibacakan.
     const nama=teksUntukSuara(draft.ttsNickname||store.profile.name||'');
-    caption.textContent=(nama?nama+', [jeda] ':'')
-      +(nama?'ada cekring':'Ada cekring')
-      +' dari Sari sepuluh ribu rupiah, [jeda] pesan: semangat live-nya bang!';
+    caption.textContent=(nama?nama+' ada cekring':'Ada cekring')
+      +' dari Sari sepuluh ribu rupiah, pesan: semangat live-nya bang!';
   }
   const rateCount=form.querySelector('[data-tts-rate-count]');
   if(rateCount) rateCount.textContent=(en?draft.ttsRate.toFixed(1):draft.ttsRate.toFixed(1).replace('.',','))+'×';
@@ -4951,7 +4956,16 @@ function isiPilihanSuaraPesan(form){
   const sekarang=normalkanPilihanSuara(select.value);
   const indo=v=>/^id([-_]|$)/i.test(v.lang||'')
     ||/indonesia/i.test(v.name||'');
+  // v163 Daftar hanya suara yang benar-benar bisa membaca
+  // pesan Indonesia: bahasa Indonesia dan Melayu. Suara
+  // bahasa lain dari browser banyak yang tidak berbunyi
+  // atau membaca pesan Indonesia dengan bunyi rusak, jadi
+  // tidak ditawarkan lagi. Suara pilihan lama yang tersimpan
+  // tetap ditampilkan di bawah supaya tidak hilang diam-diam.
+  const melayu=v=>/^ms([-_]|$)/i.test(v.lang||'')
+    ||/melayu|malay/i.test(v.name||'');
   const daftar=[...(speechSynthesis.getVoices?.()||[])]
+    .filter(v=>indo(v)||melayu(v))
     .sort((a,b)=>(indo(b)-indo(a))
       ||String(a.lang||'').localeCompare(String(b.lang||''))
       ||String(a.name||'').localeCompare(String(b.name||'')));
@@ -6527,4 +6541,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,normalkanPilihanSuara,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,JEDA_TTS_MS,perkiraanTtsMs,validateGiftRequest,parseNominalBebas,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,batasAntreanSettings,giftTerakhirTeks,teksStatusKontrol,resetMilestone,skipWaitingSong,mediaPlatformLabel,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,normalkanPilihanSuara,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,parseNominalBebas,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,batasAntreanSettings,giftTerakhirTeks,teksStatusKontrol,resetMilestone,skipWaitingSong,mediaPlatformLabel,pages};
