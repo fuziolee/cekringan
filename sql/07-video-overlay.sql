@@ -46,7 +46,7 @@ alter table public.streamer_settings
 -- Batas aman, sama dengan validateVideoSettings:
 --   sumber   Video aktif wajib minimal satu sumber menyala
 --   volume   0 sampai 100, kelipatan 5
---   harga    Rp100 sampai Rp10.000/detik, kelipatan Rp100
+--   harga    Rp100 sampai Rp10.000/detik, kelipatan Rp50
 --   minimal  Rp2.000 sampai Rp10.000.000, kelipatan Rp500
 --   durasi   menit bulat 1 sampai 10 (60 sampai 600 detik,
 --            kelipatan 60, tanpa detik tambahan)
@@ -58,7 +58,7 @@ alter table public.streamer_settings
 --
 -- Constraint ditambah NOT VALID dulu, lalu divalidasi hanya
 -- bila data lama bersih. Bila ada data lama yang melanggar
--- (misalnya harga lama bukan kelipatan Rp100), file ini
+-- (misalnya harga lama bukan kelipatan Rp50), file ini
 -- tetap selesai tanpa mengubah data lama diam-diam,
 -- constraint tetap menjaga tulisan baru, dan nama constraint
 -- yang belum tervalidasi muncul sebagai NOTICE. Perbaiki
@@ -66,6 +66,15 @@ alter table public.streamer_settings
 -- untuk memvalidasinya. Constraint yang namanya sudah ada
 -- dianggap constraint yang sama dari jalan sebelumnya dan
 -- tidak dibuat dobel.
+-- v196 Kelipatan harga berubah Rp100 menjadi Rp50. Bila
+-- versi lama file ini sempat dijalankan, constraint harga
+-- lama (% 100) dilepas dulu supaya loop di bawah membuat
+-- ulang constraint yang sama dengan aturan % 50; tanpa ini
+-- harga sah seperti Rp150 ditolak server.
+alter table public.streamer_settings
+  drop constraint if exists
+    streamer_settings_price_per_second_bounds_check;
+
 do $$
 declare
   batas record;
@@ -78,7 +87,7 @@ begin
       ('streamer_settings_video_volume_check',
        'video_volume between 0 and 100 and video_volume % 5 = 0'),
       ('streamer_settings_price_per_second_bounds_check',
-       'price_per_second between 100 and 10000 and price_per_second % 100 = 0'),
+       'price_per_second between 100 and 10000 and price_per_second % 50 = 0'),
       ('streamer_settings_min_media_amount_bounds_check',
        'min_media_amount between 2000 and 10000000 and min_media_amount % 500 = 0'),
       ('streamer_settings_max_duration_seconds_bounds_check',
