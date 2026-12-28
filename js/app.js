@@ -1075,11 +1075,15 @@ function avatarHtml(store,cls='avatar'){
 }
 
 // Contoh alert Tampilan overlay: bergantian otomatis pesan,
-// video, gift lagu. Tanpa bulat inisial, tanpa label jenis gift.
+// video, gift lagu, gift besar ditahan. Tanpa bulat inisial,
+// tanpa label jenis gift.
 // v121 Gift lagu seperti gift pesan/video: contohnya hanya
 // pemberitahuan gift sebentar. Daftar lagu kartu tetap seperti
 // Milestone/Subathon, beda fungsi beda tempat, tidak ikut gift;
 // contoh kartu daftar lagu ada di submenu Overlay Lagu.
+// v136 Gift besar ditahan juga masuk contoh alert (panel
+// keempat, nama+nominal saja tanpa pesan) supaya streamer
+// melihat semua settingan tampilan berlaku untuknya juga.
 function contohAlertHtml(set){
   const card=(jenis,inner)=>`<div class="contoh-panel" data-contoh-panel="${jenis}" ${jenis==='teks'?'':'hidden'}>${inner}</div>`;
   const head=(nama,nominal,pesan)=>`<div class="contoh-head"><b><span class="contoh-nama">${nama}</span> mengirim <span class="contoh-nominal">${nominal}</span></b></div><p class="contoh-pesan">“${pesan}”</p>`;
@@ -1088,8 +1092,9 @@ function contohAlertHtml(set){
     ${card('teks',`<div class="contoh-card">${head('Budi','Rp10.000','Semangat live-nya bang!')}</div>`)}
     ${card('video',`<div class="contoh-card"><div class="contoh-video"><span class="contoh-play" aria-hidden="true">▶</span><span class="contoh-video-title">Judul video pilihan penonton</span><span class="contoh-video-time">00:42 / 02:00</span><span class="contoh-bar"><span style="width:35%"></span></span></div>${head('Budi','Rp20.000','Video ini lucu banget bang!')}</div>`)}
     ${card('lagu',`<div class="contoh-notice"><b><span class="contoh-nama">Budi</span> mengirim <span class="contoh-nominal">Rp10.000</span></b><span>“Lagunya enak bang!”</span><span class="contoh-judul-lagu">Judul lagu pilihan penonton - Nama penyanyi</span></div>`)}
+    ${card('gift-besar',`<div class="contoh-held"><b><span class="contoh-nama">Budi</span> mengirim <span class="contoh-nominal">${rp((set.autoplayLimit||100000)+50000)}</span></b></div>`)}
   </div>
-  <div class="contoh-dots" role="group" aria-label="Pilih contoh alert">${['teks','video','lagu'].map((j,i)=>`<button type="button" data-contoh-dot="${j}" class="${i===0?'active':''}" aria-label="Contoh ${j==='teks'?'pesan':j}" aria-pressed="${i===0}"></button>`).join('')}</div>
+  <div class="contoh-dots" role="group" aria-label="Pilih contoh alert">${['teks','video','lagu','gift-besar'].map((j,i)=>`<button type="button" data-contoh-dot="${j}" class="${i===0?'active':''}" aria-label="Contoh ${j==='teks'?'pesan':j==='gift-besar'?'gift besar':j}" aria-pressed="${i===0}"></button>`).join('')}</div>
   <p class="overlay-note contoh-alert-note">Contoh daftar lagu, Milestone, dan Subathon bisa dilihat lewat Tes overlay. Contoh di Tes tidak mengaktifkan fitur.</p>`;
 }
 const pages = {
@@ -1286,7 +1291,7 @@ const pages = {
           ${[['muncul','Muncul'],['geser','Geser'],['pudar','Memudar']].map(([v,l])=>opt(v,l,set.alertAnimation)).join('')}
         </select></label>
       </div>
-      <p class="overlay-note">Bentuk alert untuk pemberitahuan gift, Milestone, dan Subathon. Kartu gelap lebih jelas dibaca, tulisan saja transparan tanpa kartu. Kotak video dan kartu lagu yang diputar tetap tampil seperti biasa.</p>
+      <p class="overlay-note">Bentuk alert untuk pemberitahuan gift termasuk gift besar ditahan, Milestone, dan Subathon. Kartu gelap lebih jelas dibaca, tulisan saja transparan tanpa kartu; kartu gift besar tetap kartu tegas warna aksen supaya jelas menunggu persetujuan. Kotak video dan kartu lagu yang diputar tetap tampil seperti biasa. Warna aksen, ukuran teks, posisi, animasi, dan suara alert juga berlaku untuk gift besar ditahan. Bila gift lain sedang tampil di posisi itu, kartu gift besar tetap di zona atasnya supaya tidak menutup gift yang diputar.</p>
       ${toggleHtml('alertSound','Suara alert',set.alertSound)}
       <div class="alert-sound-controls">
         <label>Volume suara alert <span data-alert-volume-count>${set.alertSoundVolume}%</span><input class="overlay-volume" name="alertSoundVolume" type="range" min="0" max="100" step="5" value="${set.alertSoundVolume}"></label>
@@ -2151,22 +2156,54 @@ function kunciSuaraGiftBesar(store,now=Date.now()){
     kunci.push('contoh:'+(contoh.requestedAt||contoh.startedAt)+':'+contoh.amount);
   return kunci;
 }
+// v135 Gift besar ditahan ikut gaya tampilan overlay: kartu
+// oranye masuk dengan Animasi alert yang sama seperti gift
+// pesan/video/lagu (Muncul/Geser/Memudar). Animasi hanya
+// sekali per gift besar/contoh, tidak berulang tiap overlay
+// digambar ulang saat kartu masih menunggu persetujuan.
+// Ganti pilihan animasi memutarnya sekali lagi dengan gaya
+// baru, sama seperti contoh alert di Overlay Umum.
+// v136 Gift besar ditahan ikut SEMUA settingan tampilan
+// overlay seperti gift pesan/video/lagu: Bentuk alert
+// (kartu tegas warna aksen / tulisan saja transparan),
+// Warna aksen (nama, nominal, garis dan latar kartu),
+// Ukuran teks alert, Posisi alert, Animasi alert (v135),
+// dan Suara alert + volume (v134). Posisi diikuti di kolom
+// kanan; bila gift lain sedang tampil di posisi tengah/
+// bawah yang sama, kartu tetap di zona atasnya (CSS) supaya
+// tidak menutup gift yang diputar. Berlaku gift besar asli,
+// Contoh gift besar, dan langkah gift besar Tes overlay,
+// karena semuanya memakai heldHtml yang sama.
+const heldAnimKeys=new Set();
+function kelasAnimasiGiftBesar(store,kunci){
+  const pilihan=store.settings?.alertAnimation;
+  const animasi=['muncul','geser','pudar'].includes(pilihan)?pilihan:'muncul';
+  const kunciAnim=kunci+':'+animasi;
+  if(heldAnimKeys.has(kunciAnim)) return '';
+  heldAnimKeys.add(kunciAnim);
+  return ' alert-anim-'+animasi;
+}
 function heldHtml(store,now=Date.now()){
   const held=heldGifts(store);
   const contoh=heldGiftsAsli(store).length?null:heldExampleAktif(store,now);
   if(!held.length && !contoh) return '';
+  const set=store.settings||{};
+  const bentuk=['kartu','tulisan'].includes(set.alertShape)?set.alertShape:'kartu';
+  const ukuran=['kecil','sedang','besar'].includes(set.alertTextSize)?set.alertTextSize:'sedang';
+  const posisi=['atas','tengah','bawah'].includes(set.alertPosition)?set.alertPosition:'bawah';
+  const kelasSetting=` alert-bentuk-${bentuk} alert-size-${ukuran}`;
   // v107 Pesan gift besar TIDAK tampil di overlay penonton
   // sebelum disetujui: pesan palsu tidak boleh terlihat penonton
   // sebelum streamer memeriksa uang masuk. Overlay hanya
   // menampilkan pengirim dan nominal; pesan tetap terlihat
   // streamer di Kontrol Live dan baru tampil sesudah disetujui.
-  if(contoh) return `<div class="held-stack"><div class="held-card" data-held-contoh="1">
+  if(contoh) return `<div class="held-stack alert-pos-${posisi}"><div class="held-card${kelasAnimasiGiftBesar(store,'contoh:'+(contoh.requestedAt||contoh.startedAt)+':'+contoh.amount)}${kelasSetting}" data-held-contoh="1">
     <b><span class="alert-nama">${esc(contoh.name)}</span> mengirim <span class="alert-amount">${rp(contoh.amount)}</span></b></div></div>`;
   // v67 Overlay hanya menampilkan satu kartu gift besar (yang
   // paling lama ditahan) supaya tidak dobel bertumpuk dan
   // terpotong; gift besar lain tetap terlihat di Kontrol Live.
   const q=heldGiftsAsli(store)[0]||held[0];
-  return `<div class="held-stack"><div class="held-card" data-held-id="${esc(q.id)}">
+  return `<div class="held-stack alert-pos-${posisi}"><div class="held-card${kelasAnimasiGiftBesar(store,'asli:'+q.id)}${kelasSetting}" data-held-id="${esc(q.id)}">
     <b><span class="alert-nama">${esc(q.name)}</span> mengirim <span class="alert-amount">${rp(q.amount)}</span></b></div></div>`;
 }
 // v123 Pemberitahuan Contoh gift besar jujur: menunggu, tampil,
@@ -2362,9 +2399,14 @@ function overlayTestHtml(store,step){
   if(step==='gift-besar'){
     const contoh=structuredClone(store);
     contoh.queue=[];
+    const stepMs=store.overlayTest?.stepMs||OVERLAY_TEST_STEP_MS;
+    const mulaiLangkah=store.overlayTest?.startedAt
+      ? store.overlayTest.startedAt
+        +OVERLAY_TEST_STEPS.indexOf('gift-besar')*stepMs
+      : Date.now();
     contoh.heldExample={amount:set.autoplayLimit+50000,name:'Budi',
-      message:'Gift besar contoh',requestedAt:Date.now(),
-      startedAt:Date.now(),expiresAt:Date.now()+OVERLAY_TEST_STEP_MS};
+      message:'Gift besar contoh',requestedAt:mulaiLangkah,
+      startedAt:mulaiLangkah,expiresAt:mulaiLangkah+stepMs};
     return heldHtml(contoh);
   }
   const contoh=structuredClone(store);
@@ -2902,6 +2944,30 @@ function syncOverlay(){
       }
     }
   }
+  // v136 Kartu gift besar ditahan ditambal di tempatnya saat
+  // gift lain sedang diputar: gift besar yang baru masuk
+  // langsung tampil, yang disetujui/dilaporkan langsung
+  // hilang, dan perubahan settingan tampilan langsung
+  // berlaku, tanpa merender ulang alert/video yang diputar.
+  // Langkah Tes overlay dan halaman contoh tidak ditambal
+  // (kartunya contoh, bukan gift besar asli).
+  if(!stage.dataset.overlayTest && !stage.classList.contains('contoh-latar')){
+    const heldStack=stage.querySelector('.held-stack');
+    const heldBaru=heldHtml(store);
+    if(heldStack && !heldBaru) heldStack.remove();
+    else if(!heldStack && heldBaru) stage.insertAdjacentHTML('afterbegin',heldBaru);
+    else if(heldStack && heldBaru){
+      const wadah=document.createElement('div'); wadah.innerHTML=heldBaru;
+      const stackBaru=wadah.querySelector('.held-stack');
+      const tanpaAnimasi=el=>el.className.replace(/\s*alert-anim-\w+/g,'');
+      const kartuLama=heldStack.querySelector('.held-card');
+      const kartuBaru=stackBaru.querySelector('.held-card');
+      if(tanpaAnimasi(heldStack)!==tanpaAnimasi(stackBaru)
+          || tanpaAnimasi(kartuLama)!==tanpaAnimasi(kartuBaru)
+          || kartuLama.textContent!==kartuBaru.textContent)
+        heldStack.outerHTML=heldBaru;
+    }
+  }
   // v118 Notif lagu terpisah dari kartu daftar lagu: tampil/
   // hilang hanya mengganti elemen notif di zona alert, kartu
   // daftar lagu tidak dirender ulang. Bila alert pesan/video
@@ -3171,7 +3237,8 @@ function bind(){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     geserTabAktif('.overlay-tabs'); geserTabAktif('.kontrol-tabs');
   }));
-  // Contoh alert bergantian otomatis teks, video, lagu; titik di
+  // Contoh alert bergantian otomatis pesan, video, lagu, gift
+  // besar; titik di
   // bawahnya bisa dipencet streamer untuk melihat contoh tertentu.
   document.querySelectorAll('[data-contoh-stage]').forEach(stage=>{
     const form=stage.closest('form');
