@@ -2415,6 +2415,7 @@ body.contoh-mode .content{padding-bottom:0}
 /* v147 Overlay Pesan audit final: kontrol suara, pratinjau
    katalog penonton, coba/impor/ekspor kata, error per kolom. */
 .tts-controls{margin:4px 0 2px}
+.tts-volume-field{grid-column:1/-1}
 .tts-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .tts-head .btn{min-height:40px}
 .tts-controls .toggle-row{border-bottom:0;padding:8px 0 2px}
