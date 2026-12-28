@@ -456,7 +456,8 @@ input[type=file]{padding:9px 12px}
 
 fieldset{border:0;margin:0;padding:0;min-width:0}
 fieldset:disabled{opacity:.62}
-.btn:disabled{cursor:not-allowed;box-shadow:none;filter:grayscale(.25)}
+.btn:disabled{background:#e2e8f0;border-color:#e2e8f0;color:#94a3b8;
+  cursor:not-allowed;box-shadow:none;filter:none}
 input:disabled{cursor:not-allowed}
 .auth-form fieldset>p{margin:22px 0 0}
 
@@ -1583,16 +1584,39 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 
 /* v75 Pemberitahuan berhasil untuk semua tombol Simpan dan tombol
    ubah yang fungsinya sama.
-   v140 Berhasil disimpan tulisan saja (user 2026-12-28): tanpa
-   kolom/kartu, tanpa latar, garis, sudut membulat, padding, atau
-   lingkaran centang. Tulisan hijau kecil di bawah tombol, rata
-   kanan sejajar tepi Simpan seperti Belum disimpan. */
+   v143 Pemberitahuan hasil Simpan mengambang saja (user
+   2026-12-28), koreksi user: tetap dekat tombol yang memberi
+   sebab pemberitahuan itu keluar sesudah disetujui, pas di
+   tengah tombol itu dengan panah menunjuk tombolnya, bukan
+   di tengah layar dan bukan tulisan di bawah tombol. Letak
+   kiri/atasnya dipasang JS dari tombol penyebabnya. Sukses
+   hijau, gagal merah, info gelap; hilang sendiri dan bisa
+   ditutup tombol ×. */
 .form-result:empty{display:none}
-.notice.notice-sukses{margin-top:8px;padding:0;background:transparent;
-  border:0;border-radius:0;box-shadow:none;color:#15803d;
-  font-size:13px;font-weight:800;line-height:1.45;text-align:right;
-  overflow-wrap:anywhere}
-:root[data-theme="gelap"] .notice.notice-sukses{color:#4ade80}
+.pemberitahuan-mengambang{position:fixed;z-index:95;
+  width:max-content;max-width:min(520px,calc(100vw - 24px));
+  display:flex;align-items:center;gap:8px;
+  background:#111827;color:#fff;border-radius:14px;
+  padding:10px 12px;box-shadow:0 18px 44px rgba(15,23,42,.28);
+  font-size:13.5px;font-weight:700;line-height:1.45;
+  animation:pemberitahuan-masuk .14s ease-out}
+.pemberitahuan-mengambang::after{content:"";position:absolute;
+  left:var(--panah-x,50%);width:12px;height:12px;
+  background:inherit;transform:translateX(-50%) rotate(45deg)}
+.pemberitahuan-mengambang[data-arah="atas"]::after{bottom:-6px}
+.pemberitahuan-mengambang[data-arah="bawah"]::after{top:-6px}
+@keyframes pemberitahuan-masuk{
+  from{opacity:0;transform:translateY(4px)}
+  to{opacity:1;transform:translateY(0)}}
+.pemberitahuan-mengambang.sukses{background:#15803d}
+.pemberitahuan-mengambang.gagal{background:#b91c1c}
+.pemberitahuan-mengambang span{overflow-wrap:anywhere}
+.pemberitahuan-mengambang button{flex:none;width:24px;height:24px;
+  border:0;border-radius:50%;background:rgba(255,255,255,.18);
+  color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.pemberitahuan-mengambang button:hover{background:rgba(255,255,255,.30)}
+@media(prefers-reduced-motion:reduce){
+  .pemberitahuan-mengambang{animation:none}}
 
 
 /* v77 Overlay Pesan: durasi teks kecil rapat di bawah nominal,
@@ -1906,15 +1930,11 @@ body.contoh-mode .content{padding-bottom:0}
    bawah kolomnya, volume + Cek suara rapat di bawah toggle
    Suara alert, titik contoh alert punya tanda fokus keyboard
    tanpa bayangan oranye.
-   v140 Belum disimpan dan Berhasil disimpan sama-sama di
-   bawah tombol (user 2026-12-28): tanda Belum disimpan baris
-   sendiri di bawah tombol rata kanan sejajar Simpan, bukan di
-   samping/di atas/di antara Reset dan Simpan; Berhasil
-   disimpan di .form-result sesudah baris tombol. Reset dan
-   Simpan tetap sebaris: web kiri-kanan, HP sama lebar. */
+   v143 Info Belum disimpan dihapus dan hasil Simpan
+   mengambang saja (user 2026-12-28): tombol Simpan aktif
+   sudah jadi tanda ada perubahan. Reset dan Simpan tetap
+   sebaris: web kiri-kanan, HP sama lebar. */
 .overlay-save-row{align-items:center;flex-wrap:wrap;column-gap:12px;row-gap:8px}
-.overlay-save-row .belum-disimpan{order:2;flex:1 0 100%;text-align:right}
-.belum-disimpan{color:#b45309;font-size:13px;font-weight:800;white-space:nowrap}
 .overlay-btns{align-items:center}
 .field-warning{display:block;margin-top:6px;color:#b45309;font-size:13px;font-weight:700;line-height:1.45}
 .field-warning[hidden]{display:none!important}
@@ -1926,7 +1946,7 @@ body.contoh-mode .content{padding-bottom:0}
 .contoh-dots button{border-radius:50%}
 .contoh-dots button:focus-visible{outline:none;box-shadow:none}
 .contoh-dots button:focus-visible::before{box-shadow:0 0 0 2px #64748b}
-:root[data-theme="gelap"] .belum-disimpan,:root[data-theme="gelap"] .field-warning{color:#fbbf24}
+:root[data-theme="gelap"] .field-warning{color:#fbbf24}
 @media(max-width:700px){
   .alert-sound-controls{grid-template-columns:minmax(0,1fr)}
   .alert-sound-controls .btn{width:100%}
@@ -2260,3 +2280,26 @@ body.contoh-mode .content{padding-bottom:0}
 :root[data-theme="gelap"] .konfirmasi-mengambang::after{background:#121e33}
 @media(prefers-reduced-motion:reduce){
   .konfirmasi-mengambang{animation:none}}
+
+/* v143 Overlay Umum audit lanjutan: tombol nonaktif pucat
+   jelas, tombol link web empat sebaris (HP tetap dua kolom),
+   kotak contoh alert lebih pendek dan kartu contoh lebih
+   sempit, ringkasan antrean baris sendiri. */
+.btn:disabled:hover{background:#e2e8f0;border-color:#e2e8f0;color:#94a3b8}
+:root[data-theme="gelap"] .btn:disabled,
+:root[data-theme="gelap"] .btn:disabled:hover{
+  background:#1e2c47;border-color:#2b3d5c;color:#7d8da6}
+.overlay-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+.overlay-actions-kontrol .overlay-mini-note{grid-column:span 2;
+  align-self:center;margin-top:0}
+.queue-summary{margin-top:12px;font-weight:700;color:var(--ink);
+  line-height:1.55}
+:root[data-theme="gelap"] .queue-summary{color:#e8eef7}
+.appearance-form .contoh-stage{min-height:208px}
+.contoh-card,.contoh-notice,.contoh-held{width:min(440px,100%)}
+@media(max-width:700px){
+  .overlay-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .overlay-actions-kontrol .overlay-mini-note{grid-column:1/-1}
+  .appearance-form .contoh-stage{min-height:184px}
+  .contoh-card,.contoh-notice,.contoh-held{width:calc(100% - 16px)}
+}
