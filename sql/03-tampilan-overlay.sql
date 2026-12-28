@@ -6,7 +6,7 @@ alter table public.streamer_settings
   add column if not exists alert_shape text not null default 'kartu'
     check (alert_shape in ('kartu','tulisan')),
   add column if not exists alert_accent text not null default '#f97316'
-    check (alert_accent in ('#f97316','#0ea5e9','#22c55e','#a855f7','#ef4444')),
+    check (alert_accent ~ '^#[0-9a-fA-F]{6}$'),
   add column if not exists alert_text_size text not null default 'sedang'
     check (alert_text_size in ('kecil','sedang','besar')),
   add column if not exists alert_position text not null default 'bawah'
