@@ -708,9 +708,11 @@ function validateVideoSettings(data={}){
       'Turn on at least one source, or turn Video off.','videoYoutube');
   const priceRaw=String(data.pricePerSecond??'').trim();
   const price=parseNominalKetat(priceRaw);
-  if(price===null||price<100||price>10000||price%100!==0)
-    return fail('Harga harus Rp100–Rp10.000/detik, kelipatan Rp100.',
-      'Price must be Rp100–Rp10.000/second, in multiples of Rp100.','pricePerSecond');
+  // v196 Kelipatan harga video & lagu Rp50 (keputusan user
+  // 2026-12-29): 100, 150, 200, ... sampai Rp10.000.
+  if(price===null||price<100||price>10000||price%50!==0)
+    return fail('Harga harus Rp100–Rp10.000/detik, kelipatan Rp50.',
+      'Price must be Rp100–Rp10.000/second, in multiples of Rp50.','pricePerSecond');
   const minMedia=parseNominalKetat(data.minMedia);
   if(minMedia===null||minMedia<2000||minMedia>MAKS_NOMINAL_PESAN
       ||minMedia%500!==0)
@@ -1406,7 +1408,7 @@ function ensureState(store){
       set.videoYoutube=true;
     const harga=parseNominalKetat(set.pricePerSecond);
     set.pricePerSecond=harga!==null&&harga>=100&&harga<=10000
-      &&harga%100===0?harga:DEFAULTS.pricePerSecond;
+      &&harga%50===0?harga:DEFAULTS.pricePerSecond;
     set.minMedia=nominalSah(set.minMedia,2000,DEFAULTS.minMedia);
     const durasi=set.maxDuration===null||set.maxDuration===''
       ?NaN:Number(set.maxDuration);
@@ -3354,7 +3356,7 @@ const pages = {
         <p class="overlay-mini-note manual-link-note">${TP('Penonton bisa tempel link manual tambahan. Mati: kolomnya disembunyikan.','Viewers can paste an extra manual link. Off: the field is hidden.')}</p>
         <p class="field-warning" role="status" data-video-source-warning ${set.videoOn&&(!set.videoYoutube||!set.videoTiktok)?'':'hidden'}>${!set.videoYoutube&&!set.videoTiktok?TP('Kedua sumber mati. Nyalakan satu atau matikan Video.','Both sources are off. Turn one on or turn Video off.'):TP(`Sumber ${!set.videoYoutube?'YouTube':'TikTok'} mati: gift ditolak sebelum bayar.`,`${!set.videoYoutube?'YouTube':'TikTok'} is off: gifts are rejected before payment.`)}</p>
         <div class="overlay-three">
-        <label>${TP('Harga/detik video & lagu','Video & song price/second')}<input name="pricePerSecond" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan value="${angkaRibuan(set.pricePerSecond)}" required aria-describedby="video-price-hint"><small class="field-hint" id="video-price-hint">${TP('Rp100–Rp10.000 · kelipatan Rp100','Rp100–Rp10.000 · multiples of Rp100')}</small></label>
+        <label>${TP('Harga/detik video & lagu','Video & song price/second')}<input name="pricePerSecond" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan value="${angkaRibuan(set.pricePerSecond)}" required aria-describedby="video-price-hint"><small class="field-hint" id="video-price-hint">${TP('Rp100–Rp10.000 · kelipatan Rp50','Rp100–Rp10.000 · multiples of Rp50')}</small></label>
         <label>${TP('Minimal video & lagu','Video & song minimum')}<input name="minMedia" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan value="${angkaRibuan(set.minMedia)}" required aria-describedby="video-min-hint"><small class="field-hint" id="video-min-hint">${TP('Kelipatan Rp500','Multiples of Rp500')}</small></label>
         <label>${TP('Durasi maks. video & lagu (menit)','Max. video & song duration (minutes)')}<input name="maxDurationMinutes" type="number" min="1" max="10" step="1" value="${Math.min(10,Math.max(1,Math.round(set.maxDuration/60)))}" required aria-describedby="video-duration-hint"><small class="field-hint" id="video-duration-hint">${TP('1–10 menit','1–10 minutes')}</small></label>
         </div>
