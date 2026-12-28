@@ -1292,6 +1292,7 @@ const pages = {
         <label>Volume suara alert <span data-alert-volume-count>${set.alertSoundVolume}%</span><input class="overlay-volume" name="alertSoundVolume" type="range" min="0" max="100" step="5" value="${set.alertSoundVolume}"></label>
         <button class="btn ghost btn-small" type="button" data-check-alert-sound ${set.alertSound?'':'disabled'}>Cek suara</button>
       </div>
+      <p class="overlay-note">Suara alert juga bunyi sekali saat gift besar ditahan menunggu persetujuan, supaya streamer langsung tahu ada yang harus diperiksa.</p>
       ${contohAlertHtml(set)}
       <div class="overlay-save-row">${belumDisimpanHtml()}<button class="btn" type="submit">Simpan</button></div><div class="form-result"></div></form>
       </div>`)}
@@ -2132,6 +2133,24 @@ function mulaiHeldExample(store,now=Date.now()){
 // dan kartu Contoh gift besar tertutup gift besar contoh lama.
 function giftContohSeed(q){ return String(q?.id||'').startsWith('contoh-'); }
 function heldGiftsAsli(store){ return heldGifts(store).filter(q=>!giftContohSeed(q)); }
+// v134 Suara alert gift besar ditahan: streamer langsung tahu ada
+// gift besar menunggu diperiksa uangnya, tidak hanya kartu oranye
+// diam di overlay. Suara koin yang sama, ikut toggle + volume
+// Suara alert, bunyi SEKALI per gift besar (kunci per gift), tidak
+// berulang tiap render ulang/sinkron tab. Gift besar berikutnya
+// yang baru ditahan bunyi lagi. Contoh gift besar bunyi saat
+// kartunya benar-benar tampil (bukan saat tombol dipencet dan
+// bukan saat tertutup gift besar asli); data contoh rute
+// *-contoh tidak bunyi. Langkah gift besar Tes overlay bunyi di
+// startOverlayTestPlayback seperti langkah pesan/video/lagu.
+function kunciSuaraGiftBesar(store,now=Date.now()){
+  const asli=heldGiftsAsli(store);
+  const kunci=asli.map(q=>'asli:'+q.id);
+  const contoh=asli.length?null:heldExampleAktif(store,now);
+  if(contoh&&contoh.startedAt)
+    kunci.push('contoh:'+(contoh.requestedAt||contoh.startedAt)+':'+contoh.amount);
+  return kunci;
+}
 function heldHtml(store,now=Date.now()){
   const held=heldGifts(store);
   const contoh=heldGiftsAsli(store).length?null:heldExampleAktif(store,now);
@@ -2629,7 +2648,7 @@ pages.kontrol=function(contoh=false){
 // Mesin putar overlay lokal. Timer teks/video, TTS browser, pause/skip/blur
 // disinkronkan antar tab lewat localStorage + peristiwa storage.
 const overlayState={id:null,refreshNonce:null,timer:null,finishAt:0,remainingMs:0,paused:false,spoken:new Set(),ttsReplayNonce:null,ttsReplayToken:0,
-  songId:null,songRefreshNonce:null,songTimer:null,songFinishAt:0,songRemainingMs:0,songPaused:false,songNoticeId:null,songNoticeSoundKey:null,songSettingsKey:null};
+  songId:null,songRefreshNonce:null,songTimer:null,songFinishAt:0,songRemainingMs:0,songPaused:false,songNoticeId:null,songNoticeSoundKey:null,songSettingsKey:null,heldSoundKeys:new Set()};
 function speakText(text){
   return new Promise(resolve=>{
     const estimate=Math.min(15000,1200+String(text).length*70);
@@ -2755,6 +2774,18 @@ async function startOverlayPlayback(){
     if(left>overlayState.finishAt-Date.now()) scheduleOverlayFinish(left);
   }else scheduleOverlayFinish(textDisplayMs(null));
 }
+function startHeldSoundPlayback(){
+  const stage=document.querySelector('.overlay-stage');
+  // Halaman overlay-contoh hanya contoh tampilan, tidak bunyi.
+  if(!stage||stage.classList.contains('contoh-latar')) return;
+  const store=loadStore();
+  if(!store.settings.alertSound) return;
+  for(const kunci of kunciSuaraGiftBesar(store)){
+    if(overlayState.heldSoundKeys.has(kunci)) continue;
+    overlayState.heldSoundKeys.add(kunci);
+    mainkanSuaraAlert(store.settings.alertSoundVolume);
+  }
+}
 let overlayTestTimer=null, overlayTestSoundKey=null, heldExampleTimer=null;
 function startOverlayTestPlayback(){
   clearTimeout(overlayTestTimer);
@@ -2769,7 +2800,7 @@ function startOverlayTestPlayback(){
   if(!stage) return;
   const store=loadStore(), step=stage.dataset.overlayTest;
   const soundKey=(store.overlayTest?.startedAt||'')+':'+step;
-  if(['teks','video','lagu'].includes(step) && store.settings.alertSound
+  if(['teks','video','lagu','gift-besar'].includes(step) && store.settings.alertSound
       && overlayTestSoundKey!==soundKey){
     overlayTestSoundKey=soundKey;
     mainkanSuaraAlert(store.settings.alertSoundVolume);
@@ -2804,6 +2835,7 @@ function syncOverlay(){
   const store=loadStore(); const item=currentGift(store);
   const stage=document.querySelector('.overlay-stage');
   if(!stage) return;
+  startHeldSoundPlayback();
   const sibuk=(item&&!giftContohSeed(item))||overlaySibuk(store);
   const testStep=sibuk?null:overlayTestStep(store);
   if((store.heldExample && !stage.querySelector('[data-held-contoh]')) || (!store.heldExample && stage.querySelector('[data-held-contoh]'))) { render(); return; }
@@ -3716,7 +3748,7 @@ function render(){
   // Render pertama selesai: tampilkan halaman utuh sekaligus,
   // jangan kerangka setengah jadi saat refresh (lihat index.html).
   document.documentElement.classList.add('siap');
-  if(route.startsWith('overlay')){ startOverlayPlayback(); startSongPlayback(); startSongNoticePlayback(); startOverlayTestPlayback(); }
+  if(route.startsWith('overlay')){ startOverlayPlayback(); startSongPlayback(); startSongNoticePlayback(); startOverlayTestPlayback(); startHeldSoundPlayback(); }
   // Pindah halaman mulai dari atas; render ulang halaman yang sama
   // (sesi Supabase, simpan form, tab lain) tetap di posisi semula,
   // halaman jangan terkadang membawa ke atas.
@@ -3764,4 +3796,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlaySibuk,heldGiftsAsli,giftContohSeed,peringatanBatasRendah,perbaruiStatusTesKedaluwarsa,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,perbaruiStatusTesKedaluwarsa,pages};
