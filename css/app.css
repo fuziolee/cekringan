@@ -2415,7 +2415,6 @@ body.contoh-mode .content{padding-bottom:0}
 /* v147 Overlay Pesan audit final: kontrol suara, pratinjau
    katalog penonton, coba/impor/ekspor kata, error per kolom. */
 .tts-controls{margin:4px 0 2px}
-.tts-volume-field{grid-column:1/-1}
 .tts-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .tts-head .btn{min-height:40px}
 .tts-controls .toggle-row{border-bottom:0;padding:8px 0 2px}
@@ -2469,4 +2468,21 @@ body.contoh-mode .content{padding-bottom:0}
   #overlay-panel-teks .banned-tools{grid-template-columns:minmax(0,1fr)}
   #overlay-panel-teks .banned-tools>label:first-child{grid-column:auto}
   #overlay-panel-teks .tts-head .btn{flex:1 1 100%}
+}
+
+/* v159 posisi kolom TTS Overlay Pesan: web kiri Nama
+   panggilan TTS, Kecepatan, Volume; kanan Pilihan suara
+   di samping nama, Pilihan bahasa suara di samping
+   kecepatan. HP urutan DOM satu kolom: nama, pilihan
+   suara, pilihan bahasa suara, kecepatan, volume.
+   v160 web Volume rapat ke atas di bawah Kecepatan:
+   bahasa suara membentang dua baris kanan supaya tinggi
+   kolomnya tidak menahan Volume di kiri. */
+@media(min-width:701px){
+  .tts-fields{align-items:start}
+  .tts-fields .tts-nickname-field{grid-column:1;grid-row:1}
+  .tts-fields .tts-gender-field{grid-column:2;grid-row:1}
+  .tts-fields .tts-rate-field{grid-column:1;grid-row:2}
+  .tts-fields .tts-language-field{grid-column:2;grid-row:2/4}
+  .tts-fields .tts-volume-field{grid-column:1;grid-row:3;margin-top:0}
 }
