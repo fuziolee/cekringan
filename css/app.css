@@ -1543,6 +1543,8 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 /* v65 Alert lagu: pesan di bawah nama pengirim dan nominal,
    sebelum judul lagu, sama di contoh, Tes overlay, dan asli. */
 .song-notice .song-pesan{color:#cbd5e1;font-weight:400;overflow-wrap:anywhere}
+/* v189 Link khusus di notif lagu rapat seperti baris lain. */
+.song-notice .manual-link{margin:2px 0}
 .song-notice.alert-bentuk-tulisan .song-pesan{color:inherit}
 
 /* v67 Kartu oranye gift besar tidak dobel dan tidak terpotong:
