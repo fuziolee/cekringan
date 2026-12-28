@@ -340,6 +340,12 @@ function validateTextSettings({minText,minTts,textCatalog,words,ttsOn=true,ttsVo
   if(nickname.length>30)
     return fail('Nama panggilan TTS maksimal 30 huruf.',
       'TTS nickname is limited to 30 characters.','ttsNickname');
+  // v164 Nama panggilan emoji/simbol saja tidak bisa
+  // dibacakan; tolak jelas, jangan lolos lalu hilang dari
+  // bacaan. Kosong tetap boleh dan memakai nama profil.
+  if(nickname&&!/[\p{L}\p{N}]/u.test(teksUntukSuara(nickname)))
+    return fail('Nama panggilan TTS harus berisi huruf atau angka yang bisa dibacakan, bukan emoji/simbol saja.',
+      'TTS nickname must contain letters or numbers that can be read aloud, not only emoji/symbols.','ttsNickname');
   if(nickname&&findBannedInWords([...DEFAULT_BANNED,...cleaned.words],nickname))
     return fail('Nama panggilan TTS mengandung kata terlarang.',
       'TTS nickname contains a banned word.','ttsNickname');
@@ -2241,7 +2247,7 @@ const pages = {
             <input class="overlay-volume" name="ttsVolume" type="range" min="0" max="100" step="5" value="${set.ttsVolume??100}" ${set.ttsOn?'':'disabled'}>
             <small class="field-warning" data-tts-volume-warning ${set.ttsOn&&Number(set.ttsVolume)===0?'':'hidden'}>${TP('Volume 0%, suara pesan tidak akan terdengar.','Volume is 0%, message voice will not be heard.')}</small></label>
           </div>
-          <p class="tts-caption"><span>${TP('Yang dibacakan','Read aloud')}:</span> <b data-tts-caption>${esc(teksUntukSuara(set.ttsNickname||store.profile.name))} ada cekring dari Sari sepuluh ribu rupiah, pesan: semangat live-nya bang!</b></p>
+          <p class="tts-caption"><span>${TP('Yang dibacakan','Read aloud')}:</span> <b data-tts-caption>${esc(namaStreamerUntukSuara(set.ttsNickname,store.profile.name))} ada cekring dari Sari sepuluh ribu rupiah, pesan: semangat live-nya bang!</b></p>
           <p class="overlay-mini-note" data-tts-status role="status"></p>
         </div>
         <div class="overlay-two">
@@ -4164,9 +4170,15 @@ function teksUntukSuara(text){
 // dari kalimat jadi. Nama pengirim/panggilan yang mengandung
 // ", pesan:" atau ", ada cekring" tidak bisa menggeser label
 // pesan. v163 Satu kalimat utuh tanpa jeda buatan.
+// v164 Nama panggilan lama yang hanya emoji/simbol bersih
+// jadi kosong; bacaan dan caption kembali ke nama profil,
+// bukan menghilangkan nama streamer sama sekali.
+function namaStreamerUntukSuara(namaPanggilan,namaProfil){
+  return teksUntukSuara(namaPanggilan)||teksUntukSuara(namaProfil)||'';
+}
 function potonganBacaanPesan(item,settings={},namaStreamer=''){
   const pesan=teksUntukSuara(item?.message||'');
-  const streamer=teksUntukSuara(settings?.ttsNickname||namaStreamer||'');
+  const streamer=namaStreamerUntukSuara(settings?.ttsNickname,namaStreamer);
   const pengirim=teksUntukSuara(item?.name||'');
   const pembuka=(streamer?streamer+' ada cekring':'Ada cekring')
     +(pengirim?' dari '+pengirim:'')
@@ -4938,7 +4950,7 @@ function perbaruiPanelPesan(form){
     // v161 Caption memakai pembersihan yang sama dengan
     // bacaan asli, jadi angka/simbol/emoji di nama panggilan
     // tidak membuat caption beda dari yang dibacakan.
-    const nama=teksUntukSuara(draft.ttsNickname||store.profile.name||'');
+    const nama=namaStreamerUntukSuara(draft.ttsNickname,store.profile.name);
     caption.textContent=(nama?nama+' ada cekring':'Ada cekring')
       +' dari Sari sepuluh ribu rupiah, pesan: semangat live-nya bang!';
   }
@@ -5868,10 +5880,16 @@ function bind(){
   }));
   document.querySelectorAll('[data-item-field]').forEach(field=>field.addEventListener('click',event=>{
     const list=field.querySelector('.item-list');
+    // v164 Tambah/hapus kolom mengubah isi form, jadi form
+    // diberi peristiwa input sesudah kolom berubah. Tanpa
+    // ini pratinjau katalog dan peringatan panel Pesan basi
+    // sampai streamer mengetik lagi.
+    const beriTahuForm=()=>field.dispatchEvent(
+      new Event('input',{bubbles:true}));
     if(event.target.closest('[data-remove-item]')){
       const col=event.target.closest('.item-col');
       if(list.children.length>1) col.remove(); else col.querySelector('input').value='';
-      perbaruiItemList(field);
+      perbaruiItemList(field); beriTahuForm();
       return;
     }
     if(event.target.closest('[data-add-item]')){
@@ -5879,7 +5897,7 @@ function bind(){
       if(maks&&list.children.length>=maks) return;
       list.insertAdjacentHTML('beforeend',itemColHtml(field.dataset.itemField,'',
         {type:field.dataset.itemType,placeholder:field.dataset.itemPlaceholder,label:field.dataset.itemLabel,index:list.children.length}));
-      perbaruiItemList(field);
+      perbaruiItemList(field); beriTahuForm();
       list.lastElementChild.querySelector('input').focus();
     }
   }));
