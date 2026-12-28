@@ -2303,3 +2303,11 @@ body.contoh-mode .content{padding-bottom:0}
   .appearance-form .contoh-stage{min-height:184px}
   .contoh-card,.contoh-notice,.contoh-held{width:calc(100% - 16px)}
 }
+
+/* v144 Dua kartu link digabung satu kartu Link berisi dua
+   bagian atas-bawah, dipisah garis, tanpa kotak di dalam kotak. */
+.link-bagian h3{margin:0 0 6px;font-size:16px}
+.link-bagian p{margin:0}
+.link-bagian+.link-bagian{margin-top:18px;padding-top:18px;
+  border-top:1px solid var(--line)}
+.link-bagian .overlay-mini-note{margin-top:10px}
