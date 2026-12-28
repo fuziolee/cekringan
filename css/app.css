@@ -1577,10 +1577,6 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 
 /* v73 Overlay Pesan: judul Kata terlarang rapat dengan teks
    penjelasan di bawahnya, Kata tambahan rapat sesudah teks itu. */
-#overlay-panel-teks .text-settings-form>h3{margin:18px 0 2px}
-#overlay-panel-teks .text-settings-form>h3+p{margin:0}
-#overlay-panel-teks .text-settings-form>h3+p+.item-field{margin-top:12px}
-#overlay-panel-teks .text-settings-form>h3+p+.item-field>.item-label{margin-top:0}
 
 /* v75 Pemberitahuan berhasil untuk semua tombol Simpan dan tombol
    ubah yang fungsinya sama.
@@ -2440,4 +2436,36 @@ body.contoh-mode .content{padding-bottom:0}
   .banned-tools .btn{width:100%;padding-left:8px;padding-right:8px}
   .tts-head{align-items:stretch}
   .tts-head .btn{flex:1}
+}
+
+/* v153 Overlay Pesan cek ulang: caption bacaan hidup,
+   pratinjau katalog tidak bisa dipencet, kata tambahan
+   bisa dicari dan digeser, HP320 tidak meluber. */
+.tts-caption{margin:12px 0 0;padding:12px 14px;border-left:4px solid var(--accent);
+  background:var(--soft);border-radius:0 12px 12px 0;color:var(--ink);
+  overflow-wrap:anywhere}
+.tts-caption span{color:var(--muted);font-weight:700}
+.text-catalog-preview .catalog:disabled{cursor:default;opacity:1}
+.banned-note{margin:18px 0 0}
+.banned-search{margin-top:12px}
+#overlay-panel-teks [data-item-field="words"] .item-list{
+  max-height:328px;overflow-y:auto;overscroll-behavior:contain;
+  padding-right:4px}
+#overlay-panel-teks .text-settings-form label,
+#overlay-panel-teks .text-settings-form .item-col,
+#overlay-panel-teks .text-settings-form .overlay-two>*{min-width:0}
+#overlay-panel-teks .text-settings-form input{min-width:0}
+:root[data-theme="gelap"] .tts-caption{background:#2a1a0c;color:#ffedd5}
+:root[data-theme="gelap"] .overlay-tabs button{color:#c3d0e4}
+:root[data-theme="gelap"] .overlay-tabs button.active{color:#fff}
+@media(max-width:380px){
+  #overlay-panel-teks .text-settings-form{padding-left:14px;padding-right:14px}
+  #overlay-panel-teks [data-item-field="words"] .item-list,
+  #overlay-panel-teks [data-item-field="textCatalog"] .item-list{
+    grid-template-columns:minmax(0,1fr)}
+  #overlay-panel-teks .text-catalog-preview .gift{
+    grid-template-columns:repeat(2,minmax(0,1fr))}
+  #overlay-panel-teks .banned-tools{grid-template-columns:minmax(0,1fr)}
+  #overlay-panel-teks .banned-tools>label:first-child{grid-column:auto}
+  #overlay-panel-teks .tts-head .btn{flex:1 1 100%}
 }
