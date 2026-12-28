@@ -2208,21 +2208,21 @@ const pages = {
         <div class="tts-controls" data-tts-controls>
           <div class="tts-head"><b>${TP('Suara pembaca pesan','Message reader voice')}</b>
           <button class="btn ghost btn-small" type="button" data-check-tts ${set.ttsOn&&Number(set.ttsVolume)>0?'':'disabled'}>${TP('Cek suara pesan','Test message voice')}</button></div>
-          <div class="overlay-two">
-          <label>${TP('Nama panggilan TTS','TTS nickname')}<input name="ttsNickname" type="text" maxlength="30" autocomplete="off" placeholder="${TP('Contoh: Budi','Example: Budi')}" value="${esc(set.ttsNickname||'')}" ${set.ttsOn?'':'disabled'}>
+          <div class="overlay-two tts-fields">
+          <label class="tts-nickname-field">${TP('Nama panggilan TTS','TTS nickname')}<input name="ttsNickname" type="text" maxlength="30" autocomplete="off" placeholder="${TP('Contoh: Budi','Example: Budi')}" value="${esc(set.ttsNickname||'')}" ${set.ttsOn?'':'disabled'}>
             <small class="field-hint">${TP('Nama pendek yang dibacakan. Kosongkan untuk memakai nama streamer profil.','Short name read aloud. Leave empty to use the profile streamer name.')}</small></label>
-          <label>${TP('Kecepatan','Speed')} <span data-tts-rate-count>${Number(set.ttsRate||1).toFixed(1).replace('.',',')}×</span>
-            <input class="overlay-volume" name="ttsRate" type="range" min="0.7" max="1.3" step="0.1" value="${set.ttsRate||1}" ${set.ttsOn?'':'disabled'}></label>
-          <label>${TP('Pilihan suara','Voice choice')}<select name="ttsVoiceGender" ${set.ttsOn?'':'disabled'}>
+          <label class="tts-gender-field">${TP('Pilihan suara','Voice choice')}<select name="ttsVoiceGender" ${set.ttsOn?'':'disabled'}>
             <option value="wanita" ${normalkanJenisSuara(set.ttsVoiceGender)==='wanita'?'selected':''}>${TP('Wanita','Female')}</option>
             <option value="pria" ${normalkanJenisSuara(set.ttsVoiceGender)==='pria'?'selected':''}>${TP('Pria','Male')}</option>
           </select>
             <small class="field-hint">${TP('Bawaan Wanita.','Female by default.')}</small></label>
-          <label>${TP('Pilihan bahasa suara','Voice language choice')}<select name="ttsVoice" ${set.ttsOn?'':'disabled'}>
+          <label class="tts-language-field">${TP('Pilihan bahasa suara','Voice language choice')}<select name="ttsVoice" ${set.ttsOn?'':'disabled'}>
             <option value="" ${!normalkanPilihanSuara(set.ttsVoice)?'selected':''}>${TP('Otomatis bahasa Indonesia','Automatic Indonesian')}</option>
             ${normalkanPilihanSuara(set.ttsVoice)?`<option value="${esc(normalkanPilihanSuara(set.ttsVoice))}" selected>${esc(normalkanPilihanSuara(set.ttsVoice))}</option>`:''}
           </select>
             <small class="field-hint" data-tts-voice-note>${TP('Browser ini belum melaporkan suara. Pencet Cek suara pesan untuk memeriksa.','No voices reported by this browser yet. Test the voice to check.')}</small></label>
+          <label class="tts-rate-field">${TP('Kecepatan','Speed')} <span data-tts-rate-count>${Number(set.ttsRate||1).toFixed(1).replace('.',',')}×</span>
+            <input class="overlay-volume" name="ttsRate" type="range" min="0.7" max="1.3" step="0.1" value="${set.ttsRate||1}" ${set.ttsOn?'':'disabled'}></label>
           <label class="tts-volume-field">${TP('Volume suara pesan','Message voice volume')} <span data-tts-volume-count>${set.ttsVolume??100}%</span>
             <input class="overlay-volume" name="ttsVolume" type="range" min="0" max="100" step="5" value="${set.ttsVolume??100}" ${set.ttsOn?'':'disabled'}>
             <small class="field-warning" data-tts-volume-warning ${set.ttsOn&&Number(set.ttsVolume)===0?'':'hidden'}>${TP('Volume 0%, suara pesan tidak akan terdengar.','Volume is 0%, message voice will not be heard.')}</small></label>
