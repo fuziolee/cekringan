@@ -11,7 +11,7 @@ const DEFAULTS = {
   queueMaxCount: 20, queueMaxWaitMinutes: 30, giftClosed:false,
   mainQueueMode:'tanpa-batas', mainQueueMaxCount:20, mainQueueMaxWaitMinutes:30,
   songQueueMode:'tanpa-batas', songQueueMaxCount:20, songQueueMaxWaitMinutes:30,
-  ttsOn: true, ttsBeforeVideo: true, ttsVoice:'wanita', ttsLanguage:'id-ID', ttsRate:1, ttsVolume:100, ttsNickname:'',
+  ttsOn: true, ttsBeforeVideo: true, ttsVoice:'', ttsVoiceGender:'wanita', ttsRate:1, ttsVolume:100, ttsNickname:'',
   videoOn: false, videoYoutube: true, videoTiktok: true, videoVolume: 70,
   songOn: false, milestoneOn: false,
   songStay: true, songListOn: true, songListMax: 4,
@@ -250,12 +250,30 @@ function cleanBannedWords(words,language='id'){
   }
   return {ok:true,words:out};
 }
-// v155 Pilihan suara Wanita/Pria bawaan Wanita dan bahasa
-// suara bisa dipilih (user 2026-12-28), bawaan Bahasa
-// Indonesia. Nilai dibaca langsung dari kolomnya, jadi
-// mematikan suara lalu Simpan tidak menghapus pilihan.
-const BAHASA_SUARA=['id-ID','en-US','ms-MY','ar-SA','ja-JP','ko-KR','zh-CN'];
-function validateTextSettings({minText,minTts,textCatalog,words,ttsOn=true,ttsVoice='wanita',ttsLanguage='id-ID',ttsRate=1,ttsVolume=100,ttsNickname='',language='id'}={}){
+// v157 Dua kolom suara yang berbeda (user 2026-12-28):
+// Pilihan suara Wanita/Pria, bawaan Wanita, dan Pilihan
+// bahasa suara seperti sebelumnya berisi suara asli
+// browser/OBS dengan bawaan Otomatis bahasa Indonesia.
+// Nilai bahasa kosong berarti otomatis; nilai lain adalah
+// voiceURI/nama suara pilihan streamer. Nilai dibaca
+// langsung dari kolomnya, jadi mematikan suara lalu Simpan
+// tidak menghapus pilihan. Nilai lama Wanita/Pria yang
+// sempat tersimpan di tts_voice dipindah ke kolom jenis.
+const SUARA_WANITA=/female|wanita|perempuan|gadis|damayanti|zira|hazel|aria|jenny|sonia|neerja|samantha|karen|moira|fiona|veena|lekha/i;
+const SUARA_PRIA=/\bmale\b|pria|laki-laki|andika|david|mark\b|george|daniel|alex\b|fred\b|thomas/i;
+function normalkanPilihanSuara(v){
+  const nilai=String(v||'').trim().slice(0,200);
+  return nilai==='wanita'||nilai==='pria'?'':nilai;
+}
+function normalkanJenisSuara(v){
+  return String(v||'').trim().toLowerCase()==='pria'?'pria':'wanita';
+}
+function jenisSuaraDariNama(nama){
+  const teks=String(nama||'');
+  const wanita=SUARA_WANITA.test(teks), pria=SUARA_PRIA.test(teks);
+  return wanita===pria?'':wanita?'wanita':'pria';
+}
+function validateTextSettings({minText,minTts,textCatalog,words,ttsOn=true,ttsVoice='',ttsVoiceGender='wanita',ttsRate=1,ttsVolume=100,ttsNickname='',language='id'}={}){
   const en=language==='en';
   const fail=(id,enText,field,fieldIndex)=>({ok:false,
     reason:en?enText:id,field,fieldIndex});
@@ -293,8 +311,7 @@ function validateTextSettings({minText,minTts,textCatalog,words,ttsOn=true,ttsVo
       return fail(`Nominal katalog ke-${i+1} ${rp(n)} sama dengan katalog sebelumnya.`,
         `Catalog amount ${i+1} ${rp(n)} duplicates an earlier amount.`,'textCatalog',i);
   }
-  const voice=ttsVoice==='pria'?'pria':'wanita';
-  const voiceLanguage=BAHASA_SUARA.includes(ttsLanguage)?ttsLanguage:'id-ID';
+  const voice=normalkanPilihanSuara(ttsVoice);
   const rate=Number(ttsRate), volume=Number(ttsVolume);
   if(!Number.isFinite(rate)||rate<0.7||rate>1.3)
     return fail('Kecepatan suara pesan harus 0,7 sampai 1,3 kali.',
@@ -313,7 +330,8 @@ function validateTextSettings({minText,minTts,textCatalog,words,ttsOn=true,ttsVo
       'TTS nickname contains a banned word.','ttsNickname');
   const sorted=[...catalog].sort((a,b)=>a-b);
   return {ok:true,minText,minTts,textCatalog:sorted,words:cleaned.words,
-    ttsOn:!!ttsOn,ttsVoice:voice,ttsLanguage:voiceLanguage,
+    ttsOn:!!ttsOn,ttsVoice:voice,
+    ttsVoiceGender:normalkanJenisSuara(ttsVoiceGender),
     ttsRate:Math.round(rate*10)/10,ttsVolume,ttsNickname:nickname,
     warning:ttsOn&&minTts>Math.max(...sorted)
       ?(en?'Minimum TTS is above every catalog amount: no catalog gift gets message voice. Raise the catalog or lower minimum TTS.'
@@ -599,7 +617,7 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,son
     song:{currentId:null,paused:false,muted:false,refreshNonce:0,history:[]}},
   settings:{minText:DEFAULTS.minText,pricePerSecond:DEFAULTS.pricePerSecond,minMedia:DEFAULTS.minMedia,
     maxDuration:DEFAULTS.maxDuration,catalog:[...DEFAULTS.catalog],textCatalog:[...DEFAULTS.textCatalog],
-    ttsOn:DEFAULTS.ttsOn,ttsBeforeVideo:DEFAULTS.ttsBeforeVideo,ttsVoice:DEFAULTS.ttsVoice,ttsLanguage:DEFAULTS.ttsLanguage,ttsRate:DEFAULTS.ttsRate,ttsVolume:DEFAULTS.ttsVolume,ttsNickname:DEFAULTS.ttsNickname,minTts:DEFAULTS.minTts,autoplayLimit:DEFAULTS.autoplayLimit,
+    ttsOn:DEFAULTS.ttsOn,ttsBeforeVideo:DEFAULTS.ttsBeforeVideo,ttsVoice:DEFAULTS.ttsVoice,ttsVoiceGender:DEFAULTS.ttsVoiceGender,ttsRate:DEFAULTS.ttsRate,ttsVolume:DEFAULTS.ttsVolume,ttsNickname:DEFAULTS.ttsNickname,minTts:DEFAULTS.minTts,autoplayLimit:DEFAULTS.autoplayLimit,
     queueMode:DEFAULTS.queueMode,queueMaxCount:DEFAULTS.queueMaxCount,queueMaxWaitMinutes:DEFAULTS.queueMaxWaitMinutes,giftClosed:DEFAULTS.giftClosed,
     mainQueueMode:DEFAULTS.mainQueueMode,mainQueueMaxCount:DEFAULTS.mainQueueMaxCount,mainQueueMaxWaitMinutes:DEFAULTS.mainQueueMaxWaitMinutes,
     songQueueMode:DEFAULTS.songQueueMode,songQueueMaxCount:DEFAULTS.songQueueMaxCount,songQueueMaxWaitMinutes:DEFAULTS.songQueueMaxWaitMinutes,
@@ -648,7 +666,21 @@ function ensureState(store){
       store.settings[prefix+'QueueMaxWaitMinutes']=store.settings.queueMaxWaitMinutes;
     }
   }
+  const jenisSuaraLama=['wanita','pria'].includes(store.settings?.ttsVoice)
+    ?store.settings.ttsVoice:'';
+  const jenisDariSuaraLama=store.settings?.ttsVoiceGender===undefined
+    ?jenisSuaraDariNama(store.settings?.ttsVoice):'';
   store.settings=isiBawaan(store.settings||{},STATE_TEMPLATE.settings);
+  // v157 Jenis suara dan bahasa suara dua kolom sendiri.
+  // Nilai Wanita/Pria lama di tts_voice dipindah, bukan
+  // dibuang; suara spesifik lama yang namanya jelas juga
+  // menentukan jenisnya supaya pilihan streamer tidak berubah.
+  if(jenisSuaraLama||jenisDariSuaraLama)
+    store.settings.ttsVoiceGender=jenisSuaraLama||jenisDariSuaraLama;
+  store.settings.ttsVoiceGender=
+    normalkanJenisSuara(store.settings.ttsVoiceGender);
+  store.settings.ttsVoice=normalkanPilihanSuara(store.settings.ttsVoice);
+  delete store.settings.ttsLanguage;
   store.milestone=isiBawaan(store.milestone||{},STATE_TEMPLATE.milestone);
   store.subathon=isiBawaan(store.subathon||{},STATE_TEMPLATE.subathon);
   store.subscription=isiBawaan(store.subscription||{},STATE_TEMPLATE.subscription);
@@ -1317,7 +1349,7 @@ function validasiFormSimpan(form){
       textCatalog:data.getAll('textCatalog'),words:data.getAll('words'),
       ttsOn:!!data.get('ttsOn'),
       ttsVoice:form.querySelector('[name=ttsVoice]')?.value,
-      ttsLanguage:form.querySelector('[name=ttsLanguage]')?.value,
+      ttsVoiceGender:form.querySelector('[name=ttsVoiceGender]')?.value,
       ttsRate:form.querySelector('[name=ttsRate]')?.value,
       ttsVolume:form.querySelector('[name=ttsVolume]')?.value,
       ttsNickname:form.querySelector('[name=ttsNickname]')?.value,
@@ -1638,11 +1670,15 @@ function applyStreamerRows(store,user,streamer,settings){
     if(settings.gift_closed!==undefined&&settings.gift_closed!==null)
       set.giftClosed=!!settings.gift_closed;
     set.ttsOn=settings.tts_enabled; set.ttsBeforeVideo=settings.tts_timing!=='after';
+    if(settings.tts_voice_gender!==undefined
+        &&settings.tts_voice_gender!==null)
+      set.ttsVoiceGender=normalkanJenisSuara(settings.tts_voice_gender);
+    else if(['wanita','pria'].includes(settings.tts_voice))
+      set.ttsVoiceGender=settings.tts_voice;
+    else if(settings.tts_voice&&jenisSuaraDariNama(settings.tts_voice))
+      set.ttsVoiceGender=jenisSuaraDariNama(settings.tts_voice);
     if(settings.tts_voice!==undefined&&settings.tts_voice!==null)
-      set.ttsVoice=settings.tts_voice==='pria'?'pria':'wanita';
-    if(settings.tts_language!==undefined&&settings.tts_language!==null)
-      set.ttsLanguage=BAHASA_SUARA.includes(settings.tts_language)
-        ?settings.tts_language:'id-ID';
+      set.ttsVoice=normalkanPilihanSuara(settings.tts_voice);
     if(Number(settings.tts_rate)>=0.7&&Number(settings.tts_rate)<=1.3) set.ttsRate=Number(settings.tts_rate);
     if(Number(settings.tts_volume)>=0&&Number(settings.tts_volume)<=100) set.ttsVolume=Math.round(Number(settings.tts_volume));
     if(settings.tts_nickname!==undefined) set.ttsNickname=String(settings.tts_nickname||'').slice(0,30);
@@ -1819,8 +1855,9 @@ async function saveStreamerToSupabase(store,bagian='semua',client=getSupabase())
         alert_horizontal_position:set.alertHorizontalPosition||DEFAULTS.alertHorizontalPosition,
         alert_animation:set.alertAnimation,alert_sound_enabled:set.alertSound,
         alert_sound_volume:set.alertSoundVolume},
-      pesan:{tts_enabled:set.ttsOn,tts_voice:set.ttsVoice==='pria'?'pria':'wanita',
-        tts_language:BAHASA_SUARA.includes(set.ttsLanguage)?set.ttsLanguage:'id-ID',
+      pesan:{tts_enabled:set.ttsOn,
+        tts_voice:normalkanPilihanSuara(set.ttsVoice),
+        tts_voice_gender:normalkanJenisSuara(set.ttsVoiceGender),
         tts_rate:set.ttsRate||1,tts_volume:set.ttsVolume??100,
         tts_nickname:set.ttsNickname||null,
         min_text_amount:set.minText,
@@ -2174,18 +2211,19 @@ const pages = {
           <div class="overlay-two">
           <label>${TP('Nama panggilan TTS','TTS nickname')}<input name="ttsNickname" type="text" maxlength="30" autocomplete="off" placeholder="${TP('Contoh: Budi','Example: Budi')}" value="${esc(set.ttsNickname||'')}" ${set.ttsOn?'':'disabled'}>
             <small class="field-hint">${TP('Nama pendek yang dibacakan. Kosongkan untuk memakai nama streamer profil.','Short name read aloud. Leave empty to use the profile streamer name.')}</small></label>
-          <label>${TP('Pilihan suara','Voice choice')}<select name="ttsVoice" ${set.ttsOn?'':'disabled'}>
-            <option value="wanita" ${set.ttsVoice!=='pria'?'selected':''}>${TP('Wanita','Female')}</option>
-            <option value="pria" ${set.ttsVoice==='pria'?'selected':''}>${TP('Pria','Male')}</option>
-          </select>
-            <small class="field-hint">${TP('Bawaan Wanita.','Female by default.')}</small></label>
-          <label>${TP('Bahasa suara','Voice language')}<select name="ttsLanguage" ${set.ttsOn?'':'disabled'}>
-            ${[['id-ID','Bahasa Indonesia','Indonesian'],['en-US','Inggris','English'],['ms-MY','Melayu','Malay'],['ar-SA','Arab','Arabic'],['ja-JP','Jepang','Japanese'],['ko-KR','Korea','Korean'],['zh-CN','Mandarin','Mandarin']].map(([v,id,en])=>`<option value="${v}" ${(set.ttsLanguage||'id-ID')===v?'selected':''}>${TP(id,en)}</option>`).join('')}
-          </select>
-            <small class="field-hint" data-tts-voice-note>${TP('Bawaan Bahasa Indonesia; browser/OBS memakai suara sesuai pilihan dan bahasa bila tersedia.','Indonesian by default; the browser/OBS uses a voice matching the choice and language when available.')}</small></label>
           <label>${TP('Kecepatan','Speed')} <span data-tts-rate-count>${Number(set.ttsRate||1).toFixed(1).replace('.',',')}×</span>
             <input class="overlay-volume" name="ttsRate" type="range" min="0.7" max="1.3" step="0.1" value="${set.ttsRate||1}" ${set.ttsOn?'':'disabled'}></label>
-          <label>${TP('Volume suara pesan','Message voice volume')} <span data-tts-volume-count>${set.ttsVolume??100}%</span>
+          <label>${TP('Pilihan suara','Voice choice')}<select name="ttsVoiceGender" ${set.ttsOn?'':'disabled'}>
+            <option value="wanita" ${normalkanJenisSuara(set.ttsVoiceGender)==='wanita'?'selected':''}>${TP('Wanita','Female')}</option>
+            <option value="pria" ${normalkanJenisSuara(set.ttsVoiceGender)==='pria'?'selected':''}>${TP('Pria','Male')}</option>
+          </select>
+            <small class="field-hint">${TP('Bawaan Wanita.','Female by default.')}</small></label>
+          <label>${TP('Pilihan bahasa suara','Voice language choice')}<select name="ttsVoice" ${set.ttsOn?'':'disabled'}>
+            <option value="" ${!normalkanPilihanSuara(set.ttsVoice)?'selected':''}>${TP('Otomatis bahasa Indonesia','Automatic Indonesian')}</option>
+            ${normalkanPilihanSuara(set.ttsVoice)?`<option value="${esc(normalkanPilihanSuara(set.ttsVoice))}" selected>${esc(normalkanPilihanSuara(set.ttsVoice))}</option>`:''}
+          </select>
+            <small class="field-hint" data-tts-voice-note>${TP('Browser ini belum melaporkan suara. Pencet Cek suara pesan untuk memeriksa.','No voices reported by this browser yet. Test the voice to check.')}</small></label>
+          <label class="tts-volume-field">${TP('Volume suara pesan','Message voice volume')} <span data-tts-volume-count>${set.ttsVolume??100}%</span>
             <input class="overlay-volume" name="ttsVolume" type="range" min="0" max="100" step="5" value="${set.ttsVolume??100}" ${set.ttsOn?'':'disabled'}>
             <small class="field-warning" data-tts-volume-warning ${set.ttsOn&&Number(set.ttsVolume)===0?'':'hidden'}>${TP('Volume 0%, suara pesan tidak akan terdengar.','Volume is 0%, message voice will not be heard.')}</small></label>
           </div>
@@ -4117,49 +4155,42 @@ function perkiraanTtsMs(text,rate=1){
   const jeda=Math.max(0,potongan.length-1)*JEDA_TTS_MS;
   return Math.ceil((900+bersih.length*82)/kecepatan)+jeda;
 }
-// v155 Pilihan suara Wanita/Pria bawaan Wanita, bahasa
-// suara bisa dipilih (user 2026-12-28), bawaan Bahasa
-// Indonesia. Nama suara yang dikenal antara lain Gadis,
-// Damayanti, dan Andika.
-// Bila browser tidak menandai jenis suara, suara bahasa
-// pilihan dipakai dan namanya dilaporkan sesudah Cek
-// suara, tidak diganti diam-diam.
-const SUARA_WANITA=/female|wanita|perempuan|gadis|damayanti|zira|hazel|aria|jenny|sonia|neerja|zira|samantha|karen|moira|fiona|veena|lekha/i;
-const SUARA_PRIA=/\bmale\b|pria|laki-laki|andika|david|mark\b|george|daniel|alex\b|fred\b|thomas/i;
-function infoSuaraPesan(voices,bahasa='id-ID',pilihan='wanita'){
+// v157 Pilihan bahasa suara seperti sebelumnya: suara
+// asli browser/OBS dipilih streamer dari dropdown sendiri.
+// Kosong berarti Otomatis bahasa Indonesia, lalu jenis
+// Wanita/Pria dari kolom terpisah menentukan suara otomatis
+// yang diutamakan. Suara spesifik pilihan streamer tetap
+// dipakai. Bila suara itu tidak ada di perangkat ini,
+// catatan panel menyebut suara yang akhirnya dipakai.
+function infoSuaraPesan(voices,pilihan='',jenis='wanita'){
   const daftar=[...(voices||[])];
   if(!daftar.length) return null;
-  const mauPria=pilihan==='pria';
-  const target=BAHASA_SUARA.includes(bahasa)?bahasa:'id-ID';
-  const awalan=target.split('-')[0].toLowerCase();
-  const bahasaCocok=v=>(v.lang||'').toLowerCase()===target.toLowerCase()
-    ||(awalan==='id'&&/indonesia/i.test(v.name||''));
-  const awalanCocok=v=>new RegExp('^'+awalan+'([-_]|$)','i')
-    .test(v.lang||'')||(awalan==='id'&&/indonesia/i.test(v.name||''));
+  const mau=normalkanPilihanSuara(pilihan);
+  const jenisMau=normalkanJenisSuara(jenis);
   const indo=v=>/^id([-_]|$)/i.test(v.lang||'')
     ||/indonesia/i.test(v.name||'');
   const wanita=v=>SUARA_WANITA.test(v.name||'');
   const pria=v=>SUARA_PRIA.test(v.name||'');
-  const cocok=mauPria?pria:wanita;
-  const lawan=mauPria?wanita:pria;
-  const voice=daftar.find(v=>bahasaCocok(v)&&cocok(v))
-    ||daftar.find(v=>awalanCocok(v)&&cocok(v))
+  const cocok=v=>jenisMau==='pria'?pria(v):wanita(v);
+  const lawan=v=>jenisMau==='pria'?wanita(v):pria(v);
+  const terpilih=mau?daftar.find(v=>
+    (v.voiceURI||'')===mau||(v.name||'')===mau):null;
+  const voice=terpilih
     ||daftar.find(v=>indo(v)&&cocok(v))
-    ||daftar.find(v=>bahasaCocok(v)&&!lawan(v))
-    ||daftar.find(v=>awalanCocok(v)&&!lawan(v))
     ||daftar.find(v=>indo(v)&&!lawan(v))
     ||daftar.find(v=>cocok(v))
-    ||daftar.find(v=>bahasaCocok(v))
     ||daftar.find(v=>indo(v))
     ||daftar.find(v=>v.default)||daftar[0]||null;
   return voice?{voice,name:voice.name||'',lang:voice.lang||'',
-    bahasa:target,bahasaSesuai:awalanCocok(voice),
-    pilihan:mauPria?'pria':'wanita',sesuaiPilihan:cocok(voice),
-    indonesia:indo(voice),wanita:wanita(voice),pria:pria(voice)}:null;
+    indonesia:indo(voice),wanita:wanita(voice),pria:pria(voice),
+    jenis:jenisMau,jenisCocok:cocok(voice),
+    otomatis:!mau,terpilih:!!terpilih,
+    pilihanHilang:!!mau&&!terpilih}:null;
 }
-function pilihSuaraPesan(bahasa='id-ID',pilihan='wanita'){
+function pilihSuaraPesan(pilihan='',jenis='wanita'){
   if(typeof speechSynthesis==='undefined') return null;
-  return infoSuaraPesan(speechSynthesis.getVoices?.()||[],bahasa,pilihan)?.voice||null;
+  return infoSuaraPesan(speechSynthesis.getVoices?.()||[],
+    pilihan,jenis)?.voice||null;
 }
 let ttsSpeakToken=0;
 async function speakText(text,settings={}){
@@ -4175,7 +4206,8 @@ async function speakText(text,settings={}){
   }
   const token=++ttsSpeakToken;
   const potongan=potonganAwal;
-  const infoSuara=infoSuaraPesan(speechSynthesis.getVoices?.()||[],settings.ttsLanguage,settings.ttsVoice);
+  const infoSuara=infoSuaraPesan(speechSynthesis.getVoices?.()||[],
+    settings.ttsVoice,settings.ttsVoiceGender);
   const voice=infoSuara?.voice||null;
   try{
     speechSynthesis.cancel();
@@ -4186,8 +4218,7 @@ async function speakText(text,settings={}){
         let done=false;
         const finish=nilai=>{ if(!done){done=true;resolve(nilai);} };
         const utter=new SpeechSynthesisUtterance(potongan[i]);
-        utter.lang=BAHASA_SUARA.includes(settings.ttsLanguage)
-          ?settings.ttsLanguage:'id-ID';
+        utter.lang=voice?.lang||'id-ID';
         if(voice){ utter.voice=voice; utter.lang=voice.lang||utter.lang; }
         utter.rate=Math.min(1.3,Math.max(0.7,Number(settings.ttsRate)||1));
         utter.volume=Math.min(100,Math.max(0,Number(settings.ttsVolume??100)))/100;
@@ -4210,10 +4241,10 @@ async function speakText(text,settings={}){
     return {ok:true,spoken:true,voice:voice?.name||'',
       voiceIndonesia:!!infoSuara?.indonesia,
       voiceWanita:!!infoSuara?.wanita,voicePria:!!infoSuara?.pria,
-      voiceBahasa:infoSuara?.bahasa||'id-ID',
-      voiceBahasaSesuai:!!infoSuara?.bahasaSesuai,
-      voicePilihan:infoSuara?.pilihan||'wanita',
-      voiceSesuaiPilihan:!!infoSuara?.sesuaiPilihan,
+      voiceJenis:infoSuara?.jenis||'wanita',
+      voiceOtomatis:!!infoSuara?.otomatis,
+      voiceTerpilih:!!infoSuara?.terpilih,
+      voicePilihanHilang:!!infoSuara?.pilihanHilang,
       potongan,jedaMs:JEDA_TTS_MS};
   }catch(e){
     await new Promise(resolve=>setTimeout(resolve,Math.min(estimate,3000)));
@@ -4783,7 +4814,9 @@ function enhanceDropdowns(){
 // tanpa TTS, kolom minimal TTS nonaktif saat suara mati, cek
 // suara, coba kata, impor/ekspor, dan Reset bawaan tanpa
 // menghapus kata tambahan streamer.
-// v155 Pilihan suara Wanita/Pria dan bahasa suara.
+// v157 Pilihan suara Wanita/Pria ditambah sebagai kolom
+// sendiri; pilihan bahasa suara asli browser tetap seperti
+// sebelumnya.
 // Caption bacaan hidup mengikuti nama panggilan draft,
 // pratinjau katalog sama dengan hasil sesudah Simpan
 // (urut, tanpa dobel, tanpa nominal tidak sah) dan tidak
@@ -4791,9 +4824,8 @@ function enhanceDropdowns(){
 function draftPengaturanPesan(form){
   const nilai=name=>form.querySelector(`[name="${name}"]`)?.value;
   return {ttsOn:!!form.querySelector('[name=ttsOn]')?.checked,
-    ttsVoice:nilai('ttsVoice')==='pria'?'pria':'wanita',
-    ttsLanguage:BAHASA_SUARA.includes(nilai('ttsLanguage'))
-      ?nilai('ttsLanguage'):'id-ID',
+    ttsVoice:normalkanPilihanSuara(nilai('ttsVoice')),
+    ttsVoiceGender:normalkanJenisSuara(nilai('ttsVoiceGender')),
     ttsRate:Number(nilai('ttsRate'))||1,
     ttsVolume:Number(nilai('ttsVolume')??100),ttsNickname:nilai('ttsNickname')||'',
     minText:parseAngkaRibuan(nilai('minText')),
@@ -4828,7 +4860,7 @@ function perbaruiPanelPesan(form){
   if(minTts) minTts.disabled=!draft.ttsOn;
   const note=form.querySelector('[data-min-tts-note]');
   if(note) note.hidden=draft.ttsOn;
-  form.querySelectorAll('[name=ttsVoice],[name=ttsLanguage],[name=ttsRate],[name=ttsVolume],[name=ttsNickname]')
+  form.querySelectorAll('[name=ttsVoiceGender],[name=ttsVoice],[name=ttsRate],[name=ttsVolume],[name=ttsNickname]')
     .forEach(el=>{ el.disabled=!draft.ttsOn; });
   const cek=form.querySelector('[data-check-tts]');
   if(cek) cek.disabled=!draft.ttsOn||draft.ttsVolume===0;
@@ -4847,6 +4879,64 @@ function perbaruiPanelPesan(form){
   const volumeWarning=form.querySelector('[data-tts-volume-warning]');
   if(volumeWarning) volumeWarning.hidden=!(draft.ttsOn&&draft.ttsVolume===0);
 }
+function isiPilihanSuaraPesan(form){
+  const select=form?.querySelector('[name=ttsVoice]');
+  if(!select||typeof speechSynthesis==='undefined') return;
+  const en=loadStore().account.language==='en';
+  const sekarang=normalkanPilihanSuara(select.value);
+  const indo=v=>/^id([-_]|$)/i.test(v.lang||'')
+    ||/indonesia/i.test(v.name||'');
+  const daftar=[...(speechSynthesis.getVoices?.()||[])]
+    .sort((a,b)=>(indo(b)-indo(a))
+      ||String(a.lang||'').localeCompare(String(b.lang||''))
+      ||String(a.name||'').localeCompare(String(b.name||'')));
+  const terlihat=new Set(['']);
+  select.innerHTML='';
+  const otomatis=document.createElement('option');
+  otomatis.value='';
+  otomatis.textContent=en?'Automatic Indonesian':'Otomatis bahasa Indonesia';
+  select.appendChild(otomatis);
+  for(const v of daftar){
+    const nilai=v.voiceURI||v.name||'';
+    if(!nilai||terlihat.has(nilai)) continue;
+    terlihat.add(nilai);
+    const option=document.createElement('option');
+    option.value=nilai;
+    option.textContent=v.lang?`${v.name} (${v.lang})`:v.name;
+    select.appendChild(option);
+  }
+  if(sekarang&&!terlihat.has(sekarang)){
+    const option=document.createElement('option');
+    option.value=sekarang; option.textContent=sekarang;
+    select.appendChild(option);
+  }
+  select.value=sekarang;
+  // Samakan tombol dropdown custom tanpa mengubah nilai,
+  // jadi Simpan tidak aktif hanya karena daftar suara datang.
+  // Tanda ini mencegah listener bahasa memanggil ulang
+  // perbaruiInfoSuaraPesan tanpa henti.
+  select.dataset.mengisiPilihan='1';
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+  delete select.dataset.mengisiPilihan;
+}
+function sesuaikanJenisDanBahasaSuara(form,sumber){
+  const jenisEl=form?.querySelector('[name=ttsVoiceGender]');
+  const bahasaEl=form?.querySelector('[name=ttsVoice]');
+  if(!jenisEl||!bahasaEl) return;
+  const pilihan=normalkanPilihanSuara(bahasaEl.value);
+  const suara=typeof speechSynthesis!=='undefined'
+    ?(speechSynthesis.getVoices?.()||[]).find(v=>
+      (v.voiceURI||'')===pilihan||(v.name||'')===pilihan):null;
+  const jenisDikenal=jenisSuaraDariNama(suara?.name||pilihan);
+  const jenis=normalkanJenisSuara(jenisEl.value);
+  if(sumber==='jenis'&&pilihan&&jenisDikenal&&jenisDikenal!==jenis){
+    bahasaEl.value='';
+    bahasaEl.dispatchEvent(new Event('change',{bubbles:true}));
+  }else if(sumber==='bahasa'&&jenisDikenal&&jenisDikenal!==jenis){
+    jenisEl.value=jenisDikenal;
+    jenisEl.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+}
 function perbaruiInfoSuaraPesan(form){
   const note=form?.querySelector('[data-tts-voice-note]');
   if(!note) return;
@@ -4857,28 +4947,32 @@ function perbaruiInfoSuaraPesan(form){
       :'Browser ini tidak menyediakan suara pembaca pesan. Periksa suara pembaca di OBS/browser.';
     return;
   }
-  const bahasa=form.querySelector('[name=ttsLanguage]')?.value||'id-ID';
-  const pilihan=form.querySelector('[name=ttsVoice]')?.value==='pria'
-    ?'pria':'wanita';
-  const info=infoSuaraPesan(speechSynthesis.getVoices?.()||[],bahasa,pilihan);
-  const jenis=en?(pilihan==='pria'?'male':'female')
-    :(pilihan==='pria'?'pria':'wanita');
-  const namaBahasa={'id-ID':en?'Indonesian':'Bahasa Indonesia',
-    'en-US':en?'English':'Inggris','ms-MY':en?'Malay':'Melayu',
-    'ar-SA':en?'Arabic':'Arab','ja-JP':en?'Japanese':'Jepang',
-    'ko-KR':en?'Korean':'Korea','zh-CN':en?'Mandarin':'Mandarin'}[bahasa]
-    ||(en?'Indonesian':'Bahasa Indonesia');
+  isiPilihanSuaraPesan(form);
+  const pilihan=normalkanPilihanSuara(
+    form.querySelector('[name=ttsVoice]')?.value);
+  const jenis=normalkanJenisSuara(
+    form.querySelector('[name=ttsVoiceGender]')?.value);
+  const labelJenis=jenis==='pria'?'pria':'wanita';
+  const labelJenisEn=jenis==='pria'?'male':'female';
+  const info=infoSuaraPesan(speechSynthesis.getVoices?.()||[],
+    pilihan,jenis);
   note.textContent=!info
     ?(en?'No voices reported by this browser yet. Test the voice to check.'
       :'Browser ini belum melaporkan suara. Pencet Cek suara pesan untuk memeriksa.')
-    :info.bahasaSesuai&&info.sesuaiPilihan
-      ?(en?`${jenis==='male'?'Male':'Female'} ${namaBahasa} voice: ${info.name}.`
-        :`Suara ${jenis} ${namaBahasa}: ${info.name}.`)
-      :info.bahasaSesuai&&!info.wanita&&!info.pria
-        ?(en?`${namaBahasa} voice: ${info.name}. This browser does not label its gender.`
-          :`Suara ${namaBahasa}: ${info.name}. Browser ini tidak menandai jenis suaranya.`)
-        :(en?`Warning: no ${jenis} ${namaBahasa} voice in this browser. It will use ${info.name}.`
-          :`Peringatan: tidak ada suara ${jenis} ${namaBahasa} di browser ini. Yang dipakai ${info.name}.`);
+    :info.pilihanHilang
+      ?(en?`Warning: the saved voice is not in this browser. It will use ${info.name}.`
+        :`Peringatan: suara pilihan tidak ada di browser ini. Yang dipakai ${info.name}.`)
+      :info.terpilih
+        ?(en?`Selected voice: ${info.name} (${info.lang}).`
+          :`Suara pilihan: ${info.name} (${info.lang}).`)
+        :info.indonesia&&info.jenisCocok
+          ?(en?`Automatic Indonesian ${labelJenisEn} voice: ${info.name}.`
+            :`Otomatis suara ${labelJenis} bahasa Indonesia: ${info.name}.`)
+          :info.indonesia&&!(jenis==='pria'?info.wanita:info.pria)
+            ?(en?`Automatic Indonesian voice: ${info.name}. This browser does not label its gender.`
+              :`Otomatis suara bahasa Indonesia: ${info.name}. Browser ini tidak menandai jenis suaranya.`)
+            :(en?`Warning: no Indonesian ${labelJenisEn} voice in this browser. It will use ${info.name}.`
+              :`Peringatan: tidak ada suara ${labelJenis} bahasa Indonesia di browser ini. Yang dipakai ${info.name}.`);
 }
 function bind(){
   enhanceDropdowns();
@@ -5407,6 +5501,17 @@ function bind(){
     perbaruiPanelPesan(form);
     form.addEventListener('input',()=>perbaruiPanelPesan(form));
     form.addEventListener('change',()=>perbaruiPanelPesan(form));
+    form.querySelector('[name=ttsVoiceGender]')
+      ?.addEventListener('change',()=>{
+        sesuaikanJenisDanBahasaSuara(form,'jenis');
+        perbaruiInfoSuaraPesan(form);
+      });
+    form.querySelector('[name=ttsVoice]')
+      ?.addEventListener('change',event=>{
+        if(event.currentTarget.dataset.mengisiPilihan==='1') return;
+        sesuaikanJenisDanBahasaSuara(form,'bahasa');
+        perbaruiInfoSuaraPesan(form);
+      });
     form.querySelector('[data-check-tts]')?.addEventListener('click',async event=>{
       const btn=event.currentTarget, draft=draftPengaturanPesan(form);
       const status=form.querySelector('[data-tts-status]');
@@ -5515,11 +5620,12 @@ function bind(){
         ya:en?'Yes, reset':'Ya, reset',
         onYa:()=>{
           form.querySelector('[name=ttsOn]').checked=DEFAULTS.ttsOn;
+          form.querySelector('[name=ttsVoiceGender]').value=
+            DEFAULTS.ttsVoiceGender;
+          form.querySelector('[name=ttsVoiceGender]')
+            .dispatchEvent(new Event('change',{bubbles:true}));
           form.querySelector('[name=ttsVoice]').value=DEFAULTS.ttsVoice;
           form.querySelector('[name=ttsVoice]')
-            .dispatchEvent(new Event('change',{bubbles:true}));
-          form.querySelector('[name=ttsLanguage]').value=DEFAULTS.ttsLanguage;
-          form.querySelector('[name=ttsLanguage]')
             .dispatchEvent(new Event('change',{bubbles:true}));
           form.querySelector('[name=ttsRate]').value=DEFAULTS.ttsRate;
           form.querySelector('[name=ttsVolume]').value=DEFAULTS.ttsVolume;
@@ -5771,14 +5877,14 @@ function bind(){
         minTts:parseAngkaRibuan(form.querySelector('[name=minTts]')?.value),textCatalog:data.getAll('textCatalog'),words:data.getAll('words'),
         ttsOn:!!data.get('ttsOn'),
         ttsVoice:form.querySelector('[name=ttsVoice]')?.value,
-        ttsLanguage:form.querySelector('[name=ttsLanguage]')?.value,
+        ttsVoiceGender:form.querySelector('[name=ttsVoiceGender]')?.value,
         ttsRate:form.querySelector('[name=ttsRate]')?.value,
         ttsVolume:form.querySelector('[name=ttsVolume]')?.value,
         ttsNickname:form.querySelector('[name=ttsNickname]')?.value,
         language:store.account.language});
       if(!valid.ok){ tampilkanErrorKolom(form,valid); return; }
       store.settings.ttsOn=valid.ttsOn; store.settings.ttsVoice=valid.ttsVoice;
-      store.settings.ttsLanguage=valid.ttsLanguage;
+      store.settings.ttsVoiceGender=valid.ttsVoiceGender;
       store.settings.ttsRate=valid.ttsRate; store.settings.ttsVolume=valid.ttsVolume;
       store.settings.ttsNickname=valid.ttsNickname;
       store.settings.minText=valid.minText; store.settings.minTts=valid.minTts;
@@ -6336,4 +6442,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,BAHASA_SUARA,JEDA_TTS_MS,perkiraanTtsMs,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,batasAntreanSettings,giftTerakhirTeks,teksStatusKontrol,resetMilestone,skipWaitingSong,mediaPlatformLabel,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,normalkanPilihanSuara,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,JEDA_TTS_MS,perkiraanTtsMs,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,batasAntreanSettings,giftTerakhirTeks,teksStatusKontrol,resetMilestone,skipWaitingSong,mediaPlatformLabel,pages};
