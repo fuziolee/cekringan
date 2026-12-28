@@ -2924,22 +2924,6 @@ function contohAlertHtml(set){
   <p class="overlay-note contoh-alert-note">Contoh dan Tes memakai pilihan ini; overlay asli berubah sesudah Simpan.</p>`;
 }
 const pages = {
-  home(){
-    const masuk=loadStore().account.loggedIn;
-    return `<section class="card hero"><div>
-      <div class="label">Contoh tampilan ronde 1</div>
-      <h1>Gift penonton masuk langsung ke streamer.</h1>
-      <p>Tanpa potongan 5%, tanpa fee penarikan. Penonton memilih gift, membayar ke QRIS streamer lewat link khusus, lalu pesan, video, atau lagu tampil di overlay.</p>
-      <p>${masuk?'<a class="btn" href="#/kontrol">Buka Kontrol Live</a>':'<a class="btn" href="#/daftar">Pendaftaran belum dibuka</a>'} <a class="btn ghost" href="#/streamer">Lihat contoh halaman streamer</a></p></div>
-      <div class="mini"><div class="price">Rp29.000<span style="font-size:16px">/bulan</span></div>
-      <p>Gratis 14 hari pertama. Langganan dibayar ke QRIS Cekringan pada ronde pembayaran.</p>
-      <p><b>0% potongan gift</b><br>Uang penonton 100% ke streamer.</p></div></section>
-      <div class="grid">
-        <section class="card"><h2>Link gift khusus</h2><p>QRIS hanya tampil di dalam link gift 5 menit dengan nominal unik.</p></section>
-        <section class="card"><h2>Pesan, video, lagu</h2><p>Song Share antrean terpisah, video dan pesan satu antrean urutan bayar.</p></section>
-        <section class="card"><h2>Kontrol Live</h2><p>Pause, skip, blur, dan persetujuan gift besar dari PC, HP, atau dock OBS.</p></section>
-      </div>`;
-  },
   auth(mode){
     const daftar = mode==='daftar';
     const lupa = mode==='lupa';
@@ -8662,6 +8646,14 @@ function render(){
   const tabQuery=new URLSearchParams((location.hash.split('?')[1]||'')).get('tab');
   if(route==='pengaturan-overlay' && tabQuery) overlayTab=tabQuery;
   const streamerRoutes=['kontrol','profil','pengaturan','pengaturan-overlay','pendukung','admin'];
+  // v188 Halaman utama lama dihapus: alamat utama (dan rute yang
+  // tidak dikenal) langsung Masuk/Daftar; yang sudah masuk ke
+  // Profil, sama seperti membuka Masuk saat sudah masuk.
+  const ruteSah=['masuk','daftar','lupa-kata-sandi','streamer','profil',
+    'pengaturan','pengaturan-overlay','overlay','overlay-contoh','kontrol',
+    'kontrol-contoh','pendukung','pendukung-contoh','admin','admin-contoh'];
+  if(!ruteSah.includes(route)&&!route.startsWith('gift/'))
+    route=store.account.loggedIn?'profil':'masuk';
   if(store.account.loggedIn && (route==='masuk' || route==='daftar' || route==='lupa-kata-sandi')) route='profil';
   else if(!store.account.loggedIn && streamerRoutes.includes(route)) route='masuk';
   else if(store.account.loggedIn && route==='admin' && !store.account.isAdmin) route='profil';
@@ -8691,7 +8683,7 @@ function render(){
     route==='kontrol' ? pages.kontrol(false) : route==='kontrol-contoh' ? pages.kontrol(true) :
     route==='pendukung' ? pages.pendukung(false) : route==='pendukung-contoh' ? pages.pendukung(true) :
     route==='admin' || route==='admin-contoh' ? pages.admin(true) :
-    route.startsWith('gift/') ? pages.giftLink(route.slice(5)) : pages.home();
+    route.startsWith('gift/') ? pages.giftLink(route.slice(5)) : pages.auth('masuk');
   clearInterval(countdownTimer);
   const cd=document.querySelector('.countdown');
   if(cd){ const tick=()=>{ const left=Math.max(0,Number(cd.dataset.expires)-Date.now());
