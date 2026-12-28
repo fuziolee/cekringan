@@ -1815,17 +1815,17 @@ body.contoh-mode .content{padding-bottom:0}
 
 /* v116 Lagu terakhir di Kontrol Live Lagu (user 2026-12-28):
    riwayat lagu terakhir yang selesai, di bawah tombol lagu dan
-   di atas antrean berikutnya, urutan sama daftar lagu v115:
-   judul-penyanyi di atas, dari + nama pengirim di bawahnya,
-   pesan di bawahnya, nominal sejajar kanan. Satu lapis, dipisah
-   garis saja, tanpa kotak di dalam kartu. */
-.kontrol-last-song{display:flex;align-items:flex-start;gap:12px;margin-top:12px;border-top:1px solid #eaecf0;padding-top:12px}
-.kontrol-last-song-label{flex:none;font-size:12.5px;font-weight:800;color:#667085;line-height:1.35;padding-top:2px}
-.kontrol-last-song-main{flex:1;min-width:0}
-.kontrol-last-song-main .kontrol-qtitle{margin-top:0}
-.kontrol-last-song-empty{font-size:13.5px;color:#667085;line-height:1.45}
+   di atas antrean berikutnya. v146 diseragamkan dengan Pesan
+   terakhir dan Video terakhir: lingkaran kecil simbol not
+   musik, pil Lagu terakhir, dari + nama pengirim di bawah
+   pilnya, nominal + durasi sejajar kanan, judul-penyanyi dan
+   pesan di bawahnya. Satu lapis, dipisah garis saja, tanpa
+   kotak di dalam kartu. */
+.kontrol-last-song{margin-top:12px;border-top:1px solid #eaecf0;padding-top:12px}
+.kontrol-last-song .kontrol-qtitle{margin-top:8px}
+.kontrol-last-song-empty{display:block;margin-top:4px;font-size:13.5px;color:#667085;line-height:1.45}
 :root[data-theme="gelap"] .kontrol-last-song{border-color:#2b3d5c}
-:root[data-theme="gelap"] .kontrol-last-song-label,:root[data-theme="gelap"] .kontrol-last-song-empty{color:#aebdd2}
+:root[data-theme="gelap"] .kontrol-last-song-empty{color:#aebdd2}
 
 /* v118 Daftar lagu kartu tetap terpisah dari notif lagu (user
    2026-12-28): kartu daftar lagu tetap di kiri bawah seperti
@@ -2351,3 +2351,67 @@ body.contoh-mode .content{padding-bottom:0}
   .overlay-actions-kontrol .overlay-mini-note{grid-column:1/-1}
   .queue-limit-groups{grid-template-columns:minmax(0,1fr)}
 }
+
+/* v146 Kontrol Live audit final: status overlay/antrean,
+   detail gift besar, antrean berikutnya bisa digeser, fokus
+   ceklis jelas, tema gelap kontras, HP sempit tidak sesak. */
+.kontrol-status-line{margin:8px 0 0;font-size:13px;font-weight:700;
+  color:#475467;line-height:1.45}
+:root[data-theme="gelap"] .kontrol-status-line{color:#c3d0e4}
+.kontrol-gift-detail{margin-top:6px;font-size:13px;line-height:1.5;
+  color:#475467;overflow-wrap:anywhere}
+.kontrol-gift-detail a,.kontrol-qmedia a{color:#c2410c;font-weight:700}
+:root[data-theme="gelap"] .kontrol-gift-detail{color:#c3d0e4}
+:root[data-theme="gelap"] .kontrol-gift-detail a,
+:root[data-theme="gelap"] .kontrol-qmedia a{color:#fdba74}
+.kontrol-qmedia{margin-top:5px;font-size:12.5px;color:#667085;
+  overflow-wrap:anywhere}
+:root[data-theme="gelap"] .kontrol-qmedia{color:#aebdd2}
+.kontrol-skip-waiting{margin-top:8px;min-height:38px}
+.kontrol-queue-scroll{max-height:560px;overflow-y:auto;
+  overscroll-behavior:contain;padding-right:4px}
+.kontrol-queue-scroll:focus-visible,
+.kontrol-held-scroll:focus-visible{outline:2px solid #94a3b8;
+  outline-offset:2px;box-shadow:none}
+.kontrol-gift-check input:focus-visible{outline:2px solid #475467;
+  outline-offset:3px;box-shadow:none}
+.kontrol-cbtn:disabled{opacity:.5}
+.kontrol-cbtn.active:disabled{background:#fbfcfe;border-color:#d0d7e4;
+  color:#98a2b3}
+:root[data-theme="gelap"] .kontrol-stat.warn{
+  background:#2a1a0c;border-color:#9a3412}
+:root[data-theme="gelap"] .kontrol-stat.warn .kontrol-stat-label{
+  color:#fdba74}
+:root[data-theme="gelap"] .kontrol-stat.warn b{color:#ffedd5}
+:root[data-theme="gelap"] .kontrol-stat-label,
+:root[data-theme="gelap"] .kontrol-stat-note,
+:root[data-theme="gelap"] .kontrol-panel-note,
+:root[data-theme="gelap"] .kontrol-timer-rule{color:#c3d0e4}
+.kontrol-stat-note,.kontrol-qfrom,.kontrol-song-from,
+.kontrol-gift-from{overflow-wrap:anywhere}
+.kontrol-qwho,.kontrol-song-main,.kontrol-gift-amount{min-width:0}
+@media(max-width:700px){
+  .kontrol-tabs button{min-height:44px}
+  .kontrol-queue-scroll{max-height:520px}
+}
+@media(max-width:380px){
+  .kontrol-summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .kontrol-vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kontrol-song-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kontrol-msg-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kontrol-cbtn{font-size:12px;padding:0 3px;gap:4px}
+  .kontrol-detail-grid{grid-template-columns:minmax(0,1fr)}
+  .kontrol-gift-top{align-items:flex-start;flex-wrap:wrap}
+  .kontrol-manual-btns{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+:root[data-theme="gelap"] .kontrol-tabs button{color:#c3d0e4}
+:root[data-theme="gelap"] .kontrol-tabs button.active{color:#fff}
+:root[data-theme="gelap"] .kontrol-msg-head,
+:root[data-theme="gelap"] .kontrol-msg-head.orange{color:#c3d0e4}
+:root[data-theme="gelap"] .kontrol-gift-from b{color:#eef3fb}
+:root[data-theme="gelap"] .kontrol-gift-limit{color:#fdba74}
+:root[data-theme="gelap"] .kontrol-qamount span{color:#aebdd2}
+:root[data-theme="gelap"] .kontrol-msg-head span,
+:root[data-theme="gelap"] .kontrol-msg-head.orange span{color:#c3d0e4}
+:root[data-theme="gelap"] .kontrol-msg-head b,
+:root[data-theme="gelap"] .kontrol-msg-head.orange b{color:#aebdd2}
