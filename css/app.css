@@ -2692,3 +2692,23 @@ body.contoh-mode .content{padding-bottom:0}
 
 /* v179 teks singkat form gift + Overlay Video: tanpa CSS baru,
    hasil slider dobel dihapus dari HTML/JS. */
+
+/* v191 Teks di bawah toggle Link khusus rapat ke kolomnya
+   di Overlay Pesan, Video, dan Lagu: garis pemisah pindah
+   ke bawah teksnya, bukan di antara toggle dan teks. */
+#overlay-panel-teks .text-settings-form>.manual-link-toggle,
+#overlay-panel-video .video-settings-form>.manual-link-toggle,
+#overlay-panel-lagu .song-settings-form>.manual-link-toggle{
+  border-bottom:0;padding-bottom:2px}
+.overlay-panel .manual-link-note{
+  margin:2px 0 8px;padding-bottom:8px;
+  border-bottom:1px solid var(--line);line-height:1.4}
+
+/* v192 Teks harga lagu rapat di bawah toggle Aktifkan
+   Song Share di Overlay Lagu, sebelum Link khusus dan
+   pengaturan daftar lagu: garis pemisah di bawah teks. */
+#overlay-panel-lagu .song-settings-form>.song-activate-toggle{
+  border-bottom:0;padding-bottom:2px}
+.overlay-panel .song-price-note{
+  margin:2px 0 8px;padding-bottom:8px;
+  border-bottom:1px solid var(--line);line-height:1.4}
