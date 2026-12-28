@@ -13,4 +13,6 @@ alter table public.streamer_settings
     check (alert_position in ('atas','tengah','bawah')),
   add column if not exists alert_animation text not null default 'muncul'
     check (alert_animation in ('muncul','geser','pudar')),
-  add column if not exists alert_sound_enabled boolean not null default true;
+  add column if not exists alert_sound_enabled boolean not null default true,
+  add column if not exists alert_sound_volume integer not null default 70
+    check (alert_sound_volume between 0 and 100);
