@@ -592,6 +592,29 @@ function perbaruiTandaBelumDisimpan(form,awal=false){
 function belumDisimpanHtml(){
   return '<span class="belum-disimpan" data-belum-disimpan hidden>Belum disimpan</span>';
 }
+// Simbol mata yang sama dipakai tombol kata sandi dan tombol
+// sembunyikan/tampilkan link, supaya tidak ada salinan simbol.
+const EYE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.1 12.4a1 1 0 0 1 0-.8C3.6 7.7 7.3 5 12 5s8.4 2.7 9.9 6.6a1 1 0 0 1 0 .8C20.4 16.3 16.7 19 12 19s-8.4-2.7-9.9-6.6Z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c4.7 0 8.4 2.7 9.9 6.6a1 1 0 0 1 0 .8 11.4 11.4 0 0 1-3.4 4.1M6.6 6.9A11.3 11.3 0 0 0 2.1 11.6a1 1 0 0 0 0 .8C3.6 16.3 7.3 19 12 19c1.5 0 2.9-.3 4.2-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+// v140 Link overlay dan Kontrol Live bisa disembunyikan dari
+// layar (misalnya saat streamer menunjukkan layar ke penonton).
+// Tombolnya simbol mata saja tanpa teks terlihat; nama tombol
+// tetap ada untuk pembaca layar dan petunjuk saat diarahkan.
+// Titiknya tetap, tidak mengikuti panjang link/token. Keadaan
+// sembunyi diingat selama halaman sesi ini digambar ulang;
+// Salin link dan Buka tetap bekerja saat link disembunyikan.
+const LINK_TERSEMBUNYI='••••••••••••••••';
+let linkTersembunyi=new Set();
+function aturLinkTersembunyi(jenis,tersembunyi){
+  if(tersembunyi) linkTersembunyi.add(jenis);
+  else linkTersembunyi.delete(jenis);
+  return linkTersembunyi.has(jenis);
+}
+function linkBoxHtml(jenis,label,url){
+  const tersembunyi=linkTersembunyi.has(jenis);
+  const namaTombol=(tersembunyi?'Tampilkan ':'Sembunyikan ')+label;
+  return `<div class="link-box link-box-aksi"><span class="link-teks" id="link-${jenis}" data-link-teks="${jenis}"${tersembunyi?' aria-hidden="true"':''}>${tersembunyi?LINK_TERSEMBUNYI:esc(url)}</span><button class="btn ghost btn-small link-toggle" type="button" data-toggle-link="${jenis}" data-link-label="${esc(label)}" aria-controls="link-${jenis}" aria-pressed="${tersembunyi}" aria-label="${esc(namaTombol)}" title="${esc(namaTombol)}">${tersembunyi?EYE_SVG:EYE_OFF_SVG}</button></div>`;
+}
 function tampilkanPemberitahuanTersimpan(){
   if(!pemberitahuanTersimpan || typeof document==='undefined') return;
   const route=(location.hash.replace('#/','')||'').split('?')[0];
@@ -827,8 +850,6 @@ async function checkSlugAvailable(slug,client){
     return {available:false,checked:false,reason:'gagal-cek'};
   }
 }
-const EYE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.1 12.4a1 1 0 0 1 0-.8C3.6 7.7 7.3 5 12 5s8.4 2.7 9.9 6.6a1 1 0 0 1 0 .8C20.4 16.3 16.7 19 12 19s-8.4-2.7-9.9-6.6Z"/><circle cx="12" cy="12" r="3"/></svg>';
-const EYE_OFF_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c4.7 0 8.4 2.7 9.9 6.6a1 1 0 0 1 0 .8 11.4 11.4 0 0 1-3.4 4.1M6.6 6.9A11.3 11.3 0 0 0 2.1 11.6a1 1 0 0 0 0 .8C3.6 16.3 7.3 19 12 19c1.5 0 2.9-.3 4.2-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 function ruleListHtml(items){
   return `<ul class="auth-rules">${items.map(([key,text])=>`<li data-rule="${key}"><span class="auth-rule-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></span><span class="auth-rule-text">${text}</span></li>`).join('')}</ul>`;
 }
@@ -1306,7 +1327,7 @@ const pages = {
       ${panel('umum',`<div class="overlay-grid">
       <section class="card"><h2>Link overlay OBS</h2>
       <p>Browser Source OBS <b>1920×1080</b> atau sama dengan kanvas live. Posisi kiri/tengah/kanan diatur di Tampilan overlay. Jangan bagikan link ini ke penonton.</p>
-      <p class="link-box">${esc(base)}#/overlay</p>
+      ${linkBoxHtml('overlay','link overlay OBS',base+'#/overlay')}
       ${statusOverlayHtml()}
       <div class="overlay-actions"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/overlay" aria-label="Salin link overlay OBS">Salin link</button>
       <a class="btn" href="#/overlay" target="cekringan-overlay">Buka overlay</a>
@@ -1317,7 +1338,7 @@ const pages = {
       <div class="form-result"></div></section>
       <section class="card"><h2>Link Kontrol Live</h2>
       <p>Custom Browser Dock OBS atau buka di HP. Hanya terlihat streamer.</p>
-      <p class="link-box">${esc(base)}#/kontrol</p>
+      ${linkBoxHtml('kontrol','link Kontrol Live',base+'#/kontrol')}
       <div class="overlay-actions"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/kontrol" aria-label="Salin link Kontrol Live">Salin link</button>
       <a class="btn ghost" href="#/kontrol" target="cekringan-kontrol">Buka Kontrol Live</a></div>
       <p class="overlay-mini-note">Di OBS: View, Docks, Custom Browser Docks, lalu tempel link ini.</p>
@@ -3653,11 +3674,34 @@ function bind(){
     };
     input.addEventListener('input',sinkron); sinkron();
   });
+  document.querySelectorAll('[data-toggle-link]').forEach(btn=>btn.addEventListener('click',()=>{
+    const jenis=btn.dataset.toggleLink;
+    const card=btn.closest('.card');
+    const teks=card?.querySelector('[data-link-teks]');
+    const url=card?.querySelector('[data-copy-link]')?.dataset.copyLink||'';
+    const tersembunyi=aturLinkTersembunyi(jenis,!linkTersembunyi.has(jenis));
+    if(teks){
+      teks.textContent=tersembunyi?LINK_TERSEMBUNYI:url;
+      if(tersembunyi) teks.setAttribute('aria-hidden','true');
+      else teks.removeAttribute('aria-hidden');
+    }
+    btn.innerHTML=tersembunyi?EYE_SVG:EYE_OFF_SVG;
+    btn.setAttribute('aria-pressed',String(tersembunyi));
+    const namaTombol=(tersembunyi?'Tampilkan ':'Sembunyikan ')
+      +btn.dataset.linkLabel;
+    btn.setAttribute('aria-label',namaTombol);
+    btn.title=namaTombol;
+  }));
   document.querySelectorAll('[data-copy-link]').forEach(btn=>btn.addEventListener('click',async()=>{
     const box=btn.closest('.card')?.querySelector('.form-result');
     try{ await navigator.clipboard.writeText(btn.dataset.copyLink);
       tampilkanNoticeSementara(box,'Link disalin.');
-    }catch(e){ tampilkanNoticeSementara(box,'Link: '+btn.dataset.copyLink,10000); }
+    }catch(e){
+      // v140 Gagal menyalin tidak boleh membocorkan link yang
+      // sedang disembunyikan ke pemberitahuan di layar.
+      tampilkanNoticeSementara(box,
+        'Link tidak bisa disalin otomatis. Tekan simbol mata lalu salin manual.',10000);
+    }
   }));
   document.querySelectorAll('.gift-queue-form [name=queueMode]').forEach(select=>{
     const sinkron=()=>select.closest('form').querySelectorAll('[data-queue-field]')
@@ -4323,4 +4367,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,perbaruiStatusTesKedaluwarsa,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,validateGiftRequest,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,validateTextSettings,cleanBannedWords,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,pages};
