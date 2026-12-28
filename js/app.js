@@ -3965,6 +3965,10 @@ const overlayState={id:null,refreshNonce:null,timer:null,finishAt:0,remainingMs:
 // v150 Nama panggilan TTS di Overlay Pesan: streamer bisa isi
 // nama pendek khusus bacaan; kosong memakai nama streamer
 // profil, jadi nama profil panjang tidak wajib dibacakan utuh.
+// v151 Isi pesan penonton diberi label supaya jelas batasnya
+// (user 2026-12-28): "Budi ada cekring dari Sari sepuluh ribu
+// rupiah, pesan: semangat live-nya bang!" Pesan kosong tanpa
+// label dan pembuka tetap diakhiri titik.
 function nominalKata(nilai){
   let n=Math.trunc(Number(nilai)||0);
   if(n<0) return 'minus '+nominalKata(-n);
@@ -4004,8 +4008,8 @@ function teksBacaanPesan(item,settings={},namaStreamer=''){
   const pengirim=teksUntukSuara(item?.name||'');
   const pembuka=(streamer?streamer+' ada cekring':'Ada cekring')
     +(pengirim?' dari '+pengirim:'')
-    +' '+nominalKata(item?.amount||0)+' rupiah.';
-  return pesan?pembuka+' '+pesan:pembuka;
+    +' '+nominalKata(item?.amount||0)+' rupiah';
+  return pesan?pembuka+', pesan: '+pesan:pembuka+'.';
 }
 function perkiraanTtsMs(text,rate=1){
   const bersih=teksUntukSuara(text);
