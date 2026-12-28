@@ -2695,13 +2695,19 @@ body.contoh-mode .content{padding-bottom:0}
 
 /* v191 Teks di bawah toggle Link khusus rapat ke kolomnya
    di Overlay Pesan, Video, dan Lagu: garis pemisah pindah
-   ke bawah teksnya, bukan di antara toggle dan teks. */
+   ke bawah teksnya, bukan di antara toggle dan teks.
+   v194 Teks tetap rapat ke Link khusus, tetapi jarak di
+   bawah garisnya ditambah supaya tidak sampai/menempel ke
+   toggle atau isi berikutnya.
+   v195 Lebar teks dibatasi selebar kolom label toggle
+   (switch 52px + jarak 20px) supaya teksnya tidak sampai
+   ke bawah toggle di kanan. */
 #overlay-panel-teks .text-settings-form>.manual-link-toggle,
 #overlay-panel-video .video-settings-form>.manual-link-toggle,
 #overlay-panel-lagu .song-settings-form>.manual-link-toggle{
   border-bottom:0;padding-bottom:2px}
 .overlay-panel .manual-link-note{
-  margin:2px 0 8px;padding-bottom:8px;
+  margin:2px 0 14px;padding:0 72px 10px 0;
   border-bottom:1px solid var(--line);line-height:1.4}
 
 /* v192 Teks harga lagu rapat di bawah toggle Aktifkan
@@ -2712,3 +2718,21 @@ body.contoh-mode .content{padding-bottom:0}
 .overlay-panel .song-price-note{
   margin:2px 0 8px;padding-bottom:8px;
   border-bottom:1px solid var(--line);line-height:1.4}
+
+/* v193 Overlay Video audit cek2: web sempit tidak terjepit,
+   Reset kiri Simpan kanan, contoh video embed asli bisu. */
+#overlay-panel-video .video-save-row [data-reset-video-settings],
+#overlay-panel-teks .text-save-row [data-reset-text-settings]{margin-right:auto}
+.contoh-video-embed{aspect-ratio:16/9;background:#0a1128;border-radius:12px;overflow:hidden}
+.contoh-video-embed iframe{width:100%;height:100%;border:0;display:block}
+.contoh-card .contoh-video-time{color:var(--muted);margin:6px 0 0}
+@media(max-width:1024px){
+  #overlay-panel-video .video-settings-form .overlay-three{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #overlay-panel-video .video-settings-form .overlay-three label:last-child{grid-column:1/-1}
+  #overlay-panel-video [data-item-field="catalog"] .item-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  #overlay-panel-video .video-settings-form .overlay-three,
+  #overlay-panel-video .video-settings-form .overlay-two{grid-template-columns:minmax(0,1fr)}
+  #overlay-panel-video .video-settings-form .overlay-three label:last-child{grid-column:auto}
+}
