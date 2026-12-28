@@ -2736,3 +2736,12 @@ body.contoh-mode .content{padding-bottom:0}
   #overlay-panel-video .video-settings-form .overlay-two{grid-template-columns:minmax(0,1fr)}
   #overlay-panel-video .video-settings-form .overlay-three label:last-child{grid-column:auto}
 }
+
+/* v197 Overlay Video audit cek4: target sentuh dropdown dan
+   tombol tutup pemberitahuan 44px, katalog HP390 nominal
+   terbesar tidak terpotong. */
+.dropdown-option{min-height:44px}
+.pemberitahuan-mengambang button{width:44px;height:44px;min-width:44px;min-height:44px}
+@media(max-width:430px){
+  #overlay-panel-video [data-item-field="catalog"] .item-list{grid-template-columns:minmax(0,1fr)}
+}
