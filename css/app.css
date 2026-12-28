@@ -2028,3 +2028,155 @@ body.contoh-mode .content{padding-bottom:0}
 .overlay-status.terhubung .overlay-status-dot{background:#22c55e}
 :root[data-theme="gelap"] .overlay-status{color:#aebdd2}
 :root[data-theme="gelap"] .overlay-status.terhubung{color:#86efac}
+
+/* v139 Overlay Umum audit: tombol Buka memakai tab bernama
+   yang sama, Tes/Contoh bisa dibatalkan, posisi mendatar
+   alert, suara mati mengunci volume, kolom maksimal tepat
+   di bawah Batas antrean, kartu link setinggi isinya, link
+   turun baris utuh, contoh alert berlabel dan ikut posisi
+   mendatar, titik warna aksen, dropdown tampilan dua kolom
+   di HP, kotak contoh lebih pendek, tombol bawaan,
+   ringkasan antrean, peringatan longgar, label pembaca
+   layar, catatan dock polos, catatan suara rapat. */
+.overlay-grid{align-items:start}
+.overlay-cancel{grid-column:1/-1}
+.overlay-cancel[hidden]{display:none!important}
+.overlay-panel .link-box{white-space:normal;overflow:visible;
+  text-overflow:clip;overflow-wrap:anywhere;word-break:break-word}
+.overlay-mini-note{min-height:0;display:block;background:transparent;
+  border:0;border-radius:0;padding:0;color:#475467}
+:root[data-theme="gelap"] .overlay-mini-note{background:transparent;
+  border:0;color:#aebdd2}
+.queue-limit-fields{display:grid;gap:12px;align-content:start;min-width:0}
+.queue-limit-fields>label{margin-top:0}
+.queue-limit-fields>label:first-child{margin-top:12px}
+.overlay-five{grid-template-columns:repeat(3,minmax(0,1fr))}
+.overlay-five label{min-width:0}
+.dropdown-value{display:flex;align-items:center;gap:8px}
+.dropdown-value>span:last-child{min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.dropdown-option-main{display:flex;align-items:center;gap:8px;min-width:0}
+.dropdown-color-dot{flex:none;width:14px;height:14px;border-radius:50%;
+  border:1px solid rgba(15,23,42,.18)}
+.alert-sound-note{display:block;margin-top:4px;color:#667085;
+  font-size:13px;font-weight:500;line-height:1.45}
+:root[data-theme="gelap"] .alert-sound-note{color:#aebdd2}
+.alert-sound-controls input.overlay-volume:disabled{opacity:.45;cursor:not-allowed}
+.alert-sound-controls .btn:disabled{background:#e2e8f0;border-color:#e2e8f0;
+  color:#94a3b8;cursor:not-allowed;box-shadow:none;filter:none}
+:root[data-theme="gelap"] .alert-sound-controls .btn:disabled{
+  background:#1e2c47;border-color:#2b3d5c;color:#7d8da6}
+.contoh-alert-head{flex-wrap:wrap}
+.contoh-jenis{color:var(--accent);font-weight:800}
+.appearance-form .contoh-stage{min-height:288px}
+.contoh-stage.alert-samping-kiri .contoh-panel{justify-items:start}
+.contoh-stage.alert-samping-tengah .contoh-panel{justify-items:center}
+.contoh-stage.alert-samping-kanan .contoh-panel{justify-items:end}
+.appearance-save-row [data-reset-appearance]{margin-right:auto;box-shadow:none}
+/* Posisi mendatar alert di overlay asli dan Tes overlay. */
+.overlay-stage .alert-card.alert-samping-kiri{left:18px;right:auto;
+  width:min(600px,calc(100% - 36px),max(300px,calc((100vh - 512px)*1.78 + 52px)))}
+.overlay-stage .alert-card.alert-samping-tengah{left:50%;right:auto;
+  transform:translateX(-50%);
+  width:min(600px,calc(100% - 36px),max(300px,calc((100vh - 512px)*1.78 + 52px)))}
+.overlay-stage .alert-card.alert-samping-kanan{left:auto;right:18px}
+.overlay-stage .alert-card.alert-samping-kiri.alert-pos-tengah,
+.overlay-stage .alert-card.alert-samping-kanan.alert-pos-tengah{
+  transform:translateY(-50%)}
+.overlay-stage .alert-card.alert-samping-tengah.alert-pos-tengah{
+  transform:translate(-50%,-50%)}
+.overlay-stage .song-notice.alert-samping-kiri{left:18px;right:auto}
+.overlay-stage .song-notice.alert-samping-tengah{left:50%;right:auto;
+  transform:translateX(-50%)}
+.overlay-stage .song-notice.alert-samping-kanan{left:auto;right:18px}
+.overlay-stage .song-notice.alert-samping-kiri.alert-pos-tengah,
+.overlay-stage .song-notice.alert-samping-kanan.alert-pos-tengah{
+  transform:translateY(-50%)}
+.overlay-stage .song-notice.alert-samping-tengah.alert-pos-tengah{
+  transform:translate(-50%,-50%)}
+.overlay-stage .held-stack.alert-samping-kiri{left:18px;right:auto}
+.overlay-stage .held-stack.alert-samping-tengah{left:50%;right:auto;
+  transform:translateX(-50%)}
+.overlay-stage .held-stack.alert-samping-kanan{left:auto;right:18px}
+.overlay-stage .held-stack.alert-samping-kiri.alert-pos-tengah,
+.overlay-stage .held-stack.alert-samping-kanan.alert-pos-tengah{
+  transform:translateY(-50%)}
+.overlay-stage .held-stack.alert-samping-tengah.alert-pos-tengah{
+  transform:translate(-50%,-50%)}
+/* Gift besar posisi atas kiri/tengah di bawah baris kartu
+   tetap Milestone/Subathon; kanan tetap zona atasnya. */
+.overlay-stage .held-stack.alert-pos-atas.alert-samping-kiri,
+.overlay-stage .held-stack.alert-pos-atas.alert-samping-tengah{top:176px}
+.overlay-stage.contoh-latar .held-stack.alert-pos-atas.alert-samping-kiri,
+.overlay-stage.contoh-latar .held-stack.alert-pos-atas.alert-samping-tengah{top:210px}
+/* Zona yang sama sedang dipakai gift yang diputar: kartu
+   gift besar tetap di zona atas kanan, tidak menumpuk. */
+.overlay-stage:has(.alert-card.alert-pos-atas) .held-stack.alert-pos-atas,
+.overlay-stage:has(.song-notice.alert-pos-atas) .held-stack.alert-pos-atas,
+.overlay-stage:has(.alert-card.alert-pos-tengah) .held-stack.alert-pos-tengah,
+.overlay-stage:has(.song-notice.alert-pos-tengah) .held-stack.alert-pos-tengah,
+.overlay-stage:has(.alert-card.alert-pos-bawah) .held-stack.alert-pos-bawah,
+.overlay-stage:has(.song-notice.alert-pos-bawah) .held-stack.alert-pos-bawah{
+  top:18px;left:auto;right:18px;bottom:auto;transform:none}
+.overlay-stage.contoh-latar:has(.alert-card.alert-pos-atas) .held-stack.alert-pos-atas,
+.overlay-stage.contoh-latar:has(.song-notice.alert-pos-atas) .held-stack.alert-pos-atas,
+.overlay-stage.contoh-latar:has(.alert-card.alert-pos-tengah) .held-stack.alert-pos-tengah,
+.overlay-stage.contoh-latar:has(.song-notice.alert-pos-tengah) .held-stack.alert-pos-tengah,
+.overlay-stage.contoh-latar:has(.alert-card.alert-pos-bawah) .held-stack.alert-pos-bawah,
+.overlay-stage.contoh-latar:has(.song-notice.alert-pos-bawah) .held-stack.alert-pos-bawah{
+  top:52px}
+@media(max-width:700px){
+  .queue-limit-fields>label:first-child{margin-top:0}
+  .overlay-five{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .overlay-five label{margin-top:10px;font-size:14px}
+  .overlay-five .dropdown-button{padding:0 10px;font-size:14px}
+  .appearance-form .contoh-stage{min-height:248px}
+  .appearance-save-row{flex-wrap:wrap}
+  .appearance-save-row [data-reset-appearance]{flex:1 1 0;margin-right:0;
+    padding:0 8px;font-size:14px;white-space:nowrap}
+  .appearance-save-row button[type="submit"]{flex:1 1 0;width:auto;min-width:0}
+  /* HP alert selebar layar: posisi mendatar tidak menyempitkan
+     kartu, posisi tegak tetap bekerja seperti sebelumnya. */
+  .overlay-stage .alert-card.alert-samping-kiri,
+  .overlay-stage .alert-card.alert-samping-tengah,
+  .overlay-stage .alert-card.alert-samping-kanan{
+    left:12px;right:12px;width:auto;transform:none}
+  .overlay-stage .alert-card.alert-samping-kiri.alert-pos-tengah,
+  .overlay-stage .alert-card.alert-samping-tengah.alert-pos-tengah,
+  .overlay-stage .alert-card.alert-samping-kanan.alert-pos-tengah{
+    transform:translateY(-50%)}
+  .overlay-stage .song-notice.alert-samping-kiri,
+  .overlay-stage .song-notice.alert-samping-tengah,
+  .overlay-stage .song-notice.alert-samping-kanan{
+    left:12px;right:12px;width:auto;transform:none}
+  .overlay-stage .song-notice.alert-samping-kiri.alert-pos-tengah,
+  .overlay-stage .song-notice.alert-samping-tengah.alert-pos-tengah,
+  .overlay-stage .song-notice.alert-samping-kanan.alert-pos-tengah{
+    transform:translateY(-50%)}
+  .overlay-stage .held-stack.alert-samping-kiri,
+  .overlay-stage .held-stack.alert-samping-tengah,
+  .overlay-stage .held-stack.alert-samping-kanan{
+    left:12px;right:12px;width:auto;transform:none}
+  .overlay-stage .held-stack.alert-pos-atas.alert-samping-kiri,
+  .overlay-stage .held-stack.alert-pos-atas.alert-samping-tengah,
+  .overlay-stage .held-stack.alert-pos-atas.alert-samping-kanan{top:194px}
+  .overlay-stage.contoh-latar .held-stack.alert-pos-atas.alert-samping-kiri,
+  .overlay-stage.contoh-latar .held-stack.alert-pos-atas.alert-samping-tengah,
+  .overlay-stage.contoh-latar .held-stack.alert-pos-atas.alert-samping-kanan{top:216px}
+  .overlay-stage:has(.alert-card.alert-pos-atas) .held-stack.alert-pos-atas,
+  .overlay-stage:has(.song-notice.alert-pos-atas) .held-stack.alert-pos-atas,
+  .overlay-stage:has(.alert-card.alert-pos-tengah) .held-stack.alert-pos-tengah,
+  .overlay-stage:has(.song-notice.alert-pos-tengah) .held-stack.alert-pos-tengah,
+  .overlay-stage:has(.alert-card.alert-pos-bawah) .held-stack.alert-pos-bawah,
+  .overlay-stage:has(.song-notice.alert-pos-bawah) .held-stack.alert-pos-bawah,
+  .overlay-stage:has(.song-stack) .held-stack.alert-pos-bawah{
+    top:194px;left:12px;right:12px;bottom:auto;transform:none}
+  .overlay-stage.contoh-latar:has(.alert-card.alert-pos-atas) .held-stack.alert-pos-atas,
+  .overlay-stage.contoh-latar:has(.song-notice.alert-pos-atas) .held-stack.alert-pos-atas,
+  .overlay-stage.contoh-latar:has(.alert-card.alert-pos-tengah) .held-stack.alert-pos-tengah,
+  .overlay-stage.contoh-latar:has(.song-notice.alert-pos-tengah) .held-stack.alert-pos-tengah,
+  .overlay-stage.contoh-latar:has(.alert-card.alert-pos-bawah) .held-stack.alert-pos-bawah,
+  .overlay-stage.contoh-latar:has(.song-notice.alert-pos-bawah) .held-stack.alert-pos-bawah,
+  .overlay-stage.contoh-latar:has(.song-stack) .held-stack.alert-pos-bawah{
+    top:216px}
+}
