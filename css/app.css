@@ -2523,3 +2523,17 @@ body.contoh-mode .content{padding-bottom:0}
 #overlay-panel-teks [data-tts-status],
 #overlay-panel-teks .pesan-duration-note,
 #overlay-panel-teks .banned-note{margin-bottom:0}
+
+/* v168 Caption suara mati dipudarkan; tombol Coba/Ekspor/
+   Impor kata di HP tiga kolom sama lebar, Impor tidak lagi
+   sendirian setengah lebar di baris bawah. */
+#overlay-panel-teks .tts-caption-mati{opacity:.55;border-left-color:#cbd5e1}
+:root[data-theme="gelap"] #overlay-panel-teks .tts-caption-mati{border-left-color:#3b4f6e}
+@media(max-width:700px){
+  #overlay-panel-teks .banned-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #overlay-panel-teks .banned-tools>label:first-child{grid-column:1/-1}
+  #overlay-panel-teks .banned-tools .btn{width:100%;padding-left:4px;padding-right:4px;font-size:13.5px}
+}
+@media(max-width:380px){
+  #overlay-panel-teks .banned-tools{grid-template-columns:minmax(0,1fr)}
+}
