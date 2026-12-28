@@ -2304,12 +2304,22 @@ function songCardHtml(store){
 // Contoh sementara
 // ini tidak masuk antrean, tidak menambah Milestone/Subathon asli,
 // dan tidak menutup gift/lagu asli yang sedang tampil.
+// v137 Sekali pencet semua contoh keluar bergantian: tombol
+// Tes overlay langsung membuka overlay, jadi tidak ada lagi
+// lomba pencet-lalu-buka-sendiri dalam 30 detik yang membuat
+// tes batal dan overlay hanya menampilkan tampilan awal.
+// Tes yang sudah terlihat halaman overlay (overlaySeenAt)
+// tidak dibatalkan saat menunggu gift/lagu asli selesai;
+// batas 30 detik hanya untuk tes yang overlaynya tidak
+// pernah dibuka. Langkah maju lewat detak halaman overlay
+// sendiri (startOverlayTestPlayback), bukan hanya timer
+// sekali jalan yang bisa terhapus gambar ulang antar tab.
 const OVERLAY_TEST_STEPS=['teks','video','lagu','daftar-lagu','milestone','subathon','gift-besar'];
 const OVERLAY_TEST_STEP_MS=3500;
 const OVERLAY_TEST_WAIT_MS=30000;
 function startOverlayTest(store,now=Date.now()){
   ensureState(store);
-  store.overlayTest={startedAt:null,requestedAt:now,stepMs:OVERLAY_TEST_STEP_MS};
+  store.overlayTest={startedAt:null,requestedAt:now,overlaySeenAt:null,stepMs:OVERLAY_TEST_STEP_MS};
   store.overlayTestStatus={state:'menunggu',at:now};
   saveStore(store); return store.overlayTest;
 }
@@ -2317,10 +2327,13 @@ function overlayTestStep(store,now=Date.now()){
   ensureState(store);
   const test=store.overlayTest;
   if(!test) return null;
-  // Tes yang belum tampil dalam batas tunggu dibatalkan, jangan
-  // tiba-tiba tampil jauh sesudahnya.
+  // Tes yang overlaynya tidak pernah dibuka dalam batas tunggu
+  // dibatalkan, jangan tiba-tiba tampil jauh sesudahnya. Tes
+  // yang sudah terlihat overlay tetap menunggu gift/lagu asli
+  // selesai, berapa pun lamanya, lalu tampil bergantian.
   if(!test.startedAt){
-    if(now-(test.requestedAt||now)>OVERLAY_TEST_WAIT_MS){
+    if(!test.overlaySeenAt
+        && now-(test.requestedAt||now)>OVERLAY_TEST_WAIT_MS){
       store.overlayTest=null;
       store.overlayTestStatus={state:'batal',at:now};
       saveStore(store);
@@ -2356,10 +2369,10 @@ function teksStatusTesOverlay(store){
   const status=store.overlayTestStatus;
   if(!status) return '';
   if(status.state==='menunggu')
-    return 'Tes overlay menunggu overlay dibuka dan gift/lagu yang sedang tampil selesai. Contoh pesan, video, gift lagu, daftar lagu, Milestone, Subathon, dan gift besar tampil bergantian sesudahnya, paling lama menunggu 30 detik. Bila lewat, tes dibatalkan. Contoh daftar lagu, Milestone, dan Subathon hanya contoh, tidak mengaktifkan fitur.';
+    return 'Tes overlay menunggu gift/lagu yang sedang tampil selesai, lalu contoh pesan, video, gift lagu, daftar lagu, Milestone, Subathon, dan gift besar tampil bergantian di overlay. Contoh daftar lagu, Milestone, dan Subathon hanya contoh, tidak mengaktifkan fitur.';
   if(status.state==='tampil') return 'Tes overlay sedang tampil di overlay.';
   if(status.state==='selesai') return 'Tes overlay selesai tampil di overlay.';
-  return 'Tes overlay dibatalkan karena overlay belum dibuka atau masih sibuk lebih dari 30 detik. Tekan Tes overlay lagi untuk mencoba.';
+  return 'Tes overlay dibatalkan karena overlay belum dibuka lebih dari 30 detik. Tekan Tes overlay lagi, overlay langsung dibuka.';
 }
 function overlayTestHtml(store,step){
   const set=store.settings;
@@ -2419,7 +2432,14 @@ pages.overlay=function(contoh=false){
   tickSubathon(store);
   if(!contoh && store.overlayTest){
     const sibuk=overlaySibuk(store);
-    overlayTestStep(store); // batalkan tes yang lewat batas tunggu
+    overlayTestStep(store); // batalkan tes yang overlaynya tidak pernah dibuka
+    // v137 Overlay sudah dibuka dan melihat tes ini: tandai
+    // supaya tes tidak batal hanya karena gift/lagu asli
+    // masih tampil lebih dari 30 detik.
+    if(store.overlayTest && !store.overlayTest.overlaySeenAt){
+      store.overlayTest.overlaySeenAt=Date.now();
+      saveStore(store);
+    }
     if(store.overlayTest && !sibuk && !store.overlayTest.startedAt){
       store.overlayTest.startedAt=Date.now();
       store.overlayTestStatus={state:'tampil',at:store.overlayTest.startedAt};
@@ -2778,12 +2798,17 @@ function startSongPlayback(){
   }
   ytCommand(store.control.song.muted?'mute':'unMute','.overlay-stage iframe.song-frame');
 }
-function scheduleOverlayFinish(ms){
+function scheduleOverlayFinish(ms,itemId=overlayState.id){
   clearTimeout(overlayState.timer);
   overlayState.remainingMs=ms; overlayState.finishAt=Date.now()+ms;
   if(overlayState.paused) return;
   overlayState.timer=setTimeout(()=>{
-    const store=loadStore(); finishCurrent(store); overlayState.id=null; render();
+    const store=loadStore();
+    // v137 Timer gift lama (mis. tab overlay sebelumnya) tidak
+    // menyelesaikan gift lain yang sedang tampil sekarang,
+    // sama penjaga timer lagu v120.
+    if(itemId && store.control.currentId!==itemId) return;
+    finishCurrent(store); overlayState.id=null; render();
   },ms);
 }
 async function startOverlayPlayback(){
@@ -2829,9 +2854,55 @@ function startHeldSoundPlayback(){
   }
 }
 let overlayTestTimer=null, overlayTestSoundKey=null, heldExampleTimer=null;
+let overlayTestHeartbeat=null, overlayTestPausedAt=null;
+// v137 Detak Tes overlay di halaman overlay sendiri: tiap
+// setengah detik periksa apakah tes yang menunggu sudah bisa
+// mulai (gift/lagu asli selesai) atau langkahnya sudah
+// berganti/selesai, lalu gambar ulang hanya saat berganti.
+// Sebelumnya langkah hanya maju lewat satu timer sekali
+// jalan; gambar ulang antar tab menghapus timer itu dan
+// langkah bisa berhenti di tampilan awal.
+function detakTesOverlay(){
+  const stage=document.querySelector('.overlay-stage');
+  if(!stage || stage.classList.contains('contoh-latar')){
+    clearInterval(overlayTestHeartbeat); overlayTestHeartbeat=null;
+    return;
+  }
+  const store=loadStore();
+  if(!store.overlayTest){ overlayTestPausedAt=null; return; }
+  if(!store.overlayTest.startedAt){
+    overlayTestPausedAt=null;
+    if(!store.overlayTest.overlaySeenAt){
+      store.overlayTest.overlaySeenAt=Date.now();
+      saveStore(store);
+    }
+    if(!overlaySibuk(store)) render();
+    return;
+  }
+  // Gift/lagu asli yang masuk di tengah tes didahulukan:
+  // langkah tes dijeda (startedAt digeser saat lanjut) supaya
+  // contoh tidak hangus tampil di belakang gift asli dan
+  // tidak menutup gift asli.
+  if(overlaySibuk(store)){
+    if(!overlayTestPausedAt) overlayTestPausedAt=Date.now();
+    if(stage.dataset.overlayTest) render();
+    return;
+  }
+  if(overlayTestPausedAt){
+    store.overlayTest.startedAt+=Date.now()-overlayTestPausedAt;
+    overlayTestPausedAt=null;
+    saveStore(store);
+    render();
+    return;
+  }
+  const step=overlayTestStep(store);
+  if(step!==stage.dataset.overlayTest) render();
+}
 function startOverlayTestPlayback(){
   clearTimeout(overlayTestTimer);
   clearTimeout(heldExampleTimer);
+  if(!overlayTestHeartbeat)
+    overlayTestHeartbeat=setInterval(detakTesOverlay,500);
   const contohBesar=heldExampleAktif(loadStore());
   if(contohBesar){
     const batas=contohBesar.expiresAt
@@ -2883,6 +2954,12 @@ function syncOverlay(){
   if((store.heldExample && !stage.querySelector('[data-held-contoh]')) || (!store.heldExample && stage.querySelector('[data-held-contoh]'))) { render(); return; }
   if((store.overlayTest && !sibuk && !stage.dataset.overlayTest)
       || (testStep && stage.dataset.overlayTest!==testStep)){ render(); return; }
+  // v137 Langkah Tes yang sedang tampil tidak digambar ulang
+  // oleh sinkron antar tab (detik Kontrol Live dsb.): gambar
+  // ulang mengulang animasi masuk dan menghapus timer langkah,
+  // contoh terlihat berhenti di tampilan awal. Pergantian
+  // langkah diurus detakTesOverlay.
+  if(stage.dataset.overlayTest) return;
   const replayNonce=store.control.ttsReplayNonce||0;
   if(overlayState.ttsReplayNonce===null) overlayState.ttsReplayNonce=replayNonce;
   const replayBaru=replayNonce!==overlayState.ttsReplayNonce;
@@ -3327,10 +3404,19 @@ function bind(){
     const store=loadStore();
     const sibuk=overlaySibuk(store);
     startOverlayTest(store);
+    // v137 Sekali pencet langsung membuka overlay: contoh
+    // tampil bergantian di tab yang baru dibuka, tidak perlu
+    // pencet Buka overlay sendiri sebelum batas 30 detik.
+    // Tab overlay yang sama dipakai lagi tiap pencet, jangan
+    // menumpuk tab overlay yang timer/suaranya saling ganggu.
+    const tabOverlay=window.open(
+      location.href.split('#')[0]+'#/overlay','cekringan-overlay');
     tampilkanNoticeSementara(btn.closest('.card').querySelector('.form-result'),
-      sibuk
-        ? 'Tes overlay menunggu gift/lagu yang sedang tampil selesai. Buka overlay dalam 30 detik untuk melihatnya sesudahnya; bila masih sibuk lebih dari 30 detik, tes dibatalkan dan tidak tampil tiba-tiba. Contoh daftar lagu, Milestone, dan Subathon hanya contoh, tidak mengaktifkan fitur.'
-        : 'Contoh pesan, video, gift lagu, daftar lagu, Milestone, Subathon, dan gift besar tampil bergantian di overlay. Buka overlay dalam 30 detik untuk melihatnya. Daftar lagu, Milestone, dan Subathon di tes hanya contoh, tidak mengaktifkan fitur. Bila overlay belum dibuka atau masih sibuk lebih dari 30 detik, tes dibatalkan.',
+      !tabOverlay
+        ? 'Overlay tidak bisa dibuka otomatis. Tekan Buka overlay untuk melihat contoh pesan, video, gift lagu, daftar lagu, Milestone, Subathon, dan gift besar tampil bergantian. Bila overlay belum dibuka lebih dari 30 detik, tes dibatalkan.'
+        : sibuk
+          ? 'Overlay dibuka. Tes menunggu gift/lagu yang sedang tampil selesai, lalu contoh pesan, video, gift lagu, daftar lagu, Milestone, Subathon, dan gift besar tampil bergantian. Contoh daftar lagu, Milestone, dan Subathon hanya contoh, tidak mengaktifkan fitur.'
+          : 'Overlay dibuka. Contoh pesan, video, gift lagu, daftar lagu, Milestone, Subathon, dan gift besar tampil bergantian di overlay. Daftar lagu, Milestone, dan Subathon di tes hanya contoh, tidak mengaktifkan fitur.',
       35000);
     jadwalkanStatusTesPengaturan();
   }));
@@ -3751,7 +3837,10 @@ function jadwalkanStatusTesPengaturan(){
   if(perbaruiStatusTesKedaluwarsa(store))
     perbaruiStatusTesDiPengaturan(store);
   const batas=[];
-  if(store.overlayTest&&!store.overlayTest.startedAt)
+  // v137 Tes yang sudah terlihat overlay tidak kedaluwarsa
+  // saat menunggu antrean selesai; tidak perlu dijadwalkan.
+  if(store.overlayTest&&!store.overlayTest.startedAt
+      &&!store.overlayTest.overlaySeenAt)
     batas.push((store.overlayTest.requestedAt||Date.now())+OVERLAY_TEST_WAIT_MS);
   if(store.overlayTest?.startedAt)
     batas.push(store.overlayTest.startedAt
