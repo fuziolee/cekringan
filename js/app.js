@@ -2385,8 +2385,8 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
 function switchHtml(name,checked,attrs=''){
   return `<span class="switch"><input type="checkbox" role="switch" name="${name}" ${checked?'checked':''} ${attrs}><span class="switch-track" aria-hidden="true"></span></span>`;
 }
-function toggleHtml(name,label,checked){
-  return `<label class="toggle-row"><span>${label}</span>${switchHtml(name,checked)}</label>`;
+function toggleHtml(name,label,checked,className=''){
+  return `<label class="toggle-row${className?' '+className:''}"><span>${label}</span>${switchHtml(name,checked)}</label>`;
 }
 // v120 Durasi media satu sumber: harga per detik streamer,
 // dibatasi durasi maksimal, dan tidak pernah 0 detik (harga
@@ -3236,8 +3236,8 @@ const pages = {
       <div class="overlay-save-row appearance-save-row"><button class="btn ghost" type="button" data-reset-appearance>Reset</button><button class="btn" type="submit" aria-label="Simpan tampilan overlay" disabled>Simpan</button></div><div class="form-result"></div></form>
       </div>`)}
       ${panel('teks',`<form class="card text-settings-form" novalidate>
-        ${toggleHtml('textManualLinkOn',TP('Link khusus','Special link'),set.textManualLinkOn!==false)}
-        <p class="overlay-mini-note">${TP('Penonton bisa tempel link video/lagu untuk putar manual. Mati: kolomnya disembunyikan.','Viewers can paste a video/song link for manual playback. Off: the field is hidden.')}</p>
+        ${toggleHtml('textManualLinkOn',TP('Link khusus','Special link'),set.textManualLinkOn!==false,'manual-link-toggle')}
+        <p class="overlay-mini-note manual-link-note">${TP('Penonton bisa tempel link video/lagu untuk putar manual. Mati: kolomnya disembunyikan.','Viewers can paste a video/song link for manual playback. Off: the field is hidden.')}</p>
         ${toggleHtml('ttsOn','Suara pesan (Text to speech)',set.ttsOn)}
         <div class="tts-controls" data-tts-controls>
           <div class="tts-head">
@@ -3291,8 +3291,8 @@ const pages = {
         ${toggleHtml('videoOn',TP('Video penonton','Viewer video'),set.videoOn)}
         ${toggleHtml('videoYoutube',TP('Sumber YouTube','YouTube source'),set.videoYoutube)}
         ${toggleHtml('videoTiktok',TP('Sumber TikTok','TikTok source'),set.videoTiktok)}
-        ${toggleHtml('videoManualLinkOn',TP('Link khusus','Special link'),set.videoManualLinkOn!==false)}
-        <p class="overlay-mini-note">${TP('Penonton bisa tempel link manual tambahan. Mati: kolomnya disembunyikan.','Viewers can paste an extra manual link. Off: the field is hidden.')}</p>
+        ${toggleHtml('videoManualLinkOn',TP('Link khusus','Special link'),set.videoManualLinkOn!==false,'manual-link-toggle')}
+        <p class="overlay-mini-note manual-link-note">${TP('Penonton bisa tempel link manual tambahan. Mati: kolomnya disembunyikan.','Viewers can paste an extra manual link. Off: the field is hidden.')}</p>
         <p class="field-warning" data-video-source-warning ${set.videoOn&&(!set.videoYoutube||!set.videoTiktok)?'':'hidden'}>${!set.videoYoutube&&!set.videoTiktok?TP('Kedua sumber mati. Nyalakan satu atau matikan Video.','Both sources are off. Turn one on or turn Video off.'):TP(`Sumber ${!set.videoYoutube?'YouTube':'TikTok'} mati: gift ditolak sebelum bayar.`,`${!set.videoYoutube?'YouTube':'TikTok'} is off: gifts are rejected before payment.`)}</p>
         <div class="overlay-three">
         <label>${TP('Harga/detik video & lagu','Video & song price/second')}<input name="pricePerSecond" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan value="${angkaRibuan(set.pricePerSecond)}" required aria-describedby="video-price-hint"><small class="field-hint" id="video-price-hint">${TP('Rp100–Rp10.000 · kelipatan Rp100','Rp100–Rp10.000 · multiples of Rp100')}</small></label>
@@ -3311,14 +3311,13 @@ const pages = {
           <option value="sesudah" ${set.ttsBeforeVideo?'':'selected'}>${TP('Sesudah video','After video')}</option>
         </select><small class="field-hint" id="video-tts-hint">${set.ttsOn?TP('Untuk gift berikutnya.','For the next gift.'):TP('Suara pesan mati.','Message voice is off.')}</small></label>
         </div>
-        <p class="overlay-mini-note">${TP('Blur hanya di overlay penonton.','Blur applies to the viewer overlay only.')}</p>
         <div class="overlay-save-row appearance-save-row video-save-row"><button class="btn ghost" type="button" data-reset-video-settings>Reset</button><button class="btn" type="submit" aria-label="${TP('Simpan pengaturan Video','Save Video settings')}" disabled>${TP('Simpan','Save')}</button></div><div class="form-result"></div>
       </form>`)}
       ${panel('lagu',`<form class="card song-settings-form" novalidate>
-        ${toggleHtml('songOn','Aktifkan Song Share',set.songOn)}
-        ${toggleHtml('songManualLinkOn','Link khusus',set.songManualLinkOn!==false)}
-        <p class="overlay-mini-note">Penonton bisa tempel link manual tambahan. Mati: kolomnya disembunyikan.</p>
-        <p>Harga lagu per detik mengikuti harga video.</p>
+        ${toggleHtml('songOn','Aktifkan Song Share',set.songOn,'song-activate-toggle')}
+        <p class="overlay-mini-note song-price-note">Harga lagu per detik mengikuti harga video.</p>
+        ${toggleHtml('songManualLinkOn','Link khusus',set.songManualLinkOn!==false,'manual-link-toggle')}
+        <p class="overlay-mini-note manual-link-note">Penonton bisa tempel link manual tambahan. Mati: kolomnya disembunyikan.</p>
         ${toggleHtml('songStay','Kartu lagu tetap tampil walaupun antrean kosong',set.songStay)}
         ${toggleHtml('songListOn','Tampilkan daftar lagu berikutnya di overlay',set.songListOn)}
         <div class="overlay-two"><label>Maksimal daftar lagu<input name="songListMax" type="number" min="1" max="10" step="1" value="${set.songListMax}" required><small class="field-hint">1 sampai 10 lagu</small></label></div>
