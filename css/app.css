@@ -2415,3 +2415,29 @@ body.contoh-mode .content{padding-bottom:0}
 :root[data-theme="gelap"] .kontrol-msg-head.orange span{color:#c3d0e4}
 :root[data-theme="gelap"] .kontrol-msg-head b,
 :root[data-theme="gelap"] .kontrol-msg-head.orange b{color:#aebdd2}
+
+/* v147 Overlay Pesan audit final: kontrol suara, pratinjau
+   katalog penonton, coba/impor/ekspor kata, error per kolom. */
+.tts-controls{margin:4px 0 2px}
+.tts-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tts-head .btn{min-height:40px}
+.tts-controls .toggle-row{border-bottom:0;padding:8px 0 2px}
+.text-catalog-preview{margin-top:14px}
+.text-catalog-preview>b{display:block;margin-bottom:8px}
+.text-catalog-preview .gift{margin:0}
+.banned-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:end;margin-top:14px}
+.banned-tools label{margin:0}
+.banned-tools .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.banned-tools [data-banned-test-result]{grid-column:1/-1;margin:0}
+.item-count{display:inline-block;margin-left:8px;color:var(--muted);font-size:13px;font-weight:700}
+.item-col{flex-wrap:wrap}
+.item-col .field-error{flex:1 0 100%;order:3}
+.text-save-row [data-reset-text-settings]{margin-right:auto}
+:root[data-theme="gelap"] .item-count{color:#aebdd2}
+@media(max-width:700px){
+  .banned-tools{grid-template-columns:1fr 1fr}
+  .banned-tools>label:first-child{grid-column:1/-1}
+  .banned-tools .btn{width:100%;padding-left:8px;padding-right:8px}
+  .tts-head{align-items:stretch}
+  .tts-head .btn{flex:1}
+}
