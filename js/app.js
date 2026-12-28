@@ -313,6 +313,10 @@ function ringkasanAntreanTeks(store,now=Date.now()){
   // terasa beda dari gift yang terlihat menunggu.
   const belumBayar=info=>info.reservedCount
     ?` (termasuk ${info.reservedCount} link belum dibayar)`:'';
+  // v144 Keduanya kosong cukup satu baris pendek, tidak perlu
+  // dua perkiraan tunggu 0 menit.
+  if(!utama.totalCount&&!lagu.totalCount)
+    return 'Antrean utama dan lagu kosong.';
   return `Antrean utama sekarang ${utama.totalCount} gift${belumBayar(utama)}, perkiraan tunggu ${formatPerkiraanTunggu(utama.estimatedWaitSeconds)}. Antrean lagu ${lagu.totalCount} lagu${belumBayar(lagu)}, perkiraan tunggu ${formatPerkiraanTunggu(lagu.estimatedWaitSeconds)}.`;
 }
 function cekBatasAntrean(store,tab,now=Date.now()){
@@ -668,7 +672,7 @@ function aturLinkTersembunyi(jenis,tersembunyi){
 function perbaruiTampilanLink(jenis){
   if(typeof document==='undefined') return;
   const btn=document.querySelector(`[data-toggle-link="${jenis}"]`);
-  const card=btn?.closest('.card');
+  const card=btn?.closest('.link-bagian')||btn?.closest('.card');
   const teks=card?.querySelector('[data-link-teks]');
   if(!btn||!teks) return;
   const tersembunyi=linkTersembunyi.has(jenis);
@@ -677,7 +681,7 @@ function perbaruiTampilanLink(jenis){
   if(tersembunyi) teks.setAttribute('aria-hidden','true');
   else teks.removeAttribute('aria-hidden');
   btn.innerHTML=tersembunyi?EYE_SVG:EYE_OFF_SVG;
-  btn.setAttribute('aria-pressed',String(tersembunyi));
+  btn.setAttribute('aria-pressed',String(!tersembunyi));
   const namaTombol=(tersembunyi?'Tampilkan ':'Sembunyikan ')
     +btn.dataset.linkLabel;
   btn.setAttribute('aria-label',namaTombol);
@@ -701,7 +705,7 @@ function sembunyikanSemuaLink(){
 function linkBoxHtml(jenis,label,url){
   const tersembunyi=linkTersembunyi.has(jenis);
   const namaTombol=(tersembunyi?'Tampilkan ':'Sembunyikan ')+label;
-  return `<div class="link-box link-box-aksi"><span class="link-teks" id="link-${jenis}" data-link-teks="${jenis}"${tersembunyi?' aria-hidden="true"':''}>${tersembunyi?LINK_TERSEMBUNYI:esc(url)}</span><button class="btn ghost btn-small link-toggle" type="button" data-toggle-link="${jenis}" data-link-label="${esc(label)}" aria-controls="link-${jenis}" aria-pressed="${tersembunyi}" aria-label="${esc(namaTombol)}" title="${esc(namaTombol)}">${tersembunyi?EYE_SVG:EYE_OFF_SVG}</button></div>`;
+  return `<div class="link-box link-box-aksi"><span class="link-teks" id="link-${jenis}" data-link-teks="${jenis}"${tersembunyi?' aria-hidden="true"':''}>${tersembunyi?LINK_TERSEMBUNYI:esc(url)}</span><button class="btn ghost btn-small link-toggle" type="button" data-toggle-link="${jenis}" data-link-label="${esc(label)}" aria-controls="link-${jenis}" aria-pressed="${!tersembunyi}" aria-label="${esc(namaTombol)}" title="${esc(namaTombol)}">${tersembunyi?EYE_SVG:EYE_OFF_SVG}</button></div>`;
 }
 let timerPemberitahuanMengambang=null;
 let bersihkanPemberitahuanMengambang=null;
@@ -886,6 +890,14 @@ function mintaKonfirmasiMengambang(btn,{judul,pesan,ya='Ya',onYa}={}){
     +'<button class="btn ghost btn-small" type="button" data-konfirmasi-batal>Batal</button>'
     +`<button class="btn btn-small" type="button" data-konfirmasi-ya>${esc(ya)}</button></div>`;
   document.body.appendChild(el);
+  // v144 Tombol di luar layar (Enter di kolom, Simpan jauh di
+  // bawah HP): halaman digeser ke tombolnya dulu supaya kartu
+  // konfirmasi benar-benar terlihat, bukan muncul lalu tertutup
+  // diam-diam tanpa pemberitahuan.
+  const rAwal=btn.getBoundingClientRect();
+  if(rAwal.bottom<0||rAwal.top>window.innerHeight
+      ||rAwal.right<0||rAwal.left>window.innerWidth)
+    btn.scrollIntoView({block:'center',behavior:'instant'});
   btn.setAttribute('aria-haspopup','dialog');
   btn.setAttribute('aria-expanded','true');
   const posisikan=()=>{
@@ -1634,8 +1646,8 @@ const pages = {
     const store=loadStore(), set=store.settings;
     if(['umum','teks','video','lagu','milestone','subathon'].includes(tab)) overlayTab=tab;
     const base=typeof location!=='undefined' ? location.href.split('#')[0] : '';
-    const tabBtn=(id,label)=>`<button type="button" class="${overlayTab===id?'active':''}" data-overlay-tab="${id}" role="tab" aria-selected="${overlayTab===id}">${label}</button>`;
-    const panel=(id,inner)=>`<div class="overlay-panel${overlayTab===id?' show':''}" id="overlay-panel-${id}" ${overlayTab===id?'':'hidden'}>${inner}</div>`;
+    const tabBtn=(id,label)=>`<button type="button" class="${overlayTab===id?'active':''}" data-overlay-tab="${id}" role="tab" aria-selected="${overlayTab===id}" aria-controls="overlay-panel-${id}" tabindex="${overlayTab===id?'0':'-1'}">${label}</button>`;
+    const panel=(id,inner)=>`<div class="overlay-panel${overlayTab===id?' show':''}" id="overlay-panel-${id}" role="tabpanel" ${overlayTab===id?'':'hidden'}>${inner}</div>`;
     const opt=(v,l,cur)=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`;
     const terkumpul=store.milestone.collected, target=store.milestone.target;
     overlayTestStep(store);
@@ -1648,8 +1660,9 @@ const pages = {
       <div class="kontrol-head-row"><h1 class="page-title">Overlay</h1></div>
       <div class="overlay-tabs" role="tablist" aria-label="Sub menu Overlay">${tabBtn('umum','Umum')}${tabBtn('teks','Pesan')}${tabBtn('video','Video')}${tabBtn('lagu','Lagu')}${tabBtn('milestone','Milestone')}${tabBtn('subathon','Subathon')}</div>
       ${panel('umum',`<div class="overlay-grid">
-      <section class="card"><h2>Link overlay OBS</h2>
-      <p>Browser Source OBS <b>1920×1080</b> mendatar atau <b>1080×1920</b> tegak, sama dengan kanvas live. Jangan bagikan link ini.</p>
+      <section class="card"><h2>Link</h2>
+      <div class="link-bagian"><h3>Link overlay OBS</h3>
+      <p>Browser Source OBS <b>1920×1080</b> mendatar atau <b>1080×1920</b> tegak, sama dengan kanvas live. Jangan bagikan link ini; simbol mata hanya menyembunyikan dari layar.</p>
       ${linkBoxHtml('overlay','link overlay OBS',base+'#/overlay')}
       ${statusOverlayHtml()}
       <div class="overlay-actions"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/overlay" aria-label="Salin link overlay OBS">Salin link</button>
@@ -1658,21 +1671,22 @@ const pages = {
       <button class="btn ghost" type="button" data-test-besar ${contohAktif?'disabled':''}>${contohAktif?'Contoh berjalan…':'Contoh gift besar'}</button>
       <button class="btn ghost overlay-cancel" type="button" data-cancel-test-overlay ${tesAktif?'':'hidden'}>Batalkan tes</button>
       <button class="btn ghost overlay-cancel" type="button" data-cancel-test-besar ${contohAktif?'':'hidden'}>Batalkan contoh</button></div>
+      <p class="overlay-mini-note">Tes menampilkan semua contoh, termasuk fitur yang belum aktif; tes tidak mengaktifkannya.</p>
       <div class="form-result" data-status-link></div>
       <div class="form-result" data-status-tes></div>
-      <div class="form-result" data-status-contoh></div></section>
-      <section class="card"><h2>Link Kontrol Live</h2>
+      <div class="form-result" data-status-contoh></div></div>
+      <div class="link-bagian"><h3>Link Kontrol Live</h3>
       <p>Custom Browser Dock OBS atau buka di HP. Hanya terlihat streamer.</p>
       ${linkBoxHtml('kontrol','link Kontrol Live',base+'#/kontrol')}
       <div class="overlay-actions overlay-actions-kontrol"><button class="btn ghost" type="button" data-copy-link="${esc(base)}#/kontrol" aria-label="Salin link Kontrol Live">Salin link</button>
       <a class="btn ghost" href="#/kontrol" target="cekringan-kontrol">Buka Kontrol Live</a>
       <p class="overlay-mini-note">Di OBS: View, Docks, Custom Browser Docks, lalu tempel link ini.</p></div>
-      <div class="form-result" data-status-link></div></section>
+      <div class="form-result" data-status-link></div></div></section>
       <form class="card wide gift-queue-form" novalidate><h2>Gift besar dan antrean</h2>
       <div class="overlay-two">
         <label>Batas putar otomatis (Rp, kelipatan Rp500)<input name="autoplayLimit" type="text" inputmode="numeric" autocomplete="off" value="${angkaRibuan(set.autoplayLimit)}" data-format-ribuan required><small class="field-warning" data-autoplay-warning ${peringatanBatas?'':'hidden'}>${peringatanBatas}</small></label>
         <div class="queue-limit-fields">
-        <label>Batas antrean<select name="queueMode">
+        <label>Batas antrean (satu batas untuk utama dan lagu)<select name="queueMode">
           ${opt('tanpa-batas','Tanpa batas',set.queueMode)}${opt('jumlah','Jumlah gift menunggu',set.queueMode)}${opt('waktu','Perkiraan waktu tunggu',set.queueMode)}
         </select></label>
         <label data-queue-field="jumlah" ${set.queueMode==='jumlah'?'':'hidden'}>Maksimal gift menunggu<input name="queueMaxCount" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan value="${angkaRibuan(set.queueMaxCount)}" ${set.queueMode==='jumlah'?'':'disabled'} required><small class="field-warning" data-queue-warning="jumlah" ${peringatanAntreanLonggar('jumlah',set.queueMaxCount)?'':'hidden'}>${peringatanAntreanLonggar('jumlah',set.queueMaxCount)}</small></label>
@@ -1680,7 +1694,7 @@ const pages = {
         </div>
       </div>
       <p class="queue-summary" data-queue-summary>${ringkasanAntreanTeks(store)}</p>
-      <p class="overlay-note">Gift di atas batas ditahan sampai disetujui di Kontrol Live. Batas antrean per antrean utama dan lagu; penuh, gift baru ditolak sebelum bayar.</p>
+      <p class="overlay-note">Gift di atas batas ditahan sampai disetujui di Kontrol Live. Satu batas yang sama berlaku untuk antrean utama dan antrean lagu secara terpisah; penuh, gift baru ditolak sebelum bayar.</p>
       <div class="overlay-save-row"><button class="btn" type="submit" aria-label="Simpan gift besar dan antrean" disabled>Simpan</button></div><div class="form-result"></div></form>
       <form class="card wide appearance-form" novalidate><h2>Tampilan overlay</h2>
       <div class="overlay-five">
@@ -2760,9 +2774,15 @@ function perbaruiStatusOverlayDiPengaturan(){
   if(!el){ clearInterval(timerStatusOverlayPengaturan);
     timerStatusOverlayPengaturan=null; return; }
   const status=teksStatusOverlay();
-  el.className='overlay-status '+(status.terhubung?'terhubung':'belum');
-  el.innerHTML='<span class="overlay-status-dot" aria-hidden="true"></span>'
-    +status.teks;
+  // v144 Hanya ditulis ulang bila teksnya berubah: role=status
+  // tidak diumumkan berulang tiap detik ke pembaca layar.
+  const kelas='overlay-status '+(status.terhubung?'terhubung':'belum');
+  if(el.className!==kelas) el.className=kelas;
+  if(el.dataset.teksStatus!==status.teks){
+    el.dataset.teksStatus=status.teks;
+    el.innerHTML='<span class="overlay-status-dot" aria-hidden="true"></span>'
+      +status.teks;
+  }
   const store=loadStore();
   perbaruiTombolTesPengaturan(store);
   perbaruiRingkasanAntreanDiPengaturan(store);
@@ -3762,6 +3782,10 @@ function enhanceDropdowns(){
         ? `<span class="dropdown-color-dot" style="background:${warna}" aria-hidden="true"></span><span></span>`
         : '<span></span>';
       nilai.lastElementChild.textContent=chosen?chosen.textContent:'';
+      // v144 Pembaca layar mendengar label dan nilai terpilihnya,
+      // bukan hanya nama kolomnya.
+      button.setAttribute('aria-label',
+        labelText+(chosen?': '+chosen.textContent:''));
       button.disabled=select.disabled;
       menu.querySelectorAll('.dropdown-option').forEach(option=>{
         const active=option.dataset.value===select.value;
@@ -3903,6 +3927,22 @@ function bind(){
   document.querySelectorAll('[data-control]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); applyControl(store,btn.dataset.control); render();
   }));
+  // v144 Sub menu berperan tab: panah kiri/kanan, Home, End
+  // memindahkan tab seperti tab sungguhan, fokus ikut pindah.
+  const panahTab=(selector)=>{
+    const tabs=[...document.querySelectorAll(selector)];
+    tabs.forEach((btn,i)=>btn.addEventListener('keydown',event=>{
+      let tujuan=null;
+      if(event.key==='ArrowRight') tujuan=tabs[(i+1)%tabs.length];
+      else if(event.key==='ArrowLeft')
+        tujuan=tabs[(i-1+tabs.length)%tabs.length];
+      else if(event.key==='Home') tujuan=tabs[0];
+      else if(event.key==='End') tujuan=tabs[tabs.length-1];
+      if(!tujuan) return;
+      event.preventDefault(); tujuan.click(); tujuan.focus();
+    }));
+  };
+  panahTab('[data-kontrol-tab]'); panahTab('[data-overlay-tab]');
   document.querySelectorAll('[data-kontrol-tab]').forEach(btn=>btn.addEventListener('click',()=>{
     // Pindah tab tanpa gambar ulang supaya pratinjau video di
     // Kontrol Live tidak dimuat ulang dari awal.
@@ -3933,6 +3973,7 @@ function bind(){
     document.querySelectorAll('[data-overlay-tab]').forEach(b=>{
       const aktif=b.dataset.overlayTab===overlayTab;
       b.classList.toggle('active',aktif); b.setAttribute('aria-selected',String(aktif));
+      b.tabIndex=aktif?0:-1;
     });
     document.querySelectorAll('.overlay-panel').forEach(panel=>{
       const aktif=panel.id==='overlay-panel-'+overlayTab;
@@ -4121,7 +4162,7 @@ function bind(){
     jadwalkanLinkTertutup(jenis);
   }));
   document.querySelectorAll('[data-copy-link]').forEach(btn=>btn.addEventListener('click',async()=>{
-    const box=btn.closest('.card')?.querySelector('[data-status-link]');
+    const box=(btn.closest('.link-bagian')||btn.closest('.card'))?.querySelector('[data-status-link]');
     try{ await navigator.clipboard.writeText(btn.dataset.copyLink);
       tampilkanNoticeSementara(box,'Link disalin.');
     }catch(e){
