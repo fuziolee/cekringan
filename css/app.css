@@ -2537,3 +2537,10 @@ body.contoh-mode .content{padding-bottom:0}
 @media(max-width:380px){
   #overlay-panel-teks .banned-tools{grid-template-columns:minmax(0,1fr)}
 }
+
+/* v170 Tombol hapus Overlay Pesan sejajar kolomnya:
+   input katalog/kata tidak lagi kena margin-top 5px
+   aturan panel, jadi tombol hapus tidak meregang
+   lebih tinggi dari kolom. Tinggi keduanya 46px. */
+#overlay-panel-teks .text-settings-form .item-col input{margin-top:0}
+#overlay-panel-teks .text-settings-form .item-remove{height:46px;min-height:46px;align-self:flex-start}
