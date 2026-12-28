@@ -1906,3 +1906,29 @@ body.contoh-mode .content{padding-bottom:0}
 @media(max-width:700px){
   .kontrol-last-msg .kontrol-cbtn,.kontrol-last-video .kontrol-cbtn{width:100%}
 }
+
+/* v131 Overlay Umum 6 poin yang bisa sekarang: tanda Belum
+   disimpan rapat di samping Simpan (HP di atas tombol penuh),
+   peringatan batas putar otomatis rendah rapat di bawah kolomnya,
+   volume + Cek suara rapat di bawah toggle Suara alert, titik
+   contoh alert punya tanda fokus keyboard tanpa bayangan oranye. */
+.overlay-save-row{align-items:center;gap:12px}
+.belum-disimpan{color:#b45309;font-size:13px;font-weight:800;white-space:nowrap}
+.overlay-btns{align-items:center}
+.field-warning{display:block;margin-top:6px;color:#b45309;font-size:13px;font-weight:700;line-height:1.45}
+.field-warning[hidden]{display:none!important}
+.alert-sound-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;margin-top:2px}
+.alert-sound-controls label{margin-top:0}
+.alert-sound-controls .btn{min-height:42px;box-shadow:none;white-space:nowrap}
+/* v132 Tanda fokus titik contoh mengikuti bentuk titiknya:
+   cincin bulat rapat, bukan kotak persegi di sekeliling tombol. */
+.contoh-dots button{border-radius:50%}
+.contoh-dots button:focus-visible{outline:none;box-shadow:none}
+.contoh-dots button:focus-visible::before{box-shadow:0 0 0 2px #64748b}
+:root[data-theme="gelap"] .belum-disimpan,:root[data-theme="gelap"] .field-warning{color:#fbbf24}
+@media(max-width:700px){
+  .overlay-save-row{flex-wrap:wrap}
+  .overlay-save-row .belum-disimpan{flex:1 0 100%;text-align:right}
+  .alert-sound-controls{grid-template-columns:minmax(0,1fr)}
+  .alert-sound-controls .btn{width:100%}
+}
