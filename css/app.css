@@ -806,7 +806,6 @@ body.auth-mode .wrap,body.streamer-mode .wrap{width:min(768px,100%);max-width:76
 :root[data-theme="gelap"] .streamer-card .gift button{background:#0a1128;border-color:#2b3d5c}
 :root[data-theme="gelap"] .streamer-card .gift button b{color:#eef3fb}
 .streamer-card .slider{height:28px;margin-top:12px;padding:0}
-.streamer-card .slider-result{margin:2px 0 0;font-size:13.5px;color:#667085}
 .streamer-card .toggle-row{margin-top:16px;padding:0;border-bottom:0}
 .streamer-card .check{display:flex;align-items:flex-start;gap:11px;margin-top:24px;font-size:14.5px;line-height:1.55;color:#344054;font-weight:500}
 :root[data-theme="gelap"] .streamer-card .check{color:#dbe5f3}
@@ -856,7 +855,6 @@ body.auth-mode .wrap,body.streamer-mode .wrap{width:min(768px,100%);max-width:76
 .streamer-card .gift{gap:7px;margin-top:8px}
 .streamer-card .gift button{padding:9px 6px;min-height:0}
 .streamer-card .slider{height:24px;margin-top:8px}
-.streamer-card .slider-result{margin-top:0}
 .streamer-card .toggle-row{margin-top:10px}
 .streamer-card .check{margin-top:14px}
 .streamer-card .gift-form>p{margin-top:16px}
@@ -919,7 +917,6 @@ textarea{resize:none;max-width:100%}
    tertimpa aturan .gift-form>p (16px). Keduanya dimatikan khusus
    slider + hitungannya, selector lebih khusus dari aturan penimpa. */
 .streamer-card .gift-form input.slider{display:block;height:24px;min-height:0;margin:2px 0 0}
-.streamer-card .gift-form>p.slider-result{margin:1px 0 0;line-height:1.45}
 
 /* v34 Kontrol Live final: nav kiri web tetap diam, nav bawah HP tetap
    diam, web penuh sesudah nav, info antrean 4 kotak, sub menu pil
@@ -2575,3 +2572,136 @@ body.contoh-mode .content{padding-bottom:0}
 }
 #overlay-panel-teks .text-settings-form .btn-small{min-height:44px}
 .dropdown-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* v174 Overlay Video: panel rapat seperti Overlay Pesan,
+   katalog nominal tidak terpotong di HP320, semua kontrol
+   panel target sentuh minimal 44px tanpa menggeser layout,
+   pratinjau katalog penonton, peringatan/error rapat di
+   bawah kolomnya, ringkasan katalog gift rapi, iframe
+   Tes/contoh/asli selebar kartunya di web dan HP. Toggle
+   tetap kecil rapat, tanpa bayangan oranye. */
+#overlay-panel-video .video-settings-form{padding-top:14px;padding-bottom:14px}
+#overlay-panel-video .video-settings-form>.toggle-row{
+  min-height:44px;padding:8px 0}
+#overlay-panel-video .video-settings-form>.toggle-row:first-child{
+  padding-top:2px}
+#overlay-panel-video .video-settings-form label,
+#overlay-panel-video .video-settings-form .item-col,
+#overlay-panel-video .video-settings-form .overlay-two>*,
+#overlay-panel-video .video-settings-form .overlay-three>*{min-width:0}
+#overlay-panel-video .video-settings-form .overlay-three,
+#overlay-panel-video .video-settings-form .overlay-two{
+  margin-top:12px;row-gap:10px;align-items:start}
+#overlay-panel-video .video-settings-form .overlay-three label,
+#overlay-panel-video .video-settings-form .overlay-two label{margin-top:0}
+#overlay-panel-video .video-settings-form input:not([type="range"]),
+#overlay-panel-video .video-settings-form .dropdown{margin-top:5px}
+#overlay-panel-video .video-settings-form input{min-width:0;
+  font-variant-numeric:tabular-nums}
+#overlay-panel-video .video-settings-form .field-hint{
+  margin-top:4px;line-height:1.35}
+#overlay-panel-video .video-settings-form .item-field{margin-top:12px}
+#overlay-panel-video .video-settings-form .item-label{margin-top:0}
+#overlay-panel-video .video-settings-form .item-list{
+  gap:8px;margin:6px 0 8px}
+#overlay-panel-video .video-settings-form .item-col input{
+  margin-top:0;height:46px;min-height:46px;padding:0 12px}
+#overlay-panel-video .video-settings-form .item-remove{
+  width:44px;height:46px;min-height:46px;align-self:flex-start}
+#overlay-panel-video .video-settings-form .btn-small{min-height:44px}
+#overlay-panel-video .video-settings-form .dropdown-button{min-height:48px}
+.overlay-tabs button{min-height:44px}
+.konfirmasi-aksi .btn{min-height:44px}
+/* Slider volume: kotak sentuh 44px, margin negatif menjaga
+   rel dan tombol geser tetap di tempat semula, layout di
+   bawahnya tidak terdorong. Angka persen sejajar tabular. */
+#overlay-panel-video .video-settings-form input.overlay-volume{
+  height:44px;min-height:44px;margin:-8px 0;cursor:pointer}
+#overlay-panel-video .video-settings-form [data-volume-count]{
+  font-variant-numeric:tabular-nums}
+/* Ringkasan katalog gift dan pratinjau katalog penonton:
+   nominal utuh tidak terpotong, durasi di bawahnya, contoh
+   tidak bisa dipencet dan tanpa tanda terpilih palsu. */
+#overlay-panel-video .video-settings-form>.hint,
+#overlay-panel-video .video-catalog-summary,
+#overlay-panel-video .gift-summary{
+  margin:6px 0 0;line-height:1.5;overflow-wrap:break-word;
+  font-variant-numeric:tabular-nums}
+#overlay-panel-video .video-catalog-preview{margin-top:10px}
+#overlay-panel-video .video-catalog-preview>b{
+  display:block;margin-bottom:6px}
+#overlay-panel-video .video-catalog-preview .gift{margin:0;gap:8px}
+#overlay-panel-video .video-catalog-preview .catalog{
+  min-width:0;min-height:64px;padding:12px 8px}
+#overlay-panel-video .video-catalog-preview .catalog b{
+  overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+#overlay-panel-video .video-catalog-preview .catalog:disabled{
+  cursor:default;opacity:1}
+/* Peringatan dan error rapat di bawah kolom penyebabnya,
+   yang kosong tidak makan tempat, catatan Blur rapat. */
+#overlay-panel-video .video-settings-form .field-warning,
+#overlay-panel-video .video-settings-form .field-error{
+  margin-top:5px;line-height:1.4;overflow-wrap:break-word}
+#overlay-panel-video .video-settings-form .field-warning:empty,
+#overlay-panel-video .video-settings-form .overlay-mini-note:empty{
+  display:none}
+#overlay-panel-video .video-settings-form .notice{
+  margin-top:12px;padding:12px 14px;line-height:1.5}
+#overlay-panel-video .video-settings-form .overlay-save-row{margin-top:10px}
+#overlay-panel-video .video-settings-form .form-result:empty{display:none}
+/* Ringkasan gift Kontrol Live: nominal besar tetap utuh
+   di HP sempit. */
+.kontrol-stat b,.kontrol-stat-label,.kontrol-stat-note{
+  overflow-wrap:break-word}
+/* Iframe video Tes overlay, contoh alert, alert asli, dan
+   pratinjau Kontrol Live: selalu selebar wadahnya, rasio
+   16/9, tidak meluber keluar kartu di web maupun HP. */
+.media-frame{width:100%;max-width:100%;min-width:0}
+.media-frame iframe{display:block;width:100%;height:100%;
+  max-width:100%;border:0}
+.alert-card.video .media-wrap,.contoh-card .media-wrap,
+.kontrol-media .media-wrap{width:100%;min-width:0}
+.contoh-video{width:100%;min-width:0}
+.contoh-video>*{min-width:0;max-width:100%}
+@media(max-width:700px){
+  /* Font kolom HP 16px, Safari tidak zoom sendiri. */
+  #overlay-panel-video .video-settings-form input[type="number"],
+  #overlay-panel-video .video-settings-form input[type="text"]{
+    font-size:16px}
+  #overlay-panel-video .video-settings-form .item-col input{padding:0 10px}
+  .kontrol-stat b{font-size:17px}
+}
+@media(max-width:380px){
+  /* HP320: katalog satu kolom, nominal terbesar
+     10.000.000 tampil utuh di samping tombol hapus 44px.
+     Pratinjau katalog dua kolom sama lebar. */
+  #overlay-panel-video .video-settings-form{
+    padding-left:14px;padding-right:14px}
+  #overlay-panel-video [data-item-field="catalog"] .item-list{
+    grid-template-columns:minmax(0,1fr)}
+  #overlay-panel-video .video-catalog-preview .gift{
+    grid-template-columns:repeat(2,minmax(0,1fr))}
+  #overlay-panel-video .video-catalog-preview .catalog{
+    padding:10px 6px;font-size:12.5px}
+  #overlay-panel-video .video-catalog-preview .catalog b{font-size:16px}
+  .streamer-card .gift button{min-width:0}
+  .streamer-card .gift button b{font-size:14px;overflow-wrap:break-word}
+  .contoh-video{gap:4px;padding:10px}
+  .contoh-play{width:38px;height:38px;font-size:16px}
+}
+/* v185 Ringkasan bawah katalog teks saja, tanpa kolom/kotak. */
+.gift-summary{margin:8px 0 10px;padding:0;border:0;border-radius:0;background:transparent;line-height:1.45;overflow-wrap:break-word}
+.gift-summary-amount{color:var(--accent-dark)}
+.gift-summary-detail{color:var(--muted)}
+.gift-summary-held{color:#dc2626;font-weight:700}
+:root[data-theme="gelap"] .gift-summary-amount{color:#fb923c}
+:root[data-theme="gelap"] .gift-summary-held{color:#f87171}
+.gift-link-summary{margin-top:10px}
+.gift-link-url{overflow-wrap:anywhere;text-align:right}
+
+/* v178 tanda kolom form gift simbol saja */
+.tanda-wajib{color:#dc2626;font-weight:800;margin-left:2px}
+.tanda-opsional{color:var(--muted);font-weight:700;font-size:1.2em;line-height:1;margin-left:2px}
+
+/* v179 teks singkat form gift + Overlay Video: tanpa CSS baru,
+   hasil slider dobel dihapus dari HTML/JS. */
