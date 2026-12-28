@@ -2415,7 +2415,7 @@ body.contoh-mode .content{padding-bottom:0}
 /* v147 Overlay Pesan audit final: kontrol suara, pratinjau
    katalog penonton, coba/impor/ekspor kata, error per kolom. */
 .tts-controls{margin:4px 0 2px}
-.tts-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tts-head{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
 .tts-head .btn{min-height:40px}
 .tts-controls .toggle-row{border-bottom:0;padding:8px 0 2px}
 .text-catalog-preview{margin-top:14px}
@@ -2486,3 +2486,40 @@ body.contoh-mode .content{padding-bottom:0}
   .tts-fields .tts-language-field{grid-column:2;grid-row:2/4}
   .tts-fields .tts-volume-field{grid-column:1;grid-row:3;margin-top:0}
 }
+
+/* v162 Overlay Pesan rapat ke atas: jarak dobel dihapus
+   dari akarnya. Grid overlay-two sudah memberi row-gap,
+   label di dalamnya tidak menambah margin-top lagi;
+   catatan status kosong tidak makan tempat; catatan
+   pendek satu baris supaya kolom sebelah tidak kosong.
+   Urutan dan isi tidak berubah, web dan HP sama rapat. */
+#overlay-panel-teks{margin-top:8px}
+#overlay-panel-teks .text-settings-form{padding-top:14px;padding-bottom:14px}
+#overlay-panel-teks .text-settings-form>.toggle-row{padding:0 0 8px}
+#overlay-panel-teks .tts-controls{margin:8px 0 0}
+#overlay-panel-teks .tts-head .btn{min-height:38px}
+#overlay-panel-teks .text-settings-form .overlay-two{row-gap:10px}
+#overlay-panel-teks .tts-fields{margin-top:10px}
+#overlay-panel-teks .text-settings-form .overlay-two label{margin-top:0}
+#overlay-panel-teks .text-settings-form input:not([type="range"]),
+#overlay-panel-teks .text-settings-form .dropdown{margin-top:5px}
+#overlay-panel-teks .text-settings-form .field-hint{margin-top:4px;line-height:1.35}
+#overlay-panel-teks .tts-caption{margin-top:10px;padding:10px 12px;line-height:1.45}
+#overlay-panel-teks [data-tts-status]:empty{display:none}
+#overlay-panel-teks [data-tts-status]{margin-top:8px}
+#overlay-panel-teks .text-settings-form>.overlay-two{margin-top:12px}
+#overlay-panel-teks .pesan-duration-note{margin-top:6px;font-size:13.5px;line-height:1.45}
+#overlay-panel-teks .text-settings-form .item-field{margin-top:12px}
+#overlay-panel-teks .text-settings-form .item-list{gap:8px;margin:6px 0 8px}
+#overlay-panel-teks .text-catalog-preview{margin-top:10px}
+#overlay-panel-teks .text-catalog-preview>b{margin-bottom:6px}
+#overlay-panel-teks .text-catalog-preview .gift{gap:8px}
+#overlay-panel-teks .banned-note{margin-top:10px;line-height:1.45}
+#overlay-panel-teks .banned-search{margin-top:8px}
+#overlay-panel-teks .banned-tools{margin-top:10px}
+#overlay-panel-teks .text-settings-form .overlay-save-row{margin-top:10px}
+#overlay-panel-teks .text-settings-form .item-label{margin-top:0}
+#overlay-panel-teks .tts-caption,
+#overlay-panel-teks [data-tts-status],
+#overlay-panel-teks .pesan-duration-note,
+#overlay-panel-teks .banned-note{margin-bottom:0}
