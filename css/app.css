@@ -1932,3 +1932,89 @@ body.contoh-mode .content{padding-bottom:0}
   .alert-sound-controls{grid-template-columns:minmax(0,1fr)}
   .alert-sound-controls .btn{width:100%}
 }
+
+/* v136 Gift besar ditahan ikut semua settingan tampilan
+   overlay seperti gift pesan/video/lagu (user 2026-12-28):
+   Bentuk alert, Warna aksen, Ukuran teks, Posisi, Animasi
+   (v135), Suara (v134). Kartu tetap kartu tegas warna
+   aksen (bawaan oranye tegas seperti sebelumnya, tidak
+   pucat) supaya jelas menunggu persetujuan; Tulisan saja
+   transparan tanpa kartu, tulisan putih berbayang, nama
+   dan nominal ikut aksen. Posisi diikuti di kolom kanan;
+   bila alert/notif lagu sedang tampil di posisi tengah
+   atau bawah yang sama, kartu tetap di zona atasnya
+   supaya tidak menutup gift yang diputar. */
+.held-card{background:#ffedd5;
+  background:color-mix(in srgb,var(--alert-accent,var(--accent)) 16%,#fff);
+  border:2px solid var(--alert-accent,var(--accent));
+  color:#7c2d12;
+  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 45%,#111827);
+  box-shadow:0 18px 44px rgba(249,115,22,.28);
+  box-shadow:0 18px 44px color-mix(in srgb,var(--alert-accent,var(--accent)) 28%,transparent)}
+.held-card.alert-bentuk-tulisan{background:transparent;border:0;box-shadow:none;
+  color:#fff;text-align:center;
+  text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
+.held-card.alert-size-kecil{font-size:15px}
+.held-card.alert-size-sedang{font-size:18px}
+.held-card.alert-size-besar{font-size:22px}
+.overlay-stage .held-stack.alert-pos-atas{top:18px;bottom:auto}
+.overlay-stage .held-stack.alert-pos-tengah{top:50%;bottom:auto;transform:translateY(-50%)}
+.overlay-stage .held-stack.alert-pos-bawah{top:auto;bottom:18px}
+.overlay-stage.contoh-latar .held-stack.alert-pos-atas{top:52px}
+/* Zona tengah/bawah sedang dipakai gift yang diputar:
+   kartu gift besar tetap di zona atasnya, tidak menumpuk. */
+.overlay-stage:has(.alert-card.alert-pos-tengah) .held-stack.alert-pos-tengah,
+.overlay-stage:has(.song-notice.alert-pos-tengah) .held-stack.alert-pos-tengah,
+.overlay-stage:has(.alert-card.alert-pos-bawah) .held-stack.alert-pos-bawah,
+.overlay-stage:has(.song-notice.alert-pos-bawah) .held-stack.alert-pos-bawah{
+  top:18px;bottom:auto;transform:none}
+.overlay-stage.contoh-latar:has(.alert-card.alert-pos-tengah) .held-stack.alert-pos-tengah,
+.overlay-stage.contoh-latar:has(.song-notice.alert-pos-tengah) .held-stack.alert-pos-tengah,
+.overlay-stage.contoh-latar:has(.alert-card.alert-pos-bawah) .held-stack.alert-pos-bawah,
+.overlay-stage.contoh-latar:has(.song-notice.alert-pos-bawah) .held-stack.alert-pos-bawah{
+  top:52px}
+/* Contoh gift besar di contoh alert Overlay Umum: panel
+   keempat, nama+nominal saja, ikut bentuk/aksen/ukuran/
+   posisi/animasi yang sama seperti contoh lain. */
+.contoh-held{width:min(620px,100%);display:grid;gap:4px;
+  background:#ffedd5;
+  background:color-mix(in srgb,var(--alert-accent,var(--accent)) 16%,#fff);
+  border:2px solid var(--alert-accent,var(--accent));border-radius:16px;
+  padding:16px 18px;color:#7c2d12;
+  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 45%,#111827);
+  box-shadow:0 14px 30px rgba(249,115,22,.25);
+  box-shadow:0 14px 30px color-mix(in srgb,var(--alert-accent,var(--accent)) 25%,transparent)}
+.contoh-held b{font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+.contoh-stage.alert-size-kecil .contoh-held b{font-size:16px}
+.contoh-stage.alert-size-besar .contoh-held b{font-size:21px}
+.contoh-stage.alert-bentuk-tulisan .contoh-held{background:transparent;border:0;
+  box-shadow:none;text-align:center;color:#fff;
+  text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
+.contoh-stage.alert-bentuk-tulisan .contoh-held b{font-size:24px}
+.contoh-stage.alert-bentuk-tulisan.alert-size-kecil .contoh-held b{font-size:20px}
+.contoh-stage.alert-bentuk-tulisan.alert-size-besar .contoh-held b{font-size:28px}
+@media(max-width:700px){
+  .overlay-stage .held-stack.alert-pos-atas{top:194px;bottom:auto}
+  .overlay-stage .held-stack.alert-pos-tengah{top:50%;bottom:auto}
+  .overlay-stage .held-stack.alert-pos-bawah{top:auto;bottom:12px}
+  .overlay-stage.contoh-latar .held-stack.alert-pos-atas{top:216px}
+  .overlay-stage:has(.alert-card.alert-pos-tengah) .held-stack.alert-pos-tengah,
+  .overlay-stage:has(.song-notice.alert-pos-tengah) .held-stack.alert-pos-tengah,
+  .overlay-stage:has(.alert-card.alert-pos-bawah) .held-stack.alert-pos-bawah,
+  .overlay-stage:has(.song-notice.alert-pos-bawah) .held-stack.alert-pos-bawah,
+  .overlay-stage:has(.song-stack) .held-stack.alert-pos-bawah{
+    top:194px;bottom:auto;transform:none}
+  .overlay-stage.contoh-latar:has(.alert-card.alert-pos-tengah) .held-stack.alert-pos-tengah,
+  .overlay-stage.contoh-latar:has(.song-notice.alert-pos-tengah) .held-stack.alert-pos-tengah,
+  .overlay-stage.contoh-latar:has(.alert-card.alert-pos-bawah) .held-stack.alert-pos-bawah,
+  .overlay-stage.contoh-latar:has(.song-notice.alert-pos-bawah) .held-stack.alert-pos-bawah,
+  .overlay-stage.contoh-latar:has(.song-stack) .held-stack.alert-pos-bawah{
+    top:216px}
+  .overlay-stage .held-card.alert-size-kecil{font-size:13px}
+  .overlay-stage .held-card.alert-size-sedang{font-size:15px}
+  .overlay-stage .held-card.alert-size-besar{font-size:17px}
+  .contoh-held{width:calc(100% - 16px);padding:10px 12px}
+  .contoh-held b{font-size:15.5px}
+  .contoh-stage.alert-bentuk-tulisan .contoh-held b{font-size:20px}
+  .contoh-stage.alert-bentuk-tulisan.alert-size-besar .contoh-held b{font-size:23px}
+}
