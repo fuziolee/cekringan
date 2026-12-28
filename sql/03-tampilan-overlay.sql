@@ -11,6 +11,8 @@ alter table public.streamer_settings
     check (alert_text_size in ('kecil','sedang','besar')),
   add column if not exists alert_position text not null default 'bawah'
     check (alert_position in ('atas','tengah','bawah')),
+  add column if not exists alert_horizontal_position text not null default 'kanan'
+    check (alert_horizontal_position in ('kiri','tengah','kanan')),
   add column if not exists alert_animation text not null default 'muncul'
     check (alert_animation in ('muncul','geser','pudar')),
   add column if not exists alert_sound_enabled boolean not null default true,
