@@ -1583,20 +1583,17 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 #overlay-panel-teks .text-settings-form>h3+p+.item-field>.item-label{margin-top:0}
 
 /* v75 Pemberitahuan berhasil untuk semua tombol Simpan dan tombol
-   ubah yang fungsinya sama: hijau, centang jelas, tanpa bayangan
-   oranye, tulisan rapi sejajar di web dan HP. */
+   ubah yang fungsinya sama.
+   v140 Berhasil disimpan tulisan saja (user 2026-12-28): tanpa
+   kolom/kartu, tanpa latar, garis, sudut membulat, padding, atau
+   lingkaran centang. Tulisan hijau kecil di bawah tombol, rata
+   kanan sejajar tepi Simpan seperti Belum disimpan. */
 .form-result:empty{display:none}
-.notice-sukses{display:flex;align-items:center;gap:10px;margin-top:12px;
-  background:#ecfdf5;border-color:#a7f3d0;color:#166534;font-weight:700;
-  box-shadow:none;overflow-wrap:anywhere}
-.notice-sukses::before{content:'✓';display:grid;place-items:center;
-  width:24px;height:24px;flex:none;border-radius:50%;
-  background:#16a34a;color:#fff;font-size:15px;font-weight:900;line-height:1}
-:root[data-theme="gelap"] .notice-sukses{background:#052e22;
-  border-color:#166534;color:#bbf7d0}
-@media(max-width:700px){
-  .notice-sukses{padding:12px 14px}
-}
+.notice.notice-sukses{margin-top:8px;padding:0;background:transparent;
+  border:0;border-radius:0;box-shadow:none;color:#15803d;
+  font-size:13px;font-weight:800;line-height:1.45;text-align:right;
+  overflow-wrap:anywhere}
+:root[data-theme="gelap"] .notice.notice-sukses{color:#4ade80}
 
 
 /* v77 Overlay Pesan: durasi teks kecil rapat di bawah nominal,
@@ -1908,11 +1905,18 @@ body.contoh-mode .content{padding-bottom:0}
 }
 
 /* v131 Overlay Umum 6 poin yang bisa sekarang: tanda Belum
-   disimpan rapat di samping Simpan (HP di atas tombol penuh),
-   peringatan batas putar otomatis rendah rapat di bawah kolomnya,
-   volume + Cek suara rapat di bawah toggle Suara alert, titik
-   contoh alert punya tanda fokus keyboard tanpa bayangan oranye. */
-.overlay-save-row{align-items:center;gap:12px}
+   disimpan, peringatan batas putar otomatis rendah rapat di
+   bawah kolomnya, volume + Cek suara rapat di bawah toggle
+   Suara alert, titik contoh alert punya tanda fokus keyboard
+   tanpa bayangan oranye.
+   v140 Belum disimpan dan Berhasil disimpan sama-sama di
+   bawah tombol (user 2026-12-28): tanda Belum disimpan baris
+   sendiri di bawah tombol rata kanan sejajar Simpan, bukan di
+   samping/di atas/di antara Reset dan Simpan; Berhasil
+   disimpan di .form-result sesudah baris tombol. Reset dan
+   Simpan tetap sebaris: web kiri-kanan, HP sama lebar. */
+.overlay-save-row{align-items:center;flex-wrap:wrap;column-gap:12px;row-gap:8px}
+.overlay-save-row .belum-disimpan{order:2;flex:1 0 100%;text-align:right}
 .belum-disimpan{color:#b45309;font-size:13px;font-weight:800;white-space:nowrap}
 .overlay-btns{align-items:center}
 .field-warning{display:block;margin-top:6px;color:#b45309;font-size:13px;font-weight:700;line-height:1.45}
@@ -1927,8 +1931,6 @@ body.contoh-mode .content{padding-bottom:0}
 .contoh-dots button:focus-visible::before{box-shadow:0 0 0 2px #64748b}
 :root[data-theme="gelap"] .belum-disimpan,:root[data-theme="gelap"] .field-warning{color:#fbbf24}
 @media(max-width:700px){
-  .overlay-save-row{flex-wrap:wrap}
-  .overlay-save-row .belum-disimpan{flex:1 0 100%;text-align:right}
   .alert-sound-controls{grid-template-columns:minmax(0,1fr)}
   .alert-sound-controls .btn{width:100%}
 }
@@ -2072,6 +2074,10 @@ body.contoh-mode .content{padding-bottom:0}
 .contoh-stage.alert-samping-kiri .contoh-panel{justify-items:start}
 .contoh-stage.alert-samping-tengah .contoh-panel{justify-items:center}
 .contoh-stage.alert-samping-kanan .contoh-panel{justify-items:end}
+/* Reset dan Simpan selalu sebaris sama lebar di HP; tanda
+   Belum disimpan di bawahnya diatur .overlay-save-row. */
+.appearance-save-row .btn{flex:1 1 0;min-width:0;max-width:250px;
+  padding:0 8px}
 .appearance-save-row [data-reset-appearance]{margin-right:auto;box-shadow:none}
 /* Posisi mendatar alert di overlay asli dan Tes overlay. */
 .overlay-stage .alert-card.alert-samping-kiri{left:18px;right:auto;
@@ -2132,6 +2138,7 @@ body.contoh-mode .content{padding-bottom:0}
   .overlay-five .dropdown-button{padding:0 10px;font-size:14px}
   .appearance-form .contoh-stage{min-height:248px}
   .appearance-save-row{flex-wrap:wrap}
+  .appearance-save-row .btn{max-width:none}
   .appearance-save-row [data-reset-appearance]{flex:1 1 0;margin-right:0;
     padding:0 8px;font-size:14px;white-space:nowrap}
   .appearance-save-row button[type="submit"]{flex:1 1 0;width:auto;min-width:0}
@@ -2179,4 +2186,17 @@ body.contoh-mode .content{padding-bottom:0}
   .overlay-stage.contoh-latar:has(.song-notice.alert-pos-bawah) .held-stack.alert-pos-bawah,
   .overlay-stage.contoh-latar:has(.song-stack) .held-stack.alert-pos-bawah{
     top:216px}
+}
+
+/* v140 Tombol simbol mata sembunyikan/tampilkan di dalam
+   kotak link overlay dan Kontrol Live: link di kiri bisa
+   turun baris, tombol persegi tetap rapat di kanan dan
+   sama ukuran di web/HP, tanpa teks terlihat. */
+.link-box-aksi{display:flex;align-items:center;gap:10px}
+.link-teks{flex:1;min-width:0;overflow-wrap:anywhere}
+.link-toggle{flex:none;width:38px;height:38px;min-height:38px;
+  padding:0;display:grid;place-items:center;box-shadow:none}
+.link-toggle svg{width:22px;height:22px;display:block}
+@media(max-width:700px){
+  .link-box-aksi{gap:8px;padding:10px}
 }
