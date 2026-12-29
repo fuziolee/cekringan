@@ -3709,3 +3709,104 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
 .kontrol-qmedia{display:flex;align-items:center;gap:4px;
   min-height:44px;margin-top:0;line-height:1.35}
 .kontrol-qmedia a{flex:none}
+
+/* v213 audit cek14 permukaan terkait: katalog 7-8 HP,
+   pil terakhir gelap, tombol Umum/Kontrol HP320 rata,
+   email Pendukung tidak pecah tengah kata. */
+/* Katalog 7-8 nominal di HP: 4 kolom membuat tombol 66px
+   dan Rp1.000.000 meluber; 3 kolom sama lebar (baris
+   terakhir tidak melebar) + nominal sedikit lebih kecil
+   supaya Rp10.000.000 pun muat satu baris. Berlaku katalog
+   streamer dan pratinjau Pesan/Video, komponen yang sama. */
+@media(max-width:520px){
+  .streamer-card .gift:has(>button:nth-child(7):last-child),
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(7):last-child),
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(7):last-child),
+  .streamer-card .gift:has(>button:nth-child(8):last-child),
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(8):last-child),
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(8):last-child){
+    grid-template-columns:repeat(3,minmax(0,1fr))}
+  .streamer-card .gift:has(>button:nth-child(7)) button,
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(7)) button,
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(7)) button{
+    padding-inline:3px}
+  .streamer-card .gift:has(>button:nth-child(7)) button b,
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(7)) button b,
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(7)) button b{
+    font-size:clamp(10px,3.2vw,13px);letter-spacing:-.02em}
+}
+/* Pil Pesan/Video/Lagu terakhir (dan antrean) tema gelap:
+   tidak tetap terang. */
+:root[data-theme="gelap"] .kontrol-qtype{
+  background:#1e2c47;color:#dbe5f3}
+/* Tombol kartu Link Umum/Kontrol HP320 sama tinggi satu
+   kartu: teks yang membungkus (Tes/Contoh, Buka Kontrol
+   Live) 54px, jadi semua tombol 54px di HP sempit. */
+@media(max-width:380px){
+  .overlay-actions .btn{min-height:54px}
+}
+/* Email Pendukung panjang: turun utuh ke baris berikut,
+   tidak pecah tengah kata sebelum @; hanya pecah bila
+   lebih panjang dari lebar baris penuh. */
+.pendukung-email{display:inline-block;max-width:100%;
+  font-size:13.5px;overflow-wrap:break-word;vertical-align:top}
+
+/* v213 Overlay Lagu audit cek14: label keadaan pratinjau
+   seimbang, tidak patah satu kata yatim (web Lagu mati,
+   HP320 Inggris); kepala pratinjau HP sempit tetap sebaris
+   judul + status rata kanan seimbang, bukan kolom dua baris
+   bila status pendek muat. */
+#overlay-panel-lagu .song-preview-state-label{text-wrap:balance}
+#overlay-panel-lagu .song-preview-head{flex-wrap:nowrap}
+#overlay-panel-lagu .song-preview-head h2{flex:none}
+#overlay-panel-lagu .song-preview-head span{
+  min-width:0;text-align:right;text-wrap:balance}
+@media(max-width:380px){
+  #overlay-panel-lagu .song-preview-head{
+    flex-direction:row;align-items:baseline;gap:12px}
+}
+
+/* v213 contoh = Tes = asli dari satu sumber token ukuran:
+   kepala, pesan, dan notif lagu membaca token yang sama di
+   contoh Overlay Umum maupun alert/notif asli, jadi bentuk
+   Tulisan saja dan layar HP tidak bisa menyimpang lagi
+   (judul lagu Tulisan 1em, pesan Sedang HP 24px). Nilai
+   token = nilai asli yang sudah berlaku; penyusut
+   alert-pendek tetap menang karena lebih spesifik. */
+.alert-size-kecil{--alert-kepala:17px;--alert-pesan:19px;
+  --alert-notif:15px}
+.alert-size-sedang{--alert-kepala:20px;--alert-pesan:24px;
+  --alert-notif:18px}
+.alert-size-besar{--alert-kepala:24px;--alert-pesan:30px;
+  --alert-notif:22px}
+@media(max-width:700px){
+  .alert-size-sedang{--alert-pesan:20px}
+  .alert-size-kecil{--alert-notif:12.5px}
+  .alert-size-sedang{--alert-notif:13.5px}
+  .alert-size-besar{--alert-notif:15.5px}
+}
+.overlay-stage .alert-card .alert-head,
+.contoh-stage[class*="alert-size-"] .contoh-panel .contoh-head b{
+  font-size:var(--alert-kepala)}
+.overlay-stage .alert-card .alert-message,
+.contoh-stage[class*="alert-size-"] .contoh-panel .contoh-pesan{
+  font-size:var(--alert-pesan)}
+.overlay-stage .song-notice,
+.contoh-stage[class*="alert-size-"] .contoh-notice{
+  font-size:var(--alert-notif)}
+.contoh-stage[class*="alert-size-"] .contoh-notice>b,
+.contoh-stage[class*="alert-size-"] .contoh-notice>span{
+  font-size:1em}
+.overlay-stage .song-notice>.song-judul,
+.contoh-stage[class*="alert-size-"]
+  .contoh-notice>span.contoh-judul-lagu{font-size:.92em}
+/* Kartu contoh flex kolom seperti kartu asli: margin antar
+   isi tidak runtuh beda, media contoh tanpa margin atas dan
+   kepala Video berjarak 14px seperti asli (contoh Video
+   tidak 4px lebih tinggi lagi), pesan tanpa margin bawah. */
+.contoh-card{display:flex;flex-direction:column}
+.contoh-card .media-wrap{margin-top:0}
+.contoh-panel[data-contoh-panel="video"] .contoh-head{
+  margin-top:14px}
+.contoh-card .manual-link{margin:14px 0 12px}
+.contoh-stage .contoh-pesan{margin:14px 0 0}
