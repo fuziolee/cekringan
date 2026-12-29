@@ -3437,3 +3437,79 @@ button.kontrol-stat{font:inherit;text-align:left;cursor:pointer;
   box-shadow:none;cursor:not-allowed}
 /* Lagu terakhir judul rapat sesudah pil, sama antrean. */
 .kontrol-last-song .kontrol-qtitle{margin-top:3px}
+
+/* v209 Overlay Lagu audit cek10: anggaran tegak HP satu
+   kesatuan, contoh = Tes = asli, panel/Kontrol/terkait rapi. */
+/* Media video lantai 220px proporsional 16/9, tidak strip;
+   teks menyusut lewat alert-pendek lebih dulu. */
+.overlay-stage .alert-card .media-wrap{flex:0 0 auto}
+.overlay-stage .alert-card .media-frame{height:auto;aspect-ratio:16/9}
+@media(max-width:700px){
+  .overlay-stage .alert-card.video .media-wrap{
+    width:min(100%,max(220px,calc((100dvh - 380px)*1.78)))}
+  /* Contoh Kartu gelap HP = asli: lebar dan font sama. */
+  .contoh-card,.contoh-notice,.contoh-held{
+    width:calc(100% - 24px);margin-inline:auto}
+  .contoh-stage .contoh-head b{font-size:20px}
+  .contoh-stage .contoh-pesan{font-size:20px;margin-top:14px}
+  .contoh-stage.alert-size-kecil .contoh-head b{font-size:17px}
+  .contoh-stage.alert-size-kecil .contoh-pesan{font-size:19px}
+  .contoh-stage.alert-size-besar .contoh-head b{font-size:24px}
+  .contoh-stage.alert-size-besar .contoh-pesan{font-size:30px}
+}
+.contoh-pesan{margin-top:14px}
+/* Kartu lagu tingkat pendek kedua: penanda tetap terlihat. */
+.song-card.lagu-pendek-2{padding:8px 10px}
+.song-card.lagu-pendek-2 .song-timer,
+.song-card.lagu-pendek-2 .song-progress{display:none}
+.song-card.lagu-pendek-2 .cover{width:32px;height:32px}
+.song-card.lagu-pendek-2 .song-next{margin-top:6px;padding-top:6px}
+/* Tab submenu web sama lebar; HP tetap geser. */
+@media(min-width:701px){
+  .overlay-tabs button{flex:1 1 0;min-width:0;padding-inline:8px}
+}
+@media(min-width:701px) and (max-width:900px){
+  .overlay-tabs button{font-size:14px;padding-inline:4px}
+}
+/* Track switch mati terbaca, bukan pucat seperti nonaktif. */
+.switch-track{background:#94a3b8;
+  box-shadow:inset 0 0 0 1px rgba(15,23,42,.18)}
+.switch-track::after{
+  box-shadow:0 1px 4px rgba(15,23,42,.35),inset 0 0 0 1px rgba(15,23,42,.12)}
+:root[data-theme="gelap"] .switch-track{background:#526b8f}
+/* Form gift penuh/ditutup: banner jelas, isi nonaktif. */
+.gift-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.gift-closed-notice{margin:0 0 14px}
+.gift-form fieldset:disabled{opacity:.62}
+/* Judul antrean/Lagu terakhir HP320-380: judul penuh,
+   nominal+durasi sebaris di bawahnya, tidak terjepit. */
+@media(max-width:380px){
+  .kontrol-qtop{display:flex;flex-direction:column;gap:4px}
+  .kontrol-qwho{width:100%;min-width:0}
+  .kontrol-qamount{display:flex;justify-content:space-between;
+    align-items:baseline;width:100%;max-width:none;text-align:left}
+  .kontrol-qamount span{display:inline;white-space:nowrap}
+  .kontrol-song-row{grid-template-columns:44px minmax(0,1fr)}
+  .kontrol-song-row .kontrol-qamount{grid-column:2;grid-row:auto;
+    display:flex;justify-content:space-between;text-align:left}
+}
+/* Titik contoh: pill berlabel utuh, fokus mengelilingi. */
+.contoh-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.contoh-dots button{display:flex;align-items:center;gap:6px;
+  width:auto;min-width:44px;height:44px;padding:0 12px;
+  border-radius:999px}
+.contoh-dots button:focus-visible{
+  outline:2px solid #64748b;outline-offset:2px;box-shadow:none}
+.contoh-dots button:focus-visible::before{box-shadow:none}
+/* Kurangi gerak: UI dan contoh panel diam; alert penonton
+   asli tetap pilihan streamer di pengaturan Animasi. */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .switch-track,.switch-track::after,.song-progress span,
+  .progress span,.btn,.catalog,input,textarea,select,
+  .dropdown-button,.dropdown-button svg,.tab,.overlay-tabs button,
+  .kontrol-tabs button{transition:none!important}
+  .contoh-stage [class*="alert-anim-"]{animation:none!important}
+  .pemberitahuan-mengambang,.konfirmasi-mengambang{
+    animation:none!important;transition:none!important}
+}
