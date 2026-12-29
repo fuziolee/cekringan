@@ -3873,3 +3873,20 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   .milestone-stats .kontrol-detail b{
     font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 }
+
+/* v216 Pratinjau Milestone Tulisan saja: panggung kotak-kotak
+   gelap seperti contoh alert, teks putih terbaca tema terang. */
+.milestone-preview-stage-tulisan{max-width:340px;padding:14px;
+  border-radius:14px;overflow:hidden;
+  background:repeating-conic-gradient(#8fa3ba 0% 25%,#aebfd2 0% 50%) 0 0/22px 22px}
+.milestone-preview-stage-tulisan .milestone-preview-card{width:100%}
+/* v216 Lebar 701-860 form sempit sidebar web: statistik 2+1
+   seperti HP, nominal tidak pecah di tengah. */
+@media(min-width:701px) and (max-width:860px){
+  .milestone-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .milestone-stats .kontrol-detail:last-child{grid-column:1/-1}
+  .milestone-stats .kontrol-detail b{
+    font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+    white-space:nowrap}
+}
+.milestone-stats .kontrol-detail b{white-space:nowrap}
