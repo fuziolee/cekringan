@@ -1181,9 +1181,6 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 .overlay-panel .toggle-row .switch-track::after{top:3px;left:3px;width:18px;height:18px}
 .overlay-panel .toggle-row .switch input:checked+.switch-track::after{transform:translateX(20px)}
 .overlay-panel input.overlay-volume{display:block;width:100%;height:24px;min-height:0;margin:2px 0 0;padding:0;border:0;background:transparent}
-.overlay-song-card{display:flex;gap:12px;align-items:center;margin-top:14px;border:1px solid #e2e8f2;border-radius:13px;background:#fbfcfe;padding:12px;font-size:14.5px;line-height:1.5}
-.overlay-song-card .cover{width:48px;height:48px;flex:none;border-radius:12px;background:#0a1128;color:var(--accent);font-size:22px;display:flex;align-items:center;justify-content:center}
-.overlay-song-card span{color:#475467}
 .overlay-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .overlay-calc-result{margin-top:10px;font-size:15px}
 .overlay-panel .kontrol-goal-progress{margin-top:14px}
@@ -1197,8 +1194,7 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
   .overlay-panel .card{padding:16px}
 }
 :root[data-theme="gelap"] .overlay-tabs{background:#0a1128}
-:root[data-theme="gelap"] .overlay-song-card{background:#0f1930;border-color:#2b3d5c}
-:root[data-theme="gelap"] .overlay-note,:root[data-theme="gelap"] .overlay-song-card span{color:#aebdd2}
+:root[data-theme="gelap"] .overlay-note{color:#aebdd2}
 .overlay-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .overlay-btns .btn{min-height:46px;padding:0 8px;box-shadow:none}
 
@@ -1448,10 +1444,6 @@ body.overlay-settings-mode .wrap{max-width:none;width:100%;margin:0;padding:12px
 
 /* v55 Teks rapi: contoh kartu lagu satu kartu, statistik Milestone
    tiga kotak tanpa Target dobel. */
-.overlay-song-main{flex:1;min-width:0}
-.overlay-song-main b,.overlay-song-main>span{display:block}
-.overlay-song-progress{height:6px;margin:8px 0;border-radius:999px;background:#eaecf0;overflow:hidden}
-.overlay-song-progress span{display:block;width:38%;height:100%;background:var(--accent);border-radius:999px}
 .overlay-stats{grid-template-columns:repeat(3,1fr)}
 @media(max-width:700px){.overlay-stats{grid-template-columns:repeat(3,1fr);gap:6px}.overlay-stats .kontrol-detail{padding:9px}.overlay-stats .kontrol-detail b{font-size:15px}}
 
@@ -1834,14 +1826,6 @@ body.contoh-mode .content{padding-bottom:0}
    atas/tengah menggeser kartu lagu ke bawah, daftar berikutnya
    tidak terpotong diam-diam saat kartu sempit, ukuran teks
    alert berlaku juga notif lagu di HP dan contoh alert. */
-.overlay-song-timer{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px;color:#667085;font-variant-numeric:tabular-nums}
-.overlay-song-timer b{font-size:15px;font-weight:800;color:#0a1128}
-.overlay-song-next{display:grid;gap:1px;margin-top:10px;border-top:1px solid #e2e8f2;padding-top:9px}
-.overlay-song-next>b{font-size:13.5px}
-.overlay-song-next>span:nth-child(odd){color:#94a3b8;font-size:13px}
-:root[data-theme="gelap"] .overlay-song-timer{color:#aebdd2}
-:root[data-theme="gelap"] .overlay-song-timer b{color:#eef3fb}
-:root[data-theme="gelap"] .overlay-song-next{border-color:#2b3d5c}
 .contoh-stage.alert-size-kecil .contoh-notice b{font-size:14.5px}
 .contoh-stage.alert-size-kecil .contoh-notice>span{font-size:12.5px}
 .contoh-stage.alert-size-besar .contoh-notice b{font-size:18px}
@@ -1865,9 +1849,6 @@ body.contoh-mode .content{padding-bottom:0}
 @media(min-width:701px) and (max-height:800px){
   .overlay-stage .song-next-row:nth-child(n+8){display:none}
 }
-.overlay-song-card{align-items:flex-start}
-.overlay-song-main .overlay-song-timer span,
-.overlay-song-main .overlay-song-timer b{display:inline}
 
 /* v123 Overlay Umum: link panjang (nanti berisi token) turun
    baris di dalam kartunya, tidak melebar dan terpotong di HP.
@@ -2776,20 +2757,6 @@ body.contoh-mode .content{padding-bottom:0}
   align-items:baseline;gap:12px;margin-top:7px}
 .song-preview-head b{font-size:15px}
 .song-preview-head span{color:var(--muted);font-size:13px}
-#overlay-panel-lagu .overlay-song-card{gap:10px;margin-top:5px;padding:10px;line-height:1.4}
-#overlay-panel-lagu .overlay-song-timer{margin-top:6px}
-#overlay-panel-lagu .overlay-song-progress{margin:5px 0}
-#overlay-panel-lagu .overlay-song-next{margin-top:6px;padding-top:6px}
-#overlay-panel-lagu .song-preview-off{opacity:.55}
-#overlay-panel-lagu .overlay-song-progress{background:#eaecf0}
-:root[data-theme="gelap"] #overlay-panel-lagu .overlay-song-progress{
-  background:#2b3d5c}
-#overlay-panel-lagu .overlay-song-progress span{
-  width:auto;background:var(--alert-accent,var(--accent))}
-#overlay-panel-lagu .overlay-song-next-row{
-  display:grid;grid-template-columns:minmax(0,1fr);gap:0}
-#overlay-panel-lagu .overlay-song-next-row span:last-child{
-  color:#94a3b8;font-size:13px}
 #overlay-panel-lagu .song-preview-note{
   margin:4px 0 0;line-height:1.4}
 .contoh-notice{border-left:1px solid rgba(255,255,255,.16);
@@ -2867,3 +2834,52 @@ body.contoh-mode .content{padding-bottom:0}
 }
 .kontrol-last-song .kontrol-cbtn{width:auto}
 @media(max-width:700px){.kontrol-last-song .kontrol-cbtn{width:100%}}
+
+/* v202 Overlay Lagu audit cek3: pratinjau selebar kartu asli
+   (maks 360px) dengan cover/padding asli dan label keadaan,
+   area sentuh switch tidak meluber ke catatan, penanda sisa
+   dari total menunggu asli, contoh Tulisan saja link khusus
+   ikut aksen, tombol Lewati 44px. */
+.switch input{min-height:0;padding:0}
+#overlay-panel-lagu .song-preview-head{flex-wrap:wrap}
+#overlay-panel-lagu .song-preview-language-note{margin:4px 0 0;line-height:1.4}
+#overlay-panel-lagu .song-preview-state-label{margin:8px 0 5px;
+  color:var(--muted);font-size:13px;font-weight:700;line-height:1.35}
+#overlay-panel-lagu .song-preview-card,
+#overlay-panel-lagu .song-preview-empty{
+  width:min(360px,100%);max-width:360px;margin-top:0;padding:16px;
+  box-shadow:0 8px 22px rgba(15,23,42,.18)}
+#overlay-panel-lagu .song-preview-card .cover,
+#overlay-panel-lagu .song-preview-empty .cover{
+  width:64px;height:64px;border-radius:14px;font-size:28px}
+#overlay-panel-lagu .song-preview-off{opacity:.78}
+#overlay-panel-lagu .song-list-max-field input:disabled{color:var(--muted)}
+.song-next-more-queue{display:block}
+.song-next-more-hp3,.song-next-more-hp6{display:none}
+.contoh-stage.alert-bentuk-tulisan .contoh-notice>.manual-link{
+  color:var(--alert-accent,var(--accent));
+  text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
+.kontrol-skip-waiting{min-height:44px}
+@media(max-width:700px){
+  #overlay-panel-lagu .song-preview-card,
+  #overlay-panel-lagu .song-preview-empty{padding:12px}
+  #overlay-panel-lagu .song-preview-card .cover,
+  #overlay-panel-lagu .song-preview-empty .cover{
+    width:48px;height:48px;border-radius:12px;font-size:22px}
+  .overlay-stage .song-next-more-queue,
+  .overlay-stage .song-next-more-web{display:none}
+  .overlay-stage .song-next-more-hp6{display:block}
+  .overlay-stage:has(.song-notice) .song-next-more-hp6,
+  .overlay-stage:has(.held-stack) .song-next-more-hp6{display:none}
+  .overlay-stage:has(.song-notice) .song-next-more-hp3,
+  .overlay-stage:has(.held-stack) .song-next-more-hp3{display:block}
+  .overlay-stage .song-next-row:nth-child(n+8){display:none}
+}
+@media(min-width:701px) and (max-height:800px){
+  .overlay-stage .song-next-row:nth-child(n+8){display:none}
+  .overlay-stage:has(.song-next-more-web) .song-next-more-queue{display:none}
+}
+@media(max-width:380px){
+  #overlay-panel-lagu .song-preview-head{
+    flex-direction:column;align-items:flex-start;gap:2px}
+}
