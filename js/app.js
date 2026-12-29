@@ -5627,14 +5627,19 @@ function milestoneHtml(store,judulApaAdanya){
   const pct=milestoneProgress(store);
   const kelas=`milestone-card alert-bentuk-${store.settings.alertShape||'kartu'} alert-size-${store.settings.alertTextSize||'sedang'}`;
   // v217 Tanpa target: hanya jumlah gift yang masuk,
-  // tanpa persenan, bar, dan kekurangan.
+  // tanpa persenan, bar, dan kekurangan. v219 Judul tetap
+  // di atas, jumlah gift masuk di bawah judul (bukan di
+  // samping judul seperti persenan kartu bertarget).
   if(!store.milestone.target)
-    return `<div class="${kelas}"><div class="overlay-card-head"><b>${esc(judulApaAdanya??store.milestone.title)}</b><span>${rp(store.milestone.collected)}</span></div></div>`;
+    return `<div class="${kelas} milestone-tanpa-target"><div class="overlay-card-head"><b>${esc(judulApaAdanya??store.milestone.title)}</b></div><div class="overlay-card-meta milestone-jumlah">${rp(store.milestone.collected)}</div></div>`;
+  // v220 Jumlah terkumpul kartu bertarget warna aksen
+  // terbaca sama seperti jumlah kartu tanpa target;
+  // bagian dari target tetap warna meta terbaca.
   // v214 Ukuran teks alert berlaku Milestone seperti catatan
   // Overlay Umum; persen boleh >100%, lebar bar penuh 100%.
   return `<div class="${kelas}"><div class="overlay-card-head"><b>${esc(judulApaAdanya??store.milestone.title)}</b><span>${pct}%</span></div>
     <div class="progress" role="progressbar" aria-label="Milestone" aria-valuemin="0" aria-valuemax="${Math.max(100,pct)}" aria-valuenow="${pct}" aria-valuetext="${pct}%"><span style="width:${Math.min(100,pct)}%"></span></div>
-    <div class="overlay-card-meta">${rp(store.milestone.collected)} dari ${rp(store.milestone.target)}</div></div>`;
+    <div class="overlay-card-meta"><span class="milestone-terkumpul">${rp(store.milestone.collected)}</span> dari ${rp(store.milestone.target)}</div></div>`;
 }
 function subathonHtml(store){
   ensureState(store);
@@ -6526,7 +6531,7 @@ pages.kontrol=function(contoh=false){
       <section class="kontrol-section kontrol-first">
         <div class="kontrol-goal-card">
           <div class="kontrol-goal-title">${esc(store.milestone.title)}</div>
-          <div class="kontrol-goal-amount">${rp(store.milestone.collected)}${store.milestone.target?` <span>${T('dari','of')} ${rp(store.milestone.target)}</span>`:''}</div>
+          <div class="kontrol-goal-amount"><span class="milestone-terkumpul">${rp(store.milestone.collected)}</span>${store.milestone.target?` <span>${T('dari','of')} ${rp(store.milestone.target)}</span>`:''}</div>
           ${store.milestone.target?`<div class="kontrol-goal-progress" role="progressbar" aria-label="Milestone" aria-valuemin="0" aria-valuemax="${Math.max(100,milestoneProgress(store))}" aria-valuenow="${milestoneProgress(store)}" aria-valuetext="${milestoneProgress(store)}%"><span style="width:${Math.min(100,milestoneProgress(store))}%"></span></div>
           <div class="kontrol-goal-scale"><span>${milestoneProgress(store)}% ${T('terkumpul','collected')}</span><span>${kurang?T('kurang','remaining')+' '+rp(kurang):T('target tercapai','target reached')}</span></div>`:''}
           ${giftCount?`<div class="kontrol-detail-grid">
