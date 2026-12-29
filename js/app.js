@@ -55,6 +55,9 @@ const TABS = [
 let activeTab = 'teks';
 let kontrolTab = 'video';
 let overlayTab = 'umum';
+// v211 Satu sumber daftar tab Overlay: alamat ?tab= tidak
+// sah jatuh ke Umum, bukan panel kosong.
+const OVERLAY_TABS=['umum','teks','video','lagu','milestone','subathon'];
 let contohAlertIdx = 0;
 
 // ===== Ronde 2: alur link gift lokal untuk pengujian =====
@@ -845,9 +848,10 @@ function songPreviewHtml(draft={},language='id'){
   const max=maxSah?Number(rawMax):0;
   const tampil=Math.min(max,4);
   const nama=['Maya','Putra','Sari','Dedi'];
-  const berikutnya=!listOn?'':!maxSah
-    ?`<span class="song-next-more song-preview-more" aria-hidden="true">&nbsp;</span>`
-    :Array.from({length:tampil},(_,i)=>
+  // v211 Maksimal tidak sah: blok daftar disembunyikan utuh,
+  // bukan judul "Lagu berikutnya" menggantung tanpa isi.
+  const maksTidakSah=listOn&&!maxSah;
+  const berikutnya=!listOn||!maxSah?'':Array.from({length:tampil},(_,i)=>
     `<div class="song-next-row"><span class="song-next-num">${i+1}.</span><span class="song-next-main"><span class="song-next-title">Judul lagu berikutnya - Nama penyanyi</span><span class="song-next-from">dari ${nama[i]}</span></span></div>`).join('')
     +(max>tampil?`<span class="song-next-more song-preview-more">${en?`+${max-tampil} more songs, preview truncated`:`+${max-tampil} lagu lagi, pratinjau dipotong`}</span>`:'');
   const statusBagian=[];
@@ -880,11 +884,13 @@ function songPreviewHtml(draft={},language='id'){
     <div class="song-now"><div class="cover">♪</div><div class="song-text"><b>Judul lagu contoh - Nama penyanyi</b><span>dari Dimas</span></div></div>
     <div class="song-timer"><span>Sisa <b>1:24</b></span><span>dari 3:45</span></div>
     <div class="song-progress"><span style="width:63%"></span></div>
-    ${listOn?`<div class="song-next"><b>Lagu berikutnya</b>${berikutnya}</div>`:''}
+    ${listOn&&maxSah?`<div class="song-next"><b>Lagu berikutnya</b>${berikutnya}</div>`:''}
   </div>
   ${stay?`<p class="song-preview-state-label">${labelKosong}</p><div class="song-card song-preview-empty${songOn?'':' song-preview-off'}" aria-hidden="true"><div class="song-now"><div class="cover">♪</div><div class="song-text"><b>Lagu terbuka</b><span class="song-empty-sub">Belum ada lagu, kirim gift lagu untuk memutar</span></div></div></div>`
     :''}
-  <p class="overlay-mini-note song-preview-note">${!songOn
+  <p class="overlay-mini-note song-preview-note">${maksTidakSah
+    ?(en?'Maximum is not valid yet, Save will reject it. Fix Maximum first; viewers do not see this change yet.':'Maksimal belum sah, Simpan akan menolaknya. Perbaiki Maksimal dulu; penonton belum melihat perubahan ini.')
+    :!songOn
     ?(en?'After saving, viewers will not see this card while Song is off.':'Sesudah disimpan, penonton tidak akan melihat kartu ini selama Lagu mati.')
     :stay?(en?'After saving, viewers will see this empty card when no song is queued.':'Sesudah disimpan, penonton akan melihat kartu kosong ini saat belum ada lagu.')
     :(en?'After saving, viewers will only see this card while a song is playing.':'Sesudah disimpan, penonton hanya akan melihat kartu ini saat lagu diputar.')}</p>`;
@@ -2551,7 +2557,8 @@ function tampilkanErrorKolom(form,valid,opsi={}){
     return;
   }
   const teks=document.createElement('p');
-  teks.className='error field-error'; teks.setAttribute('role','alert'); teks.id='error-'+Math.random().toString(36).slice(2,8); if(kolom){ if(kolom.dataset.describedbyAwal===undefined) kolom.dataset.describedbyAwal=kolom.getAttribute('aria-describedby')||''; const awal=kolom.dataset.describedbyAwal.split(/\s+/).filter(id=>id&&id!==teks.id).join(' '); kolom.dataset.describedbyAwal=awal; kolom.setAttribute('aria-describedby',(awal?awal+' ':'')+teks.id); }
+  teks.className='error field-error'; teks.dataset.fieldError=valid.field||'';
+  if(valid.field==='consent') form.dataset.consentPernahError='1'; teks.setAttribute('role','alert'); teks.id='error-'+Math.random().toString(36).slice(2,8); if(kolom){ if(kolom.dataset.describedbyAwal===undefined) kolom.dataset.describedbyAwal=kolom.getAttribute('aria-describedby')||''; const awal=kolom.dataset.describedbyAwal.split(/\s+/).filter(id=>id&&id!==teks.id).join(' '); kolom.dataset.describedbyAwal=awal; kolom.setAttribute('aria-describedby',(awal?awal+' ':'')+teks.id); }
   teks.textContent=valid.reason;
   // v208 Error nominal menggantikan peringatan hidupnya,
   // tidak tampil rangkap; error rapat tepat sesudah kolom,
@@ -2573,7 +2580,7 @@ function tampilkanErrorKolom(form,valid,opsi={}){
   if(kolom){ kolom.setAttribute('aria-invalid','true');
     kolom.classList.add('input-tidak-sah');
     {
-      const bersihkan=()=>{ if(kolom.name==='consent'&&!kolom.checked) return; teks.remove(); kolom.removeAttribute('aria-invalid'); kolom.classList.remove('input-tidak-sah'); if(kolom.dataset.describedbyAwal!==undefined){ if(kolom.dataset.describedbyAwal) kolom.setAttribute('aria-describedby',kolom.dataset.describedbyAwal); else kolom.removeAttribute('aria-describedby'); delete kolom.dataset.describedbyAwal; } };
+      const bersihkan=()=>{ if(form.classList.contains('gift-form')&&['name','email','message','manualLink','consent'].includes(valid.field)) return; if(kolom.name==='consent'&&!kolom.checked) return; teks.remove(); kolom.removeAttribute('aria-invalid'); kolom.classList.remove('input-tidak-sah'); if(kolom.dataset.describedbyAwal!==undefined){ if(kolom.dataset.describedbyAwal) kolom.setAttribute('aria-describedby',kolom.dataset.describedbyAwal); else kolom.removeAttribute('aria-describedby'); delete kolom.dataset.describedbyAwal; } };
       kolom.addEventListener('input',bersihkan,{once:kolom.name!=='consent'});
       kolom.addEventListener('change',bersihkan,{once:kolom.name!=='consent'});
       if(opsi.fokus!==false){
@@ -3624,7 +3631,7 @@ const pages = {
       catalog:base.id==='teks'?set.textCatalog:set.catalog,language:store.account.language,
       disabledReason:(()=>{const c=cekBatasAntrean(store,base.id);return c.ok?'':c.reason;})()};
     return `<div class="page-shell"><section class="auth-sama-card page-card streamer-card">
-      <div class="auth-card-head streamer-card-head"><span class="streamer-brand"><span class="brand-dot"></span>Cekringan</span><span class="streamer-auth-actions"><button type="button" class="streamer-lang" data-lang-toggle aria-label="Bahasa: ${store.account.language==='en'?'English':'Indonesia'}. Ganti bahasa" title="Ganti bahasa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/></svg><span>${store.account.language==='en'?'EN':'ID'}</span></button><a href="#/masuk">${store.account.language==='en'?'Sign in':'Masuk'}</a><a class="streamer-daftar" href="#/daftar">${store.account.language==='en'?'Sign up':'Daftar'}</a></span></div>
+      <div class="auth-card-head streamer-card-head"><span class="streamer-brand"><span class="brand-dot"></span>Cekringan</span><span class="streamer-auth-actions"><button type="button" class="streamer-lang" data-lang-toggle aria-label="${store.account.language==='en'?'Language: English. Change language':'Bahasa: Indonesia. Ganti bahasa'}" title="${store.account.language==='en'?'Change language':'Ganti bahasa'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/></svg><span>${store.account.language==='en'?'EN':'ID'}</span></button><a href="#/masuk">${store.account.language==='en'?'Sign in':'Masuk'}</a><a class="streamer-daftar" href="#/daftar">${store.account.language==='en'?'Sign up':'Daftar'}</a></span></div>
       <div class="auth-card-body streamer-card-body">
       <div class="profile-head streamer-head">${avatarHtml(store)}<div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)} · ${store.account.language==='en'?'example streamer page':'contoh halaman streamer'}</p></div></div>
       ${(()=>{ const info=infoAntrean(store,tab.id);
@@ -3708,7 +3715,7 @@ const pages = {
   },
   overlaySettings(tab){
     const store=loadStore(), set=store.settings;
-    if(['umum','teks','video','lagu','milestone','subathon'].includes(tab)) overlayTab=tab;
+    if(OVERLAY_TABS.includes(tab)) overlayTab=tab;
     const base=typeof location!=='undefined' ? location.href.split('#')[0] : '';
     const tabBtn=(id,label)=>`<button type="button" id="overlay-tab-${id}" class="${overlayTab===id?'active':''}" data-overlay-tab="${id}" role="tab" aria-selected="${overlayTab===id}" aria-controls="overlay-panel-${id}" tabindex="${overlayTab===id?'0':'-1'}">${label}</button>`;
     const panel=(id,inner)=>`<div class="overlay-panel${overlayTab===id?' show':''}" id="overlay-panel-${id}" role="tabpanel" aria-labelledby="overlay-tab-${id}" ${overlayTab===id?'':'hidden'}>${inner}</div>`;
@@ -5810,8 +5817,23 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
   if(rectStage.width>700){
     susutkanAlert(Math.max(160,rectStage.height-36));
     const laguWeb=stage.querySelector('.song-stack');
-    if(laguWeb) laguWeb.style.maxHeight=
-      Math.max(0,rectStage.height-36)+'px';
+    if(laguWeb){
+      // v211 Kartu lagu web tidak menutup Milestone/Subathon:
+      // ruangnya dikurangi kartu tetap atas yang tumpang-x
+      // dengannya (diukur posisi asli). Posisi alert pilihan
+      // streamer tetap tidak dipaksa geser.
+      const rLagu=relatif(laguWeb);
+      let bawahTetap=18;
+      stage.querySelectorAll('.milestone-card,.subathon-card')
+        .forEach(el=>{
+          const r=relatif(el);
+          if(r.left<rLagu.left+rLagu.width
+              &&r.left+r.width>rLagu.left)
+            bawahTetap=Math.max(bawahTetap,r.top+r.height+12);
+        });
+      laguWeb.style.maxHeight=Math.max(0,
+        rectStage.height-bawahTetap-18)+'px';
+    }
   }
   const stackLagu=stage.querySelector('.song-stack');
   const kartuLagu=stackLagu?.querySelector('.song-card');
@@ -8290,10 +8312,10 @@ function bind(){
     const barRect=baris.getBoundingClientRect();
     const aktifRect=aktif.getBoundingClientRect();
     let tujuan=baris.scrollLeft;
-    if(aktifRect.left<barRect.left+36)
-      tujuan=baris.scrollLeft+(aktifRect.left-barRect.left)-36;
-    else if(aktifRect.right>barRect.right-36)
-      tujuan=baris.scrollLeft+(aktifRect.right-barRect.right)+36;
+    if(aktifRect.left<barRect.left+64)
+      tujuan=baris.scrollLeft+(aktifRect.left-barRect.left)-64;
+    else if(aktifRect.right>barRect.right-64)
+      tujuan=baris.scrollLeft+(aktifRect.right-barRect.right)+64;
     baris.scrollTo({left:Math.max(0,tujuan),behavior:'instant'});
     const tandaiFade=()=>{
       baris.classList.toggle('geser-kiri',baris.scrollLeft>2);
@@ -8313,6 +8335,10 @@ function bind(){
     tutupPemberitahuanMengambang();
     // Pindah sub menu tanpa gambar ulang: perubahan yang belum
     // disimpan di form lain tidak hilang diam-diam.
+    // v211 Klik tab masuk history (pushState, bukan hash:
+    // tidak gambar ulang, draft utuh); Back/refresh benar.
+    if(btn.dataset.overlayTab!==overlayTab)
+      history.pushState(null,'','#/pengaturan-overlay?tab='+btn.dataset.overlayTab);
     overlayTab=btn.dataset.overlayTab;
     document.querySelectorAll('[data-overlay-tab]').forEach(b=>{
       const aktif=b.dataset.overlayTab===overlayTab;
@@ -8914,9 +8940,9 @@ function bind(){
     const bahasaForm=()=>loadStore().account.language;
     const hasilNominal=()=>{
       const raw=String(custom?.value||'').trim();
-      if(custom) return raw?parseNominalBebas(raw,bahasaForm())
-        :{ok:false,amount:0,kosong:true,
-          reason:bahasaForm()==='en'?'Amount is not valid yet.':'Nominal belum sah.'};
+      // v211 Satu sumber alasan nominal: kosong pun dari
+      // parseNominalBebas, wording live = submit.
+      if(custom) return parseNominalBebas(raw,bahasaForm());
       const amount=Number(form.querySelector('.catalog.on')?.dataset.amount)
         ||Number(slider?.value)||0;
       return {ok:!!amount,amount};
@@ -8926,6 +8952,11 @@ function bind(){
       const amount=hasil.amount;
       const minForm=Number(form.dataset.min);
       const nominalSah=hasil.ok&&amount>=minForm&&amount<=10000000;
+      // v211 Error nominal lama dibuang begitu nominal sah,
+      // termasuk diperbaiki lewat katalog/slider (programatik,
+      // tanpa event input di kolomnya).
+      if(nominalSah) custom?.closest('label')
+        ?.querySelector('.field-error')?.remove();
       form.querySelectorAll('.catalog').forEach(btn=>
         btn.classList.toggle('on',nominalSah&&Number(btn.dataset.amount)===amount));
       if(slider&&sumber!=='slider'&&nominalSah
@@ -9007,9 +9038,59 @@ function bind(){
     form.querySelectorAll('.catalog').forEach(btn=>
       btn.addEventListener('click',()=>setTimeout(()=>perbarui('katalog'),0)));
     slider?.addEventListener('input',()=>setTimeout(()=>perbarui('slider'),0));
-    custom?.addEventListener('input',()=>perbarui('custom'));
+    // v211 perbarui pemilik terakhir state nominal/link:
+    // jalan sesudah pembersih error + format ribuan, border
+    // merah tidak hilang untuk isian yang masih salah.
+    custom?.addEventListener('input',()=>setTimeout(()=>perbarui('custom'),0));
     form.querySelector('[name=link]')?.addEventListener('input',
-      ()=>perbarui('link'));
+      ()=>setTimeout(()=>perbarui('link'),0));
+    // v211 Error kolom tanpa peringatan hidup disinkronkan
+    // dari validator yang sama seperti submit: masih salah
+    // error tetap (teks diperbarui), sudah sah error hilang.
+    // Hanya sesudah error pernah tampil, bukan sebelum submit.
+    const sinkronErrorKolom=()=>{
+      const kolomMap={name:'name',email:'email',message:'message',
+        manualLink:'manualLink',consent:'consent'};
+      const adaNode=Object.keys(kolomMap).some(f=>
+        form.querySelector(`.field-error[data-field-error="${f}"]`));
+      if(!adaNode&&!form.dataset.consentPernahError) return;
+      const d=new FormData(form);
+      const cek=validateGiftRequestSemua(loadStore(),{
+        tab:form.dataset.tab,
+        amount:Math.max(loadStore().settings.minText||1000,
+          loadStore().settings.minMedia||2000),
+        name:d.get('name'),email:d.get('email'),
+        message:d.get('message'),mediaLink:d.get('link'),
+        manualLink:d.get('manualLink'),consent:!!d.get('consent'),
+        language:loadStore().account.language});
+      Object.entries(kolomMap).forEach(([field,nama])=>{
+        const node=form.querySelector(
+          `.field-error[data-field-error="${field}"]`);
+        const kolom=form.querySelector(`[name="${nama}"]`);
+        const salah=cek.errors.find(e=>e.field===field);
+        if(salah&&node){ node.textContent=salah.reason; }
+        else if(salah&&field==='consent'
+            &&form.dataset.consentPernahError&&kolom){
+          tampilkanErrorKolom(form,salah,{fokus:false,janganBersihkan:true});
+        }else if(!salah&&node){
+          node.remove();
+          if(kolom){ kolom.removeAttribute('aria-invalid');
+            kolom.classList.remove('input-tidak-sah');
+            if(kolom.dataset.describedbyAwal!==undefined){
+              if(kolom.dataset.describedbyAwal)
+                kolom.setAttribute('aria-describedby',
+                  kolom.dataset.describedbyAwal);
+              else kolom.removeAttribute('aria-describedby');
+              delete kolom.dataset.describedbyAwal;
+            } }
+        }
+      });
+    };
+    ['name','email','message','manualLink','consent'].forEach(nama=>{
+      const kolom=form.querySelector(`[name="${nama}"]`);
+      kolom?.addEventListener('input',()=>setTimeout(sinkronErrorKolom,0));
+      kolom?.addEventListener('change',()=>setTimeout(sinkronErrorKolom,0));
+    });
     perbarui('awal');
   });
   document.querySelectorAll('[data-queue-toggle]').forEach(input=>input.addEventListener('change',()=>{
@@ -10282,7 +10363,8 @@ function render(){
     store.account.language||'id'); }catch(e){}
   let route=(location.hash.replace('#/','')||'').split('?')[0];
   const tabQuery=new URLSearchParams((location.hash.split('?')[1]||'')).get('tab');
-  if(route==='pengaturan-overlay' && tabQuery) overlayTab=tabQuery;
+  if(route==='pengaturan-overlay' && tabQuery)
+    overlayTab=OVERLAY_TABS.includes(tabQuery)?tabQuery:'umum';
   const streamerRoutes=['kontrol','profil','pengaturan','pengaturan-overlay','pendukung','admin'];
   // v188 Halaman utama lama dihapus: alamat utama (dan rute yang
   // tidak dikenal) langsung Masuk/Daftar; yang sudah masuk ke
@@ -10318,6 +10400,10 @@ function render(){
   // sedang ditampilkan, tidak menunggu refresh penuh.
   if(ruteTerakhir==='pengaturan-overlay'&&route!=='pengaturan-overlay')
     sembunyikanSemuaLink();
+  // v211 Alamat tab dinormalisasi tanpa entri baru: refresh
+  // dan Back kembali ke tab yang sama.
+  if(route==='pengaturan-overlay'&&tabQuery!==overlayTab)
+    history.replaceState(null,'','#/pengaturan-overlay?tab='+overlayTab);
   ruteTerakhir=route;
   if(route!=='pengaturan-overlay'){ overlayDraftForms.clear(); formSimpanAwal.clear(); lepasHandlerSuaraPesan(); }
   const drafOverlay=route==='pengaturan-overlay'?tangkapDrafOverlay():null;
