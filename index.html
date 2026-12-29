@@ -4,37 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cekringan — Gift penonton langsung ke streamer</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('cekringan-tema')==='gelap'?'gelap':'terang';document.documentElement.lang=localStorage.getItem('cekringan-bahasa')==='en'?'en':'id'}catch(e){document.documentElement.dataset.theme='terang'}setTimeout(function(){document.documentElement.classList.add('siap')},10000)</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('cekringan-tema')==='gelap'?'gelap':'terang';document.documentElement.lang=localStorage.getItem('cekringan-bahasa')==='en'?'en':'id'}catch(e){document.documentElement.dataset.theme='terang'}setTimeout(function(){if(!document.documentElement.classList.contains('siap'))document.documentElement.classList.add('lambat')},10000)</script>
 <style>
 /* Refresh: kerangka halaman jangan tampil setengah jadi. Shell
    disembunyikan sampai render pertama selesai (kelas siap dari
-   app.js); bila muatnya lama, yang tampil hanya logo Cekringan. */
+   app.js); bila muatnya lama, yang tampil hanya logo Cekringan.
+   v215 Cadangan lama jangan membuka shell mentah (semua menu +
+   isi kosong) sesudah 10 detik: muat lama hanya menambah
+   keterangan + tombol muat ulang di layar logo. */
 .shell{visibility:hidden}
 html.siap .shell{visibility:visible}
 .memuat{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#f3f5f9;color:#14213d;font:800 22px Inter,"Segoe UI",Arial,sans-serif;opacity:0;animation:memuat-tampil .2s ease .35s forwards}
 html[data-theme="gelap"] .memuat{background:#0a1120;color:#f1f5f9}
 html.siap .memuat{display:none}
+.memuat>div{display:grid;justify-items:center;gap:14px;padding:24px;text-align:center}
 .memuat span{display:flex;align-items:center;gap:10px}
+.memuat-lambat{display:none;margin:0;font:400 14px/1.5 Inter,"Segoe UI",Arial,sans-serif;color:#64748b}
+html[data-theme="gelap"] .memuat-lambat{color:#94a3b8}
+html.lambat .memuat-lambat{display:block}
+.memuat button{display:none;border:0;border-radius:10px;padding:10px 18px;background:#f97316;color:#fff;font:700 14px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer}
+html.lambat .memuat button{display:block}
 .memuat i{width:14px;height:14px;border-radius:50%;background:#f97316;box-shadow:0 0 0 5px rgba(249,115,22,.22)}
 @keyframes memuat-tampil{to{opacity:1}}
 </style>
-<link rel="stylesheet" href="css/app.css?v=214">
+<link rel="stylesheet" href="css/app.css?v=215">
 </head>
 <body>
-<div class="memuat" aria-hidden="true"><span><i></i>Cekringan</span></div>
+<div class="memuat"><div><span><i></i>Cekringan</span><p class="memuat-lambat">Memuatnya lama. Periksa koneksimu, lalu muat ulang.</p><button type="button" onclick="location.reload()">Muat ulang</button></div></div>
 <div class="shell">
   <aside class="sidebar">
     <a class="brand" href="#/"><span class="brand-dot"></span>Cekringan</a>
     <nav aria-label="Menu utama">
-      <a href="#/streamer" data-nav="streamer" data-short="Streamer"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-4.5.2-4.5-2.3C7.5 3.4 12 3.8 12 8Zm0 0s4.5.2 4.5-2.3C16.5 3.4 12 3.8 12 8Z"/></svg><span>Halaman streamer</span></a>
-      <a href="#/kontrol" data-nav="kontrol" data-short="Kontrol"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg><span>Kontrol Live</span></a>
-      <a href="#/pengaturan-overlay" data-nav="overlay" data-short="Overlay"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10 8 5 2.5-5 2.5zM9 21h6M12 17v4"/></svg><span>Overlay</span></a>
-      <a href="#/pendukung" data-nav="pendukung" data-short="Dukung"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5M16 5.2a3.5 3.5 0 0 1 0 6.3M17.8 15.4c1.6.7 2.5 2.2 2.8 4.6"/></svg><span>Pendukung</span></a>
-      <a href="#/profil" data-nav="profil" data-short="Profil"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-3.8 3.7-6 7.5-6s6.7 2.2 7.5 6"/></svg><span>Profil</span></a>
-      <a href="#/admin" data-nav="admin" data-short="Admin"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 5.5v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10v-5z"/><path d="m9 11.5 2 2 4-4.5"/></svg><span>Admin</span></a>
-      <a href="#/masuk" data-nav="masuk" data-short="Masuk"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg><span>Masuk</span></a>
-      <a class="btn btn-small" href="#/daftar" data-nav="daftar" data-short="Daftar"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Daftar</span></a>
-      <button type="button" data-nav="keluar" data-short="Keluar"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg><span>Keluar</span></button>
+      <a href="#/streamer" data-nav="streamer" data-short="Streamer" hidden><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-4.5.2-4.5-2.3C7.5 3.4 12 3.8 12 8Zm0 0s4.5.2 4.5-2.3C16.5 3.4 12 3.8 12 8Z"/></svg><span>Halaman streamer</span></a>
+      <a href="#/kontrol" data-nav="kontrol" data-short="Kontrol" hidden><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg><span>Kontrol Live</span></a>
+      <a href="#/pengaturan-overlay" data-nav="overlay" data-short="Overlay" hidden><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10 8 5 2.5-5 2.5zM9 21h6M12 17v4"/></svg><span>Overlay</span></a>
+      <a href="#/pendukung" data-nav="pendukung" data-short="Dukung" hidden><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5M16 5.2a3.5 3.5 0 0 1 0 6.3M17.8 15.4c1.6.7 2.5 2.2 2.8 4.6"/></svg><span>Pendukung</span></a>
+      <a href="#/profil" data-nav="profil" data-short="Profil" hidden><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-3.8 3.7-6 7.5-6s6.7 2.2 7.5 6"/></svg><span>Profil</span></a>
+      <a href="#/admin" data-nav="admin" data-short="Admin" hidden><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 5.5v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10v-5z"/><path d="m9 11.5 2 2 4-4.5"/></svg><span>Admin</span></a>
+      <a href="#/masuk" data-nav="masuk" data-short="Masuk" hidden><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg><span>Masuk</span></a>
+      <a class="btn btn-small" href="#/daftar" data-nav="daftar" data-short="Daftar" hidden><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Daftar</span></a>
+      <button type="button" data-nav="keluar" data-short="Keluar" hidden><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg><span>Keluar</span></button>
     </nav>
   </aside>
   <div class="content">
@@ -47,7 +56,7 @@ html.siap .memuat{display:none}
 <!-- Supabase dimuat async supaya render pertama tidak menunggu CDN;
      sesudah library siap, sesi disinkronkan lalu halaman dirender ulang. -->
 <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onload="window.initSupabaseAuth&&initSupabaseAuth()"></script>
-<script src="js/qrcode.js?v=214"></script>
-<script src="js/app.js?v=214"></script>
+<script src="js/qrcode.js?v=215"></script>
+<script src="js/app.js?v=215"></script>
 </body>
 </html>
