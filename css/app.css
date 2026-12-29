@@ -3956,3 +3956,36 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   .milestone-preview-card{
     width:min(320px,calc(100vw - 24px));max-width:320px}
 }
+
+/* v223 Milestone audit cek5: catatan pratinjau sejajar
+   kartu/kepala (aturan .overlay-panel p tidak menimpanya),
+   kartu Tulisan saja sejajar kepala, pratinjau HP320 di
+   dalam kotak form, padding kartu pratinjau HP sama
+   overlay asli. */
+.overlay-panel p.milestone-preview-note,
+.overlay-panel p.milestone-preview-language-note{
+  max-width:320px}
+.milestone-preview-stage{width:min(320px,100%)}
+.milestone-preview-stage-tulisan{width:min(348px,100%);
+  margin-left:-14px}
+.milestone-preview-stage-tulisan .milestone-preview-card{
+  width:min(320px,calc(100% - 28px));margin-inline:auto}
+@media(max-width:700px){
+  #overlay-panel-milestone{margin-inline:-6px}
+  .overlay-panel .milestone-form{padding-inline:22px}
+  .milestone-preview-head,.milestone-preview-note,
+  .milestone-preview-language-note,.milestone-preview-stage{
+    width:min(320px,calc(100vw - 24px));max-width:none;
+    margin-left:50%;transform:translateX(-50%)}
+  .milestone-preview-stage-tulisan{
+    width:min(320px,calc(100vw - 24px));max-width:none;
+    padding:14px 0}
+  .milestone-preview-stage-tulisan .milestone-preview-card{
+    width:100%;margin-inline:auto}
+  .milestone-preview-card{padding:8px 14px}
+}
+@media(max-width:700px){
+  .milestone-preview-head,.milestone-preview-note,
+  .milestone-preview-language-note{
+    padding-inline:min(22px,max(0px,calc(194px - 50vw)))}
+}
