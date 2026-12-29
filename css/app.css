@@ -3513,3 +3513,77 @@ button.kontrol-stat{font:inherit;text-align:left;cursor:pointer;
   .pemberitahuan-mengambang,.konfirmasi-mengambang{
     animation:none!important;transition:none!important}
 }
+
+/* v210 Overlay Lagu audit cek11 + keputusan posisi alert:
+   tabrakan posisi pilihan streamer bukan cacat paksa geser,
+   Tes satu-satu. Sisa tampilan diperbaiki dari akar. */
+/* Tab submenu 701-779px geser seperti HP, tidak terpotong
+   nempel; sama lebar hanya bila benar-benar muat. */
+@media(min-width:701px) and (max-width:779px){
+  .overlay-tabs button{flex:0 0 auto;min-width:126px;
+    font-size:14px;padding-inline:16px}
+}
+@media(min-width:780px){
+  .overlay-tabs button{flex:1 1 0;min-width:0;padding-inline:8px}
+}
+@media(min-width:780px) and (max-width:900px){
+  .overlay-tabs button{font-size:14px;padding-inline:4px}
+}
+/* Contoh alert = Tes = asli: line-height/margin/padding sama,
+   notif lagu web ikut Ukuran teks seperti HP. */
+.contoh-stage .contoh-head b{line-height:1.6}
+.contoh-stage .contoh-pesan{line-height:1.6;margin-top:14px}
+.contoh-notice{padding:16px 18px;line-height:1.6}
+.contoh-notice .manual-link{margin:14px 0 0}
+.overlay-stage .song-notice.alert-size-kecil{font-size:15px}
+.overlay-stage .song-notice.alert-size-sedang{font-size:18px}
+.overlay-stage .song-notice.alert-size-besar{font-size:22px}
+@media(max-width:700px){
+  .overlay-stage .song-notice.alert-size-kecil{font-size:12.5px}
+  .overlay-stage .song-notice.alert-size-sedang{font-size:13.5px}
+  .overlay-stage .song-notice.alert-size-besar{font-size:15.5px}
+  .contoh-notice{padding:10px 14px}
+  /* Kotak contoh HP selebar layar supaya kartu contoh sama
+     lebar kartu asli (366px di HP390), bukan menyempit di
+     dalam panel. */
+  .appearance-form .contoh-stage{
+    margin-inline:calc(50% - 50vw);padding-inline:12px;
+    border-radius:0}
+  .contoh-card,.contoh-notice,.contoh-held{
+    width:calc(100% - 24px);margin-inline:auto}
+}
+/* Tinggi kotak contoh dikunci ukuran teks terbesar: form di
+   bawah tidak melompat saat ganti Kecil/Sedang/Besar. */
+.appearance-form .contoh-stage{height:580px;min-height:580px}
+@media(max-width:700px){
+  .appearance-form .contoh-stage{height:480px;min-height:480px}
+}
+/* Timer sisa/total + bar lagu selalu tampil, juga tingkat
+   pendek; yang menyusut baris berikutnya, bukan timer. */
+.song-card.lagu-pendek .song-progress,
+.song-card.lagu-pendek-2 .song-progress{display:block}
+.song-card.lagu-pendek-2 .song-timer{display:flex}
+/* Katalog web 1-4 item mengisi lebar form, tanpa ruang
+   kosong besar di kanan. */
+.streamer-card .gift{display:flex;flex-wrap:wrap}
+.streamer-card .gift button{flex:1 1 140px}
+@media(max-width:700px){
+  .streamer-card .gift button{flex-basis:30%}
+}
+/* v210 lanjutan: border merah satu sumber aria-invalid,
+   contoh Tulisan lagu = asli, cap scroll lama dibuang,
+   aksen ekstrem tetap terbaca. */
+[aria-invalid="true"]{border-color:#dc2626!important;box-shadow:none!important}
+input[type=checkbox][aria-invalid="true"]:not(:focus){
+  outline:2px solid #dc2626;outline-offset:2px}
+.contoh-stage.alert-bentuk-tulisan.alert-size-kecil .contoh-notice b,
+.contoh-stage.alert-bentuk-tulisan.alert-size-kecil .contoh-notice>span,
+.contoh-stage.alert-bentuk-tulisan.alert-size-sedang .contoh-notice b,
+.contoh-stage.alert-bentuk-tulisan.alert-size-sedang .contoh-notice>span,
+.contoh-stage.alert-bentuk-tulisan.alert-size-besar .contoh-notice b,
+.contoh-stage.alert-bentuk-tulisan.alert-size-besar .contoh-notice>span{
+  font-size:1em}
+.contoh-stage .contoh-pesan{margin-bottom:12px}
+.contoh-card .manual-link{margin-bottom:12px}
+.kontrol-held-scroll{max-height:none}
+@media(max-width:700px){.kontrol-held-scroll{max-height:none}}
