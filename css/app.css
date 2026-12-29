@@ -3830,6 +3830,19 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   .milestone-card.alert-size-sedang .overlay-card-meta{font-size:13px}
   .milestone-card.alert-size-besar .overlay-card-meta{font-size:14.5px}
 }
+/* v219 Kartu Milestone tanpa target: judul di atas,
+   jumlah gift masuk di bawah judul, tetap menonjol
+   seukuran kepala kartu dan ikut warna aksen. */
+.milestone-card .milestone-jumlah{color:var(--accent-on-dark,var(--alert-accent,var(--accent)));
+  font-weight:900;font-variant-numeric:tabular-nums}
+.milestone-card.alert-size-kecil .milestone-jumlah{font-size:15px}
+.milestone-card.alert-size-sedang .milestone-jumlah{font-size:18px}
+.milestone-card.alert-size-besar .milestone-jumlah{font-size:22px}
+@media(max-width:700px){
+  .milestone-card.alert-size-kecil .milestone-jumlah{font-size:14px}
+  .milestone-card.alert-size-sedang .milestone-jumlah{font-size:16px}
+  .milestone-card.alert-size-besar .milestone-jumlah{font-size:19px}
+}
 .milestone-preview-card{
   --accent-on-dark:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#fff);
   --accent-on-light:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#111827)}
@@ -3890,3 +3903,14 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
     white-space:nowrap}
 }
 .milestone-stats .kontrol-detail b{white-space:nowrap}
+
+/* v220 Jumlah terkumpul Milestone bertarget warna aksen
+   terbaca sama seperti kartu tanpa target; dari target
+   tetap warna meta. Kontrol ikut aksen terbaca terang/gelap. */
+.milestone-card .milestone-terkumpul{
+  color:var(--accent-on-dark,var(--alert-accent,var(--accent)));
+  font-weight:900;font-variant-numeric:tabular-nums}
+.kontrol-goal-amount .milestone-terkumpul{font-size:inherit;
+  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#111827)}
+:root[data-theme="gelap"] .kontrol-goal-amount .milestone-terkumpul{
+  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#fff)}
