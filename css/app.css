@@ -3939,3 +3939,20 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
 .milestone-catatan{margin-top:8px;font-size:12px;line-height:1.4;
   font-weight:700;color:#fde68a}
 .milestone-card.alert-bentuk-tulisan .milestone-catatan{color:#fff}
+
+/* v222 Pratinjau Milestone HP kecil selebar kartu overlay
+   asli pada lebar layar yang sama (HP320 296px, HP360/390
+   320px), bukan menyempit mengikuti padding form. Kepala
+   dan catatan pratinjau sejajar lebar kartu itu. */
+@media(max-width:700px){
+  .milestone-preview-head,.milestone-preview-note,
+  .milestone-preview-language-note,.milestone-preview-stage{
+    width:min(320px,calc(100vw - 24px));max-width:none;
+    margin-left:50%;transform:translateX(-50%)}
+  .milestone-preview-stage-tulisan{
+    width:min(348px,calc(100vw + 4px));max-width:none}
+  .milestone-preview-stage-tulisan .milestone-preview-card{
+    width:min(320px,calc(100vw - 24px));margin-inline:auto}
+  .milestone-preview-card{
+    width:min(320px,calc(100vw - 24px));max-width:320px}
+}
