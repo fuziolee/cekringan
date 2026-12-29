@@ -2768,7 +2768,10 @@ body.contoh-mode .content{padding-bottom:0}
 #overlay-panel-lagu .song-settings-form .form-result:empty{display:none}
 #overlay-panel-lagu .song-save-row [data-reset-song-settings]{margin-right:auto}
 #overlay-panel-lagu .song-price-note{margin:1px 0 5px;padding:0 72px 5px 0}
-#overlay-panel-lagu .manual-link-note{margin:1px 0 6px;padding:0 72px 6px 0}
+/* v201 Jarak 6px di atas Kartu lagu tetap tampil dirapatkan:
+   margin bawah catatan Link khusus 6px -> 0, jadi baris Kartu
+   sama besar dengan baris Tampilkan daftar lagu berikutnya. */
+#overlay-panel-lagu .manual-link-note{margin:1px 0 0;padding:0 72px 6px 0}
 .song-preview-head{display:flex;justify-content:space-between;
   align-items:baseline;gap:12px;margin-top:7px}
 .song-preview-head b{font-size:15px}
