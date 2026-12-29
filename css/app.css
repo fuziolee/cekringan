@@ -3914,3 +3914,28 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   color:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#111827)}
 :root[data-theme="gelap"] .kontrol-goal-amount .milestone-terkumpul{
   color:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#fff)}
+
+/* v221 Milestone audit cek3 yang penting: jumlah Tulisan
+   saja tanpa target ikut aksen sama bertarget, lebar kartu
+   satu token 320px pratinjau = overlay asli = Tes (HP
+   tidak melebar 366px, 701-999px tidak menyempit 224px),
+   judul Kontrol satu kata membungkus, catatan Tes terbaca. */
+.milestone-card.alert-bentuk-tulisan .milestone-jumlah,
+.milestone-card.alert-bentuk-tulisan .milestone-terkumpul{
+  color:var(--accent-on-dark,var(--alert-accent,var(--accent)))}
+.overlay-stage .milestone-card{width:min(320px,calc(100% - 36px))}
+@media(max-width:700px){
+  .overlay-stage .milestone-card{right:auto;
+    width:min(320px,calc(100% - 24px))}
+  .milestone-card{width:min(320px,calc(100% - 24px))}
+}
+.milestone-preview-stage-tulisan{max-width:348px}
+.milestone-preview-stage-tulisan .milestone-preview-card{
+  width:min(320px,100%)}
+.milestone-preview-card{width:min(320px,100%);max-width:320px}
+.milestone-preview-head,.milestone-preview-note,
+.milestone-preview-language-note{max-width:320px}
+.kontrol-goal-title{min-width:0;overflow-wrap:anywhere}
+.milestone-catatan{margin-top:8px;font-size:12px;line-height:1.4;
+  font-weight:700;color:#fde68a}
+.milestone-card.alert-bentuk-tulisan .milestone-catatan{color:#fff}
