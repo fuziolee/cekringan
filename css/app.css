@@ -2796,7 +2796,7 @@ body.contoh-mode .content{padding-bottom:0}
   color:var(--muted);font-size:13px;font-weight:700;line-height:1.35}
 #overlay-panel-lagu .song-preview-card,
 #overlay-panel-lagu .song-preview-empty{
-  width:min(360px,100%);max-width:360px;margin-top:0;padding:16px;
+  width:min(340px,100%);max-width:340px;margin-top:0;padding:16px;
   box-shadow:0 8px 22px rgba(15,23,42,.18)}
 #overlay-panel-lagu .song-preview-card .cover,
 #overlay-panel-lagu .song-preview-empty .cover{
@@ -2874,7 +2874,7 @@ body.contoh-mode .content{padding-bottom:0}
 :root[data-theme="gelap"] .overlay-panel .manual-link-note{
   border-bottom:1px solid var(--line)}
 #overlay-panel-lagu .song-list-max-field{max-width:360px}
-#overlay-panel-lagu .song-preview-head{max-width:360px}
+#overlay-panel-lagu .song-preview-head{max-width:340px}
 .kontrol-queue-scroll{scrollbar-gutter:stable;scrollbar-width:thin;
   scrollbar-color:#fdba74 transparent}
 .kontrol-queue-scroll::-webkit-scrollbar{width:8px}
@@ -2923,14 +2923,14 @@ body.contoh-mode .content{padding-bottom:0}
 .alert-samping-tengah .alert-anim-geser{animation-name:alert-geser-bawah}
 #overlay-panel-lagu .song-preview-state-label,
 #overlay-panel-lagu .song-preview-empty-note,
-#overlay-panel-lagu .song-preview-language-note{max-width:360px}
+#overlay-panel-lagu .song-preview-language-note{max-width:340px}
 .song-preview-head h2{font-size:15px;margin:0}
 
 /* v205 Overlay Lagu audit cek6: kartu lagu dari tinggi asli,
    gift besar dijepit layar, alert HP tidak terpotong, kepala
    alert ikut ukuran, contoh sama asli, panel/form/Kontrol
    terkait dirapikan. */
-#overlay-panel-lagu .song-preview-note{max-width:360px}
+#overlay-panel-lagu .song-preview-note{max-width:340px}
 #overlay-panel-lagu .song-preview-off{opacity:.92;filter:saturate(.55)}
 #overlay-panel-lagu .song-list-max-field:has(input:disabled),
 #overlay-panel-lagu .song-list-max-field:has(input:disabled) .field-hint{
@@ -3279,15 +3279,15 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{
 @media(max-width:380px){.kontrol-qtop{align-items:stretch}}
 /* Fade petunjuk geser submenu HP. */
 .kontrol-tabs.geser-kanan,.overlay-tabs.geser-kanan{
-  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);
-  mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent);
+  mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent)}
 .kontrol-tabs.geser-kiri,.overlay-tabs.geser-kiri{
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);
-  mask-image:linear-gradient(90deg,transparent,#000 28px)}
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 14px);
+  mask-image:linear-gradient(90deg,transparent,#000 14px)}
 .kontrol-tabs.geser-kiri.geser-kanan,
 .overlay-tabs.geser-kiri.geser-kanan{
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
 /* Tombol lompat gift besar: gaya stat/teks sama, bisa dipencet. */
 button.kontrol-stat{font:inherit;text-align:left;cursor:pointer;
   min-height:44px;width:100%}
@@ -3449,7 +3449,7 @@ button.kontrol-stat{font:inherit;text-align:left;cursor:pointer;
     width:min(100%,max(220px,calc((100dvh - 380px)*1.78)))}
   /* Contoh Kartu gelap HP = asli: lebar dan font sama. */
   .contoh-card,.contoh-notice,.contoh-held{
-    width:calc(100% - 24px);margin-inline:auto}
+    width:100%;margin-inline:0}
   .contoh-stage .contoh-head b{font-size:20px}
   .contoh-stage .contoh-pesan{font-size:20px;margin-top:14px}
   .contoh-stage.alert-size-kecil .contoh-head b{font-size:17px}
@@ -3534,7 +3534,7 @@ button.kontrol-stat{font:inherit;text-align:left;cursor:pointer;
 .contoh-stage .contoh-head b{line-height:1.6}
 .contoh-stage .contoh-pesan{line-height:1.6;margin-top:14px}
 .contoh-notice{padding:16px 18px;line-height:1.6}
-.contoh-notice .manual-link{margin:14px 0 0}
+.contoh-notice .manual-link{margin:2px 0}
 .overlay-stage .song-notice.alert-size-kecil{font-size:15px}
 .overlay-stage .song-notice.alert-size-sedang{font-size:18px}
 .overlay-stage .song-notice.alert-size-besar{font-size:22px}
@@ -3550,7 +3550,7 @@ button.kontrol-stat{font:inherit;text-align:left;cursor:pointer;
     margin-inline:calc(50% - 50vw);padding-inline:12px;
     border-radius:0}
   .contoh-card,.contoh-notice,.contoh-held{
-    width:calc(100% - 24px);margin-inline:auto}
+    width:100%;margin-inline:0}
 }
 /* Tinggi kotak contoh dikunci ukuran teks terbesar: form di
    bawah tidak melompat saat ganti Kecil/Sedang/Besar. */
@@ -3563,13 +3563,6 @@ button.kontrol-stat{font:inherit;text-align:left;cursor:pointer;
 .song-card.lagu-pendek .song-progress,
 .song-card.lagu-pendek-2 .song-progress{display:block}
 .song-card.lagu-pendek-2 .song-timer{display:flex}
-/* Katalog web 1-4 item mengisi lebar form, tanpa ruang
-   kosong besar di kanan. */
-.streamer-card .gift{display:flex;flex-wrap:wrap}
-.streamer-card .gift button{flex:1 1 140px}
-@media(max-width:700px){
-  .streamer-card .gift button{flex-basis:30%}
-}
 /* v210 lanjutan: border merah satu sumber aria-invalid,
    contoh Tulisan lagu = asli, cap scroll lama dibuang,
    aksen ekstrem tetap terbaca. */
@@ -3587,3 +3580,64 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
 .contoh-card .manual-link{margin-bottom:12px}
 .kontrol-held-scroll{max-height:none}
 @media(max-width:700px){.kontrol-held-scroll{max-height:none}}
+
+/* v211 Overlay Lagu audit cek12: sisa tampilan diperbaiki
+   dari akar. Posisi alert pilihan streamer bukan cacat,
+   Tes overlay satu-satu tidak diubah. */
+/* Notif lagu penyusut menang atas aturan Ukuran teks:
+   urutan cascade, bukan font besar yang terpotong. */
+.overlay-stage .song-notice.alert-pendek{font-size:13.5px}
+.overlay-stage .song-notice.alert-pendek-2{font-size:12.5px}
+/* Contoh gift besar HP setinggi Tes/asli. */
+@media(max-width:700px){
+  .contoh-held{line-height:1.35}
+  /* Lompat gift besar: judul tidak tertutup header sticky. */
+  .kontrol-held-column{scroll-margin-top:69px}
+}
+/* Katalog 1-4 item web mengisi lebar form sama lebar;
+   baris terakhir 5+ item tidak melebar (grid v208). */
+@media(min-width:701px){
+  .streamer-card .gift:has(>button:nth-child(4):last-child),
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(4):last-child),
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(4):last-child){
+    grid-template-columns:repeat(4,minmax(0,1fr))}
+  .streamer-card .gift:has(>button:nth-child(3):last-child),
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(3):last-child),
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(3):last-child){
+    grid-template-columns:repeat(3,minmax(0,1fr))}
+  .streamer-card .gift:has(>button:nth-child(2):last-child),
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(2):last-child),
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(2):last-child){
+    grid-template-columns:repeat(2,minmax(0,1fr))}
+  .streamer-card .gift:has(>button:nth-child(1):last-child),
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(1):last-child),
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(1):last-child){
+    grid-template-columns:minmax(0,1fr)}
+}
+/* Kontras gelap durasi katalog + baris aturan terbaca. */
+:root[data-theme="gelap"] .streamer-card .gift button,
+:root[data-theme="gelap"] .streamer-rule{color:#98a2b3}
+/* Hover tab inaktif + baris toggle: tanda lembut netral,
+   tanpa bayangan oranye, tidak lengket sesudah tap HP. */
+@media(hover:hover) and (pointer:fine){
+  .overlay-tabs button:not(.active):hover{
+    background:#fff;color:var(--ink);box-shadow:none}
+  :root[data-theme="gelap"] .overlay-tabs button:not(.active):hover{
+    background:#18263e;color:#fff;box-shadow:none}
+  .overlay-panel .toggle-row:hover{background:#f6f8fc}
+  :root[data-theme="gelap"] .overlay-panel .toggle-row:hover{
+    background:#18263e}
+  .overlay-panel .toggle-row:hover .switch-track{
+    box-shadow:inset 0 0 0 1px rgba(15,23,42,.18),
+      0 0 0 3px rgba(100,116,139,.18)}
+}
+
+/* Contoh HP benar-benar selebar asli: stage full-bleed
+   tepi kartu 12px, 366px di HP390. */
+@media(max-width:700px){
+  .appearance-form .contoh-stage{padding-inline:12px}
+  .appearance-form .contoh-stage{grid-template-columns:minmax(0,1fr)}
+  .appearance-form .contoh-panel{width:100%;min-width:0}
+  .appearance-form .contoh-card,.appearance-form .contoh-notice,
+  .appearance-form .contoh-held{min-width:0}
+}
