@@ -43,7 +43,7 @@ const DEFAULTS = {
   textManualLinkOn: true, videoManualLinkOn: true, songManualLinkOn: true,
   songStay: true, songListOn: true, songListMax: 4,
   alertShape:'kartu', alertAccent:'#f97316', alertTextSize:'sedang', alertPosition:'bawah', alertHorizontalPosition:'kanan', alertAnimation:'muncul', alertSound:true, alertSoundVolume:70,
-  milestoneTitle: 'Target live malam ini', milestoneTarget: 500000,
+  milestoneTitle: 'Gift masuk', milestoneTarget: null,
   subathonRuleAmount: 10000, subathonRuleMinutes: 5,
   catalog: [2000,5000,10000,20000,30000], textCatalog: [1000,2000,5000,10000]
 };
@@ -600,20 +600,26 @@ function validateMilestoneSettings({title,target,language='id'}={}){
   const en=language==='en';
   const judulMentah=String(title||'').replace(/\s+/g,' ').trim();
   if(!judulMentah) return {ok:false,field:'title',
-    reason:en?'Target title is required.':'Judul target wajib diisi.'};
+    reason:en?'Milestone title is required.':'Judul Milestone wajib diisi.'};
   if(judulMentah.length>MAKS_JUDUL_MILESTONE)
     return {ok:false,field:'title',
-    reason:en?`Target title is at most ${MAKS_JUDUL_MILESTONE} characters; it is now ${judulMentah.length}. Shorten it first.`
-      :`Judul target maksimal ${MAKS_JUDUL_MILESTONE} huruf, sekarang ${judulMentah.length} huruf. Pendekkan dulu.`};
+    reason:en?`Milestone title is at most ${MAKS_JUDUL_MILESTONE} characters; it is now ${judulMentah.length}. Shorten it first.`
+       :`Judul Milestone maksimal ${MAKS_JUDUL_MILESTONE} huruf, sekarang ${judulMentah.length} huruf. Pendekkan dulu.`};
   if(!namaBisaDibacakan(judulMentah)) return {ok:false,field:'title',
-    reason:en?'Target title must contain letters or numbers, not emoji/symbols only.'
-      :'Judul target harus berisi huruf atau angka yang bisa dibacakan, bukan emoji/simbol saja.'};
+    reason:en?'Milestone title must contain letters or numbers, not emoji/symbols only.'
+      :'Judul Milestone harus berisi huruf atau angka yang bisa dibacakan, bukan emoji/simbol saja.'};
+  // v217 Target boleh kosong (user 2026-12-29): tanpa
+  // target bawaan, kartu hanya menampilkan jumlah gift
+  // yang masuk, tanpa persenan/kekurangan.
+  if(target===null||target===undefined
+      ||String(target).trim()==='')
+    return {ok:true,title:judulMentah,target:null};
   const nominal=parseNominalKetat(target);
   if(nominal===null||nominal<1000
       ||nominal>MAKS_TARGET_MILESTONE||nominal%500!==0)
     return {ok:false,field:'target',
-      reason:en?'Target amount must be Rp1.000 to Rp100.000.000 in multiples of Rp500, for example 1.000.000.'
-        :'Target nominal harus Rp1.000 sampai Rp100.000.000 dan kelipatan Rp500, contoh 1.000.000.'};
+      reason:en?'Target amount must be empty, or Rp1.000 to Rp100.000.000 in multiples of Rp500, for example 1.000.000.'
+        :'Target nominal kosongkan saja, atau Rp1.000 sampai Rp100.000.000 dan kelipatan Rp500, contoh 1.000.000.'};
   return {ok:true,title:judulMentah,target:nominal};
 }
 function validateTextSettings({minText:minTextRaw,minTts:minTtsRaw,textCatalog,words,ttsOn=true,ttsVoice='',ttsVoiceGender='wanita',ttsRate=1,ttsVolume=100,ttsNickname='',textManualLinkOn=true,language='id'}={}){
@@ -951,11 +957,14 @@ function normalkanDraftMilestone(draft,fallbackMilestone={},fallbackOn=false){
   const data=draft||{};
   const title=String(data.title??fallbackMilestone.title
     ??DEFAULTS.milestoneTitle).replace(/\s+/g,' ').trim();
-  const targetMentah=data.target??fallbackMilestone.target
-    ??DEFAULTS.milestoneTarget;
-  const target=parseNominalKetat(targetMentah);
-  const targetSah=target!==null&&target>=1000
-    &&target<=MAKS_TARGET_MILESTONE&&target%500===0;
+  const targetMentah=data.target!==undefined?data.target
+    :fallbackMilestone.target;
+  const targetKosong=targetMentah===null
+    ||targetMentah===undefined
+    ||String(targetMentah).trim()==='';
+  const target=targetKosong?null:parseNominalKetat(targetMentah);
+  const targetSah=targetKosong||(target!==null&&target>=1000
+    &&target<=MAKS_TARGET_MILESTONE&&target%500===0);
   const targetTersimpan=parseNominalKetat(fallbackMilestone.target);
   return {milestoneOn:data.milestoneOn===undefined
       ? !!fallbackOn : data.milestoneOn===true||data.milestoneOn==='true',
@@ -965,8 +974,9 @@ function normalkanDraftMilestone(draft,fallbackMilestone={},fallbackOn=false){
       &&namaBisaDibacakan(title),
     titlePanjang:title.length>MAKS_JUDUL_MILESTONE,
     target:targetSah?target:(targetTersimpan&&targetTersimpan>=1000
-      ?targetTersimpan:DEFAULTS.milestoneTarget),
-    targetSah};
+      &&targetTersimpan<=MAKS_TARGET_MILESTONE
+      &&targetTersimpan%500===0?targetTersimpan:null),
+    targetSah,targetKosong};
 }
 function draftMilestoneDariForm(){
   if(typeof document==='undefined') return null;
@@ -995,7 +1005,7 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0){
     :(draft.title||DEFAULTS.milestoneTitle);
   const contoh={settings:{...settings,milestoneOn:true},
     milestone:{title:judulTampil,
-      target:draft.target||DEFAULTS.milestoneTarget,
+      target:draft.target??null,
       collected:Number(collected)||0}};
   const status=!targetSah?(en?'Target is not valid yet':'Target belum sah')
     :!titleSah?(en?'Title is not valid yet':'Judul belum sah')
@@ -1009,6 +1019,8 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0){
       :'Simpan akan menolak ini. Perbaiki kolom di atas; penonton belum melihat perubahan ini.')
     :!on?(en?'After saving, viewers will not see this card while Milestone is off. Gifts received while it is off do not count and are not added later.'
       :'Sesudah disimpan, penonton tidak akan melihat kartu ini selama Milestone mati. Gift yang masuk saat mati tidak terhitung dan tidak ditambahkan belakangan.')
+    :draft.targetKosong?(en?'No target: viewers only see the amount of gifts received, with no percentage or remaining amount.'
+      :'Tanpa target: penonton hanya melihat jumlah gift yang masuk, tanpa persenan dan kekurangan.')
     :(en?'After saving, viewers will see this card on the overlay. Held large gifts only count after approval.'
       :'Sesudah disimpan, penonton akan melihat kartu ini di overlay. Gift besar ditahan baru terhitung sesudah disetujui.');
   return `<div class="milestone-preview-head"><h2>${en?'Milestone preview':'Pratinjau Milestone'}</h2><span>${status}</span></div>
@@ -4114,20 +4126,20 @@ const pages = {
       </form>`)}
       ${panel('milestone',`<form class="card milestone-form" novalidate style="--alert-accent:${set.alertAccent}">
         ${toggleHtml('milestoneOn',TP('Aktifkan Milestone','Enable Milestone'),set.milestoneOn)}
-        <p>${TP('Target bisa diubah saat berjalan. Terkumpul tetap sama, hanya persenan dan kekurangan yang berubah. Persenan ikut bertambah melewati 100%.','The target can change while running. Collected stays the same; only the percentage and remaining amount change. The percentage keeps rising past 100%.')}</p>
+        <p>${TP('Target boleh dikosongkan. Tanpa target, kartu hanya menampilkan jumlah gift yang masuk. Kalau target diisi, persenan ikut bertambah melewati 100% dan terkumpul tetap sama saat target diubah.','The target can be left empty. Without a target, the card only shows the amount of gifts received. With a target, the percentage keeps rising past 100% and collected stays the same when the target changes.')}</p>
         <p class="overlay-mini-note milestone-state-note" data-milestone-state-note>${set.milestoneOn
           ?TP('Milestone aktif. Gift besar ditahan baru terhitung sesudah disetujui.','Milestone is on. Held large gifts only count after approval.')
           :TP('Milestone mati, kartu belum tampil ke penonton. Gift yang masuk saat mati tidak terhitung dan tidak ditambahkan belakangan.','Milestone is off, so viewers do not see the card yet. Gifts received while it is off do not count and are not added later.')}</p>
         <div class="overlay-two">
-        <label>${TP('Judul target','Target title')}<input name="title" ${store.milestone.title.length>MAKS_JUDUL_MILESTONE?'':`maxlength="${MAKS_JUDUL_MILESTONE}"`} value="${esc(store.milestone.title)}" required aria-describedby="milestone-title-hint milestone-title-error"><small class="field-hint" id="milestone-title-hint">${TP(`Maksimal ${MAKS_JUDUL_MILESTONE} huruf`,`At most ${MAKS_JUDUL_MILESTONE} characters`)}</small><small class="error field-error" id="milestone-title-error" role="alert" data-static-error data-milestone-title-error hidden></small></label>
-        <label>${TP('Target nominal (Rp)','Target amount (Rp)')}<input name="target" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan value="${angkaRibuan(target)}" required aria-describedby="milestone-target-hint milestone-target-error"><small class="field-hint" id="milestone-target-hint">${TP('Rp1.000–Rp100.000.000 · kelipatan Rp500','Rp1.000–Rp100.000.000 · multiples of Rp500')}</small><small class="error field-error" id="milestone-target-error" role="alert" data-static-error data-milestone-target-error hidden></small></label>
+        <label>${TP('Judul Milestone','Milestone title')}<input name="title" ${store.milestone.title.length>MAKS_JUDUL_MILESTONE?'':`maxlength="${MAKS_JUDUL_MILESTONE}"`} value="${esc(store.milestone.title)}" required aria-describedby="milestone-title-hint milestone-title-error"><small class="field-hint" id="milestone-title-hint">${TP(`Maksimal ${MAKS_JUDUL_MILESTONE} huruf`,`At most ${MAKS_JUDUL_MILESTONE} characters`)}</small><small class="error field-error" id="milestone-title-error" role="alert" data-static-error data-milestone-title-error hidden></small></label>
+        <label>${TP('Target nominal (Rp) ○','Target amount (Rp) ○')}<input name="target" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan value="${target?angkaRibuan(target):''}" placeholder="${TP('Tanpa target','No target')}" aria-describedby="milestone-target-hint milestone-target-error"><small class="field-hint" id="milestone-target-hint">${TP('Kosong = hanya jumlah gift masuk · Rp1.000–Rp100.000.000 · kelipatan Rp500','Empty = gift amount only · Rp1.000–Rp100.000.000 · multiples of Rp500')}</small><small class="error field-error" id="milestone-target-error" role="alert" data-static-error data-milestone-target-error hidden></small></label>
         </div>
         <span class="sr-only" role="status" data-milestone-preview-live></span><div data-milestone-preview>${milestonePreviewHtml(normalkanDraftMilestone({milestoneOn:set.milestoneOn,title:store.milestone.title,target},store.milestone,set.milestoneOn),store.account.language,set,terkumpul)}</div>
-        <div class="kontrol-goal-progress" role="progressbar" aria-label="${TP('Kemajuan Milestone','Milestone progress')}" aria-valuemin="0" aria-valuemax="${Math.max(100,milestoneProgress(store))}" aria-valuenow="${milestoneProgress(store)}" aria-valuetext="${milestoneProgress(store)}%" data-milestone-progress><span style="width:${Math.min(100,milestoneProgress(store))}%"></span></div>
+        <div class="kontrol-goal-progress" role="progressbar" aria-label="${TP('Kemajuan Milestone','Milestone progress')}" aria-valuemin="0" aria-valuemax="${Math.max(100,milestoneProgress(store))}" aria-valuenow="${milestoneProgress(store)}" aria-valuetext="${milestoneProgress(store)}%" data-milestone-progress ${target?'':'hidden'}><span style="width:${Math.min(100,milestoneProgress(store))}%"></span></div>
         <div class="overlay-stats milestone-stats">
           <div class="kontrol-detail"><span>${TP('Terkumpul','Collected')}</span><b data-milestone-collected>${rp(terkumpul)}</b></div>
-          <div class="kontrol-detail"><span>${TP('Kemajuan','Progress')}</span><b data-milestone-percent>${milestoneProgress(store)}%</b></div>
-          <div class="kontrol-detail"><span>${TP('Kekurangan','Remaining')}</span><b data-milestone-remaining>${rp(Math.max(0,target-terkumpul))}</b></div>
+          <div class="kontrol-detail" data-milestone-percent-box ${target?'':'hidden'}><span>${TP('Kemajuan','Progress')}</span><b data-milestone-percent>${milestoneProgress(store)}%</b></div>
+          <div class="kontrol-detail" data-milestone-remaining-box ${target?'':'hidden'}><span>${TP('Kekurangan','Remaining')}</span><b data-milestone-remaining>${rp(Math.max(0,(target||0)-terkumpul))}</b></div>
         </div>
         <div class="overlay-save-row appearance-save-row milestone-save-row"><button class="btn ghost milestone-reset-btn" type="button" data-milestone-reset>${TP('Reset terkumpul','Reset collected')}</button><button class="btn" type="submit" aria-label="${TP('Simpan pengaturan Milestone','Save Milestone settings')}" disabled>${TP('Simpan','Save')}</button></div>
         <div class="form-result"></div>
@@ -5194,7 +5206,7 @@ function seedContoh(store){
     if(old) Object.assign(old,fields); else store.queue.push(fields);
   });
   store.settings={...store.settings,autoplayLimit:DEFAULTS.autoplayLimit,ttsOn:true,minTts:DEFAULTS.minTts,videoOn:true,songOn:true,milestoneOn:true,songStay:true,songListOn:true,songListMax:4,textManualLinkOn:true,videoManualLinkOn:true,songManualLinkOn:true};
-  store.milestone={title:DEFAULTS.milestoneTitle,target:DEFAULTS.milestoneTarget,collected:325000,giftCount:18,lastGiftAmount:30000,lastGiftName:'Maya',lastGiftId:'contoh-lagu-5',periodId:1,periodStartedAt:Date.now()-86400000};
+  store.milestone={title:'Target live malam ini',target:500000,collected:325000,giftCount:18,lastGiftAmount:30000,lastGiftName:'Maya',lastGiftId:'contoh-lagu-5',periodId:1,periodStartedAt:Date.now()-86400000};
   store.subathon={enabled:true,running:true,started:true,startSeconds:3600,remainingSeconds:5050,addedSeconds:1450,
     ruleAmount:DEFAULTS.subathonRuleAmount,ruleMinutes:DEFAULTS.subathonRuleMinutes,
     maxAddedMinutes:0,periodId:1,periodStartedAt:Date.now()-3600000,lastTickAt:Date.now()};
@@ -5550,9 +5562,14 @@ function milestoneHtml(store,judulApaAdanya){
   ensureState(store);
   if(!store.settings.milestoneOn) return '';
   const pct=milestoneProgress(store);
+  const kelas=`milestone-card alert-bentuk-${store.settings.alertShape||'kartu'} alert-size-${store.settings.alertTextSize||'sedang'}`;
+  // v217 Tanpa target: hanya jumlah gift yang masuk,
+  // tanpa persenan, bar, dan kekurangan.
+  if(!store.milestone.target)
+    return `<div class="${kelas}"><div class="overlay-card-head"><b>${esc(judulApaAdanya??store.milestone.title)}</b><span>${rp(store.milestone.collected)}</span></div></div>`;
   // v214 Ukuran teks alert berlaku Milestone seperti catatan
   // Overlay Umum; persen boleh >100%, lebar bar penuh 100%.
-  return `<div class="milestone-card alert-bentuk-${store.settings.alertShape||'kartu'} alert-size-${store.settings.alertTextSize||'sedang'}"><div class="overlay-card-head"><b>${esc(judulApaAdanya??store.milestone.title)}</b><span>${pct}%</span></div>
+  return `<div class="${kelas}"><div class="overlay-card-head"><b>${esc(judulApaAdanya??store.milestone.title)}</b><span>${pct}%</span></div>
     <div class="progress" role="progressbar" aria-label="Milestone" aria-valuemin="0" aria-valuemax="${Math.max(100,pct)}" aria-valuenow="${pct}" aria-valuetext="${pct}%"><span style="width:${Math.min(100,pct)}%"></span></div>
     <div class="overlay-card-meta">${rp(store.milestone.collected)} dari ${rp(store.milestone.target)}</div></div>`;
 }
@@ -5843,7 +5860,8 @@ function overlayTestHtml(store,step){
     contoh.milestone.title=draft.title;
     contoh.milestone.target=draft.target;
     if(!contoh.milestone.collected)
-      contoh.milestone.collected=Math.round(contoh.milestone.target*0.65);
+      contoh.milestone.collected=contoh.milestone.target
+        ?Math.round(contoh.milestone.target*0.65):150000;
     return `${milestoneHtml(contoh)}`;
   }
   // v133 Langkah gift besar di Tes overlay: kartu oranye
@@ -6245,7 +6263,7 @@ pages.kontrol=function(contoh=false){
   const lastGift=store.milestone.lastGiftId
     ? store.queue.find(q=>q.id===store.milestone.lastGiftId)
     : [...counted].sort((a,b)=>b.createdAt-a.createdAt)[0];
-  const kurang=Math.max(0,store.milestone.target-store.milestone.collected);
+  const kurang=Math.max(0,(store.milestone.target||0)-store.milestone.collected);
   const sisaMain=playing?sisaDetik(playing,store.control.paused):null;
   const lewatMain=playing&&playing.durationSeconds?playing.durationSeconds-sisaMain:0;
   const sisaSong=songPlaying?sisaDetik(songPlaying,store.control.song.paused||songPausedByVideo(store)):null;
@@ -6445,16 +6463,16 @@ pages.kontrol=function(contoh=false){
       <section class="kontrol-section kontrol-first">
         <div class="kontrol-goal-card">
           <div class="kontrol-goal-title">${esc(store.milestone.title)}</div>
-          <div class="kontrol-goal-amount">${rp(store.milestone.collected)} <span>${T('dari','of')} ${rp(store.milestone.target)}</span></div>
-          <div class="kontrol-goal-progress" role="progressbar" aria-label="Milestone" aria-valuemin="0" aria-valuemax="${Math.max(100,milestoneProgress(store))}" aria-valuenow="${milestoneProgress(store)}" aria-valuetext="${milestoneProgress(store)}%"><span style="width:${Math.min(100,milestoneProgress(store))}%"></span></div>
-          <div class="kontrol-goal-scale"><span>${milestoneProgress(store)}% ${T('terkumpul','collected')}</span><span>${kurang?T('kurang','remaining')+' '+rp(kurang):T('target tercapai','target reached')}</span></div>
+          <div class="kontrol-goal-amount">${rp(store.milestone.collected)}${store.milestone.target?` <span>${T('dari','of')} ${rp(store.milestone.target)}</span>`:''}</div>
+          ${store.milestone.target?`<div class="kontrol-goal-progress" role="progressbar" aria-label="Milestone" aria-valuemin="0" aria-valuemax="${Math.max(100,milestoneProgress(store))}" aria-valuenow="${milestoneProgress(store)}" aria-valuetext="${milestoneProgress(store)}%"><span style="width:${Math.min(100,milestoneProgress(store))}%"></span></div>
+          <div class="kontrol-goal-scale"><span>${milestoneProgress(store)}% ${T('terkumpul','collected')}</span><span>${kurang?T('kurang','remaining')+' '+rp(kurang):T('target tercapai','target reached')}</span></div>`:''}
           ${giftCount?`<div class="kontrol-detail-grid">
             <div class="kontrol-detail"><span>${T('Gift masuk','Gifts received')}</span><b>${giftCount} ${en?(giftCount===1?'gift':'gifts'):'gift'}</b></div>
             <div class="kontrol-detail"><span>${T('Gift terbaru','Latest gift')}</span><b>${store.milestone.lastGiftAmount!=null?rp(store.milestone.lastGiftAmount):lastGift?rp(lastGift.amount):'—'}</b></div>
             <div class="kontrol-detail"><span>${T('Dari','From')}</span><b>${esc(store.milestone.lastGiftName||lastGift?.name||'—')}</b></div>
           </div>`:`<p class="kontrol-panel-note">${T('Belum ada gift masuk pada periode ini.','No gifts received in this period yet.')}</p>`}
           ${held.length?`<p class="kontrol-panel-note">${held.length} ${en?(held.length===1?'large held gift does not add to the Milestone before approval.':'large held gifts do not add to the Milestone before approval.'):'gift besar ditahan belum menambah Milestone sebelum disetujui.'}</p>`:''}
-          <p class="kontrol-panel-note">${T('Judul dan target diatur di Overlay.','Title and target are set in Overlay.')} <a href="#/pengaturan-overlay?tab=milestone">${T('Atur di Overlay','Set in Overlay')}</a></p>
+          <p class="kontrol-panel-note">${T('Judul dan target diatur di Overlay. Target boleh kosong.','Title and target are set in Overlay. The target can be empty.')} <a href="#/pengaturan-overlay?tab=milestone">${T('Atur di Overlay','Set in Overlay')}</a></p>
         </div>
       </section>`)}
     ${panel('subathon',`
@@ -9854,6 +9872,11 @@ function bind(){
         collected:store.milestone.collected}};
       const pct=milestoneProgress(contoh);
       const bar=form.querySelector('[data-milestone-progress]');
+      if(bar) bar.hidden=!draft.target;
+      const persenBox=form.querySelector('[data-milestone-percent-box]');
+      if(persenBox) persenBox.hidden=!draft.target;
+      const kurangBox=form.querySelector('[data-milestone-remaining-box]');
+      if(kurangBox) kurangBox.hidden=!draft.target;
       if(bar){
         bar.setAttribute('aria-valuemax',String(Math.max(100,pct)));
         bar.setAttribute('aria-valuenow',String(pct));
@@ -9867,7 +9890,7 @@ function bind(){
       if(persenEl) persenEl.textContent=pct+'%';
       const kurangEl=form.querySelector('[data-milestone-remaining]');
       if(kurangEl) kurangEl.textContent=
-        rp(Math.max(0,draft.target-store.milestone.collected));
+        rp(Math.max(0,(draft.target||0)-store.milestone.collected));
       // v216 Judul/target tidak sah ditandai merah rapat di
       // kolomnya saat mengetik, bukan hanya saat Simpan.
       // Alasan dari validator yang sama (judul/target sah
