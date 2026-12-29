@@ -3810,3 +3810,66 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   margin-top:14px}
 .contoh-card .manual-link{margin:14px 0 12px}
 .contoh-stage .contoh-pesan{margin:14px 0 0}
+
+/* v214 Overlay Milestone audit cek1 penting: ukuran teks
+   alert berlaku kartu Milestone (Sedang sama seperti
+   sebelumnya), persen boleh >100% bar tetap penuh, bar
+   aksen gelap terbaca utuh, panel gelap kontras, HP320
+   statistik 2+1 tidak meluber, pratinjau kartu di panel. */
+.milestone-card.alert-size-kecil .overlay-card-head{font-size:15px}
+.milestone-card.alert-size-sedang .overlay-card-head{font-size:18px}
+.milestone-card.alert-size-besar .overlay-card-head{font-size:22px}
+.milestone-card.alert-size-kecil .overlay-card-meta{font-size:12.5px}
+.milestone-card.alert-size-sedang .overlay-card-meta{font-size:14px}
+.milestone-card.alert-size-besar .overlay-card-meta{font-size:16px}
+@media(max-width:700px){
+  .milestone-card.alert-size-kecil .overlay-card-head{font-size:14px}
+  .milestone-card.alert-size-sedang .overlay-card-head{font-size:16px}
+  .milestone-card.alert-size-besar .overlay-card-head{font-size:19px}
+  .milestone-card.alert-size-kecil .overlay-card-meta{font-size:12px}
+  .milestone-card.alert-size-sedang .overlay-card-meta{font-size:13px}
+  .milestone-card.alert-size-besar .overlay-card-meta{font-size:14.5px}
+}
+.milestone-preview-card{
+  --accent-on-dark:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#fff);
+  --accent-on-light:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#111827)}
+.milestone-card .progress span{
+  background:var(--accent-on-dark,var(--alert-accent,var(--accent)))}
+.milestone-form .kontrol-goal-progress span{
+  background:var(--alert-accent,var(--accent))}
+:root[data-theme="gelap"] .kontrol-detail span,
+:root[data-theme="gelap"] .kontrol-goal-scale{color:#aebdd2}
+:root[data-theme="gelap"] .kontrol-goal-progress{background:#2b3d5c}
+.milestone-preview-head{display:flex;justify-content:space-between;
+  align-items:baseline;gap:12px;margin-top:14px;max-width:340px}
+.milestone-preview-head h2{font-size:15px;margin:0}
+.milestone-preview-head span{color:var(--muted);font-size:13px;
+  text-align:right;text-wrap:balance}
+.milestone-preview-language-note{max-width:340px}
+.milestone-preview-stage{margin-top:6px}
+.milestone-preview-card{position:relative;top:auto;left:auto;
+  width:min(340px,100%);max-width:340px}
+.milestone-preview-off{opacity:.78;filter:saturate(.55)}
+.milestone-preview-invalid{outline:2px solid #dc2626;outline-offset:2px}
+.milestone-preview-note{max-width:340px;text-wrap:balance}
+.milestone-state-note{text-wrap:balance}
+.milestone-save-row .milestone-reset-btn{margin-right:auto}
+@media(max-width:700px){
+  .milestone-save-row .milestone-reset-btn{margin-right:0}
+}
+@media(max-width:380px){
+  .milestone-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .milestone-stats .kontrol-detail:last-child{grid-column:1/-1}
+  .milestone-stats .kontrol-detail b{
+    font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+}
+@media(max-width:380px){
+  .milestone-save-row .btn{font-size:13.5px;padding:0 4px;
+    white-space:nowrap}
+}
+@media(max-width:700px){
+  .milestone-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .milestone-stats .kontrol-detail:last-child{grid-column:1/-1}
+  .milestone-stats .kontrol-detail b{
+    font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+}
