@@ -2702,7 +2702,7 @@ body.contoh-mode .content{padding-bottom:0}
 #overlay-panel-lagu .song-settings-form .overlay-save-row{margin-top:7px}
 #overlay-panel-lagu .song-settings-form .form-result:empty{display:none}
 #overlay-panel-lagu .song-save-row [data-reset-song-settings]{margin-right:auto}
-#overlay-panel-lagu .song-price-note{margin:1px 0 5px;padding:0 64px 5px 0}
+#overlay-panel-lagu .song-price-note{margin:1px 0 4px;padding:0 64px 6px 0}
 /* v201 Jarak 6px di atas Kartu lagu tetap tampil dirapatkan:
    margin bawah catatan Link khusus 6px -> 0, jadi baris Kartu
    sama besar dengan baris Tampilkan daftar lagu berikutnya. */
@@ -2873,7 +2873,7 @@ body.contoh-mode .content{padding-bottom:0}
 :root[data-theme="gelap"] #overlay-panel-lagu .song-price-note,
 :root[data-theme="gelap"] .overlay-panel .manual-link-note{
   border-bottom:1px solid var(--line)}
-#overlay-panel-lagu .song-list-max-field{max-width:360px}
+#overlay-panel-lagu .song-list-max-field{max-width:340px}
 #overlay-panel-lagu .song-preview-head{max-width:340px}
 .kontrol-queue-scroll{scrollbar-gutter:stable;scrollbar-width:thin;
   scrollbar-color:#fdba74 transparent}
@@ -3641,3 +3641,71 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   .appearance-form .contoh-card,.appearance-form .contoh-notice,
   .appearance-form .contoh-held{min-width:0}
 }
+
+/* v212 Overlay Lagu audit cek13: contoh = Tes = asli, nama
+   pengirim/judul Milestone utuh, terpilih gelap terlihat,
+   HP320 rapi. Posisi alert pilihan streamer bukan cacat,
+   Tes overlay satu-satu tidak diubah. */
+.contoh-stage .contoh-notice>b,
+.contoh-stage .contoh-notice>span{line-height:1.6}
+.contoh-stage .contoh-notice>span:not(.manual-link)
+  :not(.contoh-judul-lagu){font-weight:400}
+.contoh-stage[class*="alert-size-"]
+  .contoh-notice>.contoh-judul-lagu{
+  font-size:.92em;line-height:1.35;font-weight:600;
+  display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.song-text>span,
+.song-card.lagu-pendek .song-text>span{
+  display:block;overflow:visible;-webkit-line-clamp:unset}
+.milestone-card .overlay-card-head b{
+  display:block;min-width:0;overflow:visible;
+  -webkit-line-clamp:unset}
+/* Catatan panel tidak patah satu kata yatim (EN). */
+#overlay-panel-lagu .song-price-note,
+#overlay-panel-lagu .manual-link-note,
+#overlay-panel-lagu .song-preview-language-note,
+#overlay-panel-lagu .song-preview-note{text-wrap:balance}
+/* Cincin fokus toggle satu saja (track), kolom tidak sah
+   border + cincin sama-sama merah. */
+.switch input:focus,.switch input:focus-visible{
+  outline:none;box-shadow:none}
+:root[data-theme="gelap"] .switch input:focus,
+:root[data-theme="gelap"] .switch input:focus-visible{
+  outline:none;box-shadow:none}
+[aria-invalid="true"]:focus-visible{outline-color:#dc2626}
+/* Terpilih/aktif tema gelap tidak hilang ditimpa aturan
+   gelap umum: katalog streamer + tombol Kontrol aktif. */
+:root[data-theme="gelap"] .streamer-card .gift button.on{
+  background:#3a2413;border-color:var(--accent);color:#fdba74}
+:root[data-theme="gelap"] .streamer-card .gift button.on b{
+  color:#fdba74}
+:root[data-theme="gelap"] .kontrol-cbtn.active-state{
+  background:var(--accent);border-color:var(--accent);
+  color:#fff;opacity:1}
+/* HP320-380 nominal Kontrol rata kanan, judul tetap penuh. */
+@media(max-width:380px){
+  .kontrol-qamount,.kontrol-song-row .kontrol-qamount{
+    flex-direction:row-reverse;gap:8px;text-align:right}
+  .kontrol-qamount span{white-space:normal}
+}
+/* HP sempit Overlay Umum: teks tombol membungkus di dalam,
+   titik contoh 2+2 sama lebar, tidak patah 3+1. */
+@media(max-width:430px){
+  .overlay-actions .btn{display:flex;align-items:center;
+    justify-content:center;text-align:center;white-space:normal;
+    line-height:1.25;padding:8px;min-height:44px}
+  .contoh-dots{display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .contoh-dots button{width:100%;justify-content:center;
+    padding:0 8px}
+}
+/* Error 17+ rapat sejajar, outline merah saat fokus juga. */
+.streamer-card .check{row-gap:2px}
+.streamer-card .check .field-error{margin-top:0}
+.streamer-card .check input[type=checkbox][aria-invalid="true"]:focus{
+  outline:2px solid #dc2626;outline-offset:2px}
+/* Baris Link khusus Kontrol rapat, target sentuh tetap 44px. */
+.kontrol-qmedia{display:flex;align-items:center;gap:4px;
+  min-height:44px;margin-top:0;line-height:1.35}
+.kontrol-qmedia a{flex:none}
