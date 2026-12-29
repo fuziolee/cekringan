@@ -3294,3 +3294,146 @@ button.kontrol-stat{font:inherit;text-align:left;cursor:pointer;
 .kontrol-lompat-held{background:none;border:0;padding:0;font:inherit;
   color:inherit;cursor:pointer;text-align:left;text-decoration:underline;
   text-underline-offset:3px;min-height:44px}
+
+
+/* v208 Overlay Lagu audit cek9: gift besar HP tengah di
+   layar, media alert benar-benar menyusut, link lagu aksen
+   terbaca, contoh Tulisan sama asli, kartu lagu HP pendek
+   utuh, panel/streamer/Kontrol terkait dirapikan. */
+@media(max-width:700px){
+  .overlay-stage .held-stack.alert-samping-kiri.alert-pos-tengah,
+  .overlay-stage .held-stack.alert-samping-tengah.alert-pos-tengah,
+  .overlay-stage .held-stack.alert-samping-kanan.alert-pos-tengah{
+    transform:translateY(-50%)}
+  .overlay-stage .alert-card.video .media-wrap{
+    width:min(100%,calc((100dvh - 380px)*1.78))}
+}
+/* Media menyusut mengikuti ruang kartu, tidak meluber
+   menimpa kepala alert di bawahnya. */
+.overlay-stage .alert-card .media-wrap{display:flex;
+  align-items:stretch;overflow:hidden}
+.overlay-stage .alert-card .media-frame{flex:1 1 auto;
+  min-width:0;min-height:0;height:auto}
+/* Link khusus + judul lagu varian aksen terbaca, sama
+   alert Pesan/Video. */
+.song-notice .manual-link,.contoh-notice .manual-link,
+.contoh-stage.alert-bentuk-tulisan .contoh-notice>.manual-link,
+.song-notice.alert-bentuk-tulisan .song-judul,
+.contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu{
+  color:var(--accent-on-dark,var(--alert-accent,var(--accent)))}
+/* Contoh lagu Tulisan saja = asli/Tes. */
+.contoh-notice{line-height:1.55}
+.contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu{
+  font-size:.92em}
+/* Alert/notif isi maksimal layar sempit-pendek: huruf
+   menyusut bertingkat, pesan tetap utuh. */
+.overlay-stage .song-notice{max-height:calc(100dvh - 24px);
+  overflow:hidden}
+.overlay-stage .alert-card.alert-pendek{padding:14px}
+.overlay-stage .alert-card.alert-pendek .alert-head{font-size:17px}
+.overlay-stage .alert-card.alert-pendek .alert-message{font-size:19px}
+.overlay-stage .alert-card.alert-pendek .manual-link{
+  font-size:.85em;-webkit-line-clamp:2}
+.overlay-stage .song-notice.alert-pendek{padding:10px 14px;
+  font-size:13.5px}
+.overlay-stage .song-notice.alert-pendek .song-judul{
+  -webkit-line-clamp:1}
+.overlay-stage .song-notice.alert-pendek .manual-link{
+  -webkit-line-clamp:2}
+.overlay-stage .alert-card.alert-pendek-2{padding:10px}
+.overlay-stage .alert-card.alert-pendek-2 .alert-head{font-size:15px}
+.overlay-stage .alert-card.alert-pendek-2 .alert-message{font-size:16px}
+.overlay-stage .song-notice.alert-pendek-2{font-size:12.5px}
+/* Kartu lagu HP pendek: penanda sisa tetap terlihat. */
+.song-card.lagu-pendek{padding:10px 12px}
+.song-card.lagu-pendek .song-next>b{display:none}
+.song-card.lagu-pendek .song-text b,
+.song-card.lagu-pendek .song-text>span{-webkit-line-clamp:1}
+.song-card.lagu-pendek .song-progress{display:none}
+.song-card.lagu-pendek .cover{width:40px;height:40px}
+/* Panel Lagu: baris Kartu/Daftar sama besar 701-799px;
+   error Maksimal block selebar kolomnya. */
+@media(min-width:701px) and (max-width:799px){
+  #overlay-panel-lagu .song-settings-form>.song-stay-toggle,
+  #overlay-panel-lagu .song-settings-form>.song-list-toggle{
+    min-height:52px}}
+.field-error{display:block}
+/* Ceklis 17+ HP sejajar teksnya. */
+.streamer-card .check>span{flex:1 1 0;min-width:0}
+/* Katalog sama lebar per jumlah: grid kolom tetap, baris
+   terakhir tidak melebar. */
+.streamer-card .gift,
+#overlay-panel-teks .text-catalog-preview .gift,
+#overlay-panel-video .video-catalog-preview .gift{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.streamer-card .gift:has(>button:nth-child(6):last-child),
+#overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(6):last-child),
+#overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(6):last-child){
+  grid-template-columns:repeat(3,minmax(0,1fr))}
+.streamer-card .gift:has(>button:nth-child(7):last-child),
+#overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(7):last-child),
+#overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(7):last-child),
+.streamer-card .gift:has(>button:nth-child(8):last-child),
+#overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(8):last-child),
+#overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(8):last-child){
+  grid-template-columns:repeat(4,minmax(0,1fr))}
+.streamer-card .gift button,
+#overlay-panel-teks .text-catalog-preview .gift button,
+#overlay-panel-video .video-catalog-preview .gift button{
+  flex:none;width:100%}
+@media(max-width:700px){
+  .streamer-card .gift,
+  #overlay-panel-teks .text-catalog-preview .gift,
+  #overlay-panel-video .video-catalog-preview .gift{
+    grid-template-columns:repeat(3,minmax(0,1fr))}
+  .streamer-card .gift:has(>button:nth-child(4):last-child),
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(4):last-child),
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(4):last-child){
+    grid-template-columns:repeat(2,minmax(0,1fr))}
+  .streamer-card .gift:has(>button:nth-child(2):last-child),
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(2):last-child),
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(2):last-child){
+    grid-template-columns:repeat(2,minmax(0,1fr))}
+  .streamer-card .gift:has(>button:nth-child(1):last-child),
+  #overlay-panel-teks .text-catalog-preview .gift:has(>button:nth-child(1):last-child),
+  #overlay-panel-video .video-catalog-preview .gift:has(>button:nth-child(1):last-child){
+    grid-template-columns:minmax(0,1fr)}
+}
+/* Cek suara target 44px. */
+.alert-sound-head .btn{min-height:44px}
+/* Titik contoh berlabel terlihat. */
+.contoh-dots button{width:auto;min-width:44px;height:52px;
+  flex-direction:column;gap:3px;border-radius:12px;
+  font-size:11px;font-weight:700;color:var(--muted)}
+.contoh-dots button.active{color:var(--accent-dark,#c2410c)}
+/* Submenu HP320: tab ketiga terlihat; dropdown Umum muat. */
+@media(max-width:380px){
+  .overlay-tabs button,.kontrol-tabs button{
+    min-width:104px;padding:7px 10px}
+  .overlay-five .dropdown-button{padding:0 8px;gap:6px}
+}
+/* Grid tombol lagu HP320 pola 3+2 rata; nominal kanan
+   baris pertama di lagu diputar/antrean/terakhir. */
+@media(max-width:380px){
+  .kontrol-song-grid-5{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .kontrol-song-grid-5>*{grid-column:span 2;min-width:0}
+  .kontrol-song-grid-5>*:nth-child(4),
+  .kontrol-song-grid-5>*:nth-child(5){grid-column:span 3}
+  .kontrol-qtop{display:grid;
+    grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+  .kontrol-qamount{width:auto;max-width:45%;text-align:right}
+  .kontrol-qamount span{display:block;overflow-wrap:anywhere}
+}
+.kontrol-song-grid-5>*{min-width:0}
+@media(max-width:700px){
+  .kontrol-song-row{grid-template-columns:44px minmax(0,1fr) auto}
+  .kontrol-song-main{grid-column:2;min-width:0}
+  .kontrol-song-row .kontrol-qamount{grid-column:3;grid-row:1;
+    justify-self:end;display:block;text-align:right}
+}
+/* Indikator keadaan Pause/Play tetap oranye walau nonaktif. */
+.kontrol-cbtn.active-state{background:var(--accent);
+  border-color:var(--accent);color:#fff;opacity:1;
+  box-shadow:none;cursor:not-allowed}
+/* Lagu terakhir judul rapat sesudah pil, sama antrean. */
+.kontrol-last-song .kontrol-qtitle{margin-top:3px}
