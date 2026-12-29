@@ -2883,3 +2883,125 @@ body.contoh-mode .content{padding-bottom:0}
   #overlay-panel-lagu .song-preview-head{
     flex-direction:column;align-items:flex-start;gap:2px}
 }
+
+/* v203 Overlay Lagu audit cek4: penanda sisa satu yang benar,
+   gift besar tidak melompat, kartu tidak terpotong diam-diam,
+   contoh sama ukuran asli, garis gelap kembali. */
+.overlay-stage .song-next-more-queue{display:block}
+@media(max-width:700px){
+  .overlay-stage .song-next-more-queue{display:block}
+  .overlay-stage .song-next-more-queue-banyak,
+  .overlay-stage .song-next-more-web,
+  .overlay-stage .song-next-more-hp3{display:none}
+  .overlay-stage .song-next-more-hp6{display:block}
+  .overlay-stage:has(.song-notice) .song-next-more-hp6,
+  .overlay-stage:has(.held-stack) .song-next-more-hp6{display:none}
+  .overlay-stage:has(.song-notice) .song-next-more-hp3,
+  .overlay-stage:has(.held-stack) .song-next-more-hp3{display:block}
+  .overlay-stage:has(.song-notice) .song-next-more-queue-banyak,
+  .overlay-stage:has(.held-stack) .song-next-more-queue-banyak{display:none}
+}
+/* Gift besar tetap di posisi pilihan streamer; geseran
+   tabrakan JS yang memindahkannya secukupnya bila perlu. */
+.overlay-stage:has(.alert-card) .held-stack.alert-pos-atas,
+.overlay-stage:has(.song-notice) .held-stack.alert-pos-atas{top:176px;bottom:auto}
+.overlay-stage:has(.alert-card) .held-stack.alert-pos-tengah,
+.overlay-stage:has(.song-notice) .held-stack.alert-pos-tengah{top:50%;bottom:auto}
+.overlay-stage:has(.alert-card) .held-stack.alert-pos-bawah,
+.overlay-stage:has(.song-notice) .held-stack.alert-pos-bawah{top:auto;bottom:18px}
+.overlay-stage:has(.alert-card) .held-stack.alert-samping-kiri,
+.overlay-stage:has(.song-notice) .held-stack.alert-samping-kiri{left:18px;right:auto}
+.overlay-stage:has(.alert-card) .held-stack.alert-samping-kanan,
+.overlay-stage:has(.song-notice) .held-stack.alert-samping-kanan{left:auto;right:18px}
+.overlay-stage:has(.alert-card) .held-stack.alert-samping-tengah,
+.overlay-stage:has(.song-notice) .held-stack.alert-samping-tengah{left:50%;right:auto}
+.overlay-stage.contoh-latar:has(.alert-card) .held-stack.alert-pos-atas,
+.overlay-stage.contoh-latar:has(.song-notice) .held-stack.alert-pos-atas{top:210px}
+@media(max-width:700px){
+  .overlay-stage:has(.alert-card) .held-stack.alert-pos-atas,
+  .overlay-stage:has(.song-notice) .held-stack.alert-pos-atas,
+  .overlay-stage:has(.song-stack) .held-stack.alert-pos-atas{top:194px;bottom:auto}
+  .overlay-stage:has(.alert-card) .held-stack.alert-pos-tengah,
+  .overlay-stage:has(.song-notice) .held-stack.alert-pos-tengah{top:50%;bottom:auto}
+  .overlay-stage:has(.alert-card) .held-stack.alert-pos-bawah,
+  .overlay-stage:has(.song-notice) .held-stack.alert-pos-bawah,
+  .overlay-stage:has(.song-stack) .held-stack.alert-pos-bawah{top:auto;bottom:12px}
+  .overlay-stage.contoh-latar:has(.alert-card) .held-stack.alert-pos-atas,
+  .overlay-stage.contoh-latar:has(.song-notice) .held-stack.alert-pos-atas{top:216px}
+}
+/* Kartu lagu: judul dipotong rapi 2 baris, penanda sisa
+   selalu terlihat di bawah daftar, bukan ikut terpotong. */
+.overlay-stage .song-stack{max-height:calc(100dvh - 196px)}
+.overlay-stage .song-card{display:flex;flex-direction:column;min-height:0;max-height:100%}
+.overlay-stage .song-next{min-height:0;overflow:hidden}
+.overlay-stage .song-next-more{flex:none}
+.song-text b,.song-next-title{display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.overlay-stage .milestone-card{max-height:150px;overflow:hidden}
+.milestone-card .overlay-card-head b{display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:700px){
+  .overlay-stage .milestone-card{max-height:82px}
+  .overlay-stage .subathon-card{max-height:84px;overflow:hidden}
+  .overlay-stage .song-stack{max-height:calc(100dvh - 456px)}
+  .overlay-stage:has(.song-notice.alert-pos-bawah) .song-stack,
+  .overlay-stage:has(.alert-card.video.alert-pos-bawah) .song-stack{
+    max-height:calc(100dvh - 430px);overflow:hidden}
+}
+/* Contoh notif lagu sama ukuran notif asli/Tes. */
+.contoh-stage .contoh-notice{font-size:18px}
+.contoh-stage.alert-size-kecil .contoh-notice{font-size:15px}
+.contoh-stage.alert-size-besar .contoh-notice{font-size:22px}
+.contoh-stage .contoh-notice b,.contoh-stage .contoh-notice>span,
+.contoh-stage.alert-bentuk-tulisan .contoh-notice b,
+.contoh-stage.alert-bentuk-tulisan .contoh-notice>span{font-size:1em}
+.contoh-stage .contoh-notice>.contoh-judul-lagu{font-size:.92em}
+@media(max-width:700px){
+  .contoh-stage .contoh-notice{font-size:13.5px}
+  .contoh-stage.alert-size-kecil .contoh-notice{font-size:12.5px}
+  .contoh-stage.alert-size-besar .contoh-notice{font-size:15.5px}
+}
+/* Garis catatan harga/Link khusus di tema gelap. */
+:root[data-theme="gelap"] #overlay-panel-lagu .song-price-note,
+:root[data-theme="gelap"] .overlay-panel .manual-link-note{
+  border-bottom:1px solid var(--line)}
+#overlay-panel-lagu .song-list-max-field{max-width:360px}
+#overlay-panel-lagu .song-preview-head{max-width:360px}
+.kontrol-queue-scroll{scrollbar-gutter:stable;scrollbar-width:thin;
+  scrollbar-color:#fdba74 transparent}
+.kontrol-queue-scroll::-webkit-scrollbar{width:8px}
+.kontrol-queue-scroll::-webkit-scrollbar-thumb{background:#fdba74;border-radius:999px}
+.hint,.label{color:#52627a}
+:root[data-theme="gelap"] .hint,:root[data-theme="gelap"] .label{color:#93a5bd}
+.kontrol-stat.warn .kontrol-stat-label{color:#c2410c}
+.song-preview-head h3{font-size:15px;margin:0}
+.contoh-off-note{margin:0 0 8px;color:#fdba74;font-weight:700;font-size:13.5px}
+
+/* v203 koreksi: penanda satu, gift besar tidak melompat,
+   penanda di luar daftar, Milestone tidak terpotong. */
+@media(max-width:700px){
+  .overlay-stage:has(.song-notice) .song-next-more-web,
+  .overlay-stage:has(.held-stack) .song-next-more-web{display:none}
+  .overlay-stage:has(.song-notice):has(.song-next-more-hp3) .song-next-more-queue,
+  .overlay-stage:has(.held-stack):has(.song-next-more-hp3) .song-next-more-queue{display:none}
+  .overlay-stage:not(:has(.song-notice,.held-stack)):has(.song-next-more-hp6)
+    .song-next-more-queue{display:none}
+}
+.overlay-stage:has(.alert-card) .held-stack.alert-pos-atas.alert-samping-kanan,
+.overlay-stage:has(.song-notice) .held-stack.alert-pos-atas.alert-samping-kanan{top:18px}
+.overlay-stage.contoh-latar:has(.alert-card) .held-stack.alert-pos-atas.alert-samping-kanan,
+.overlay-stage.contoh-latar:has(.song-notice) .held-stack.alert-pos-atas.alert-samping-kanan{top:52px}
+.overlay-stage:has(.alert-card) .held-stack.alert-pos-tengah,
+.overlay-stage:has(.song-notice) .held-stack.alert-pos-tengah{transform:translateY(-50%)}
+.overlay-stage:has(.alert-card) .held-stack.alert-samping-tengah,
+.overlay-stage:has(.song-notice) .held-stack.alert-samping-tengah{transform:translateX(-50%)}
+.overlay-stage:has(.alert-card) .held-stack.alert-pos-tengah.alert-samping-tengah,
+.overlay-stage:has(.song-notice) .held-stack.alert-pos-tengah.alert-samping-tengah{
+  transform:translate(-50%,-50%)}
+.overlay-stage .song-card>.song-next-more{flex:none;margin-top:7px}
+.song-next-from{display:-webkit-box;-webkit-line-clamp:1;
+  -webkit-box-orient:vertical;overflow:hidden}
+.overlay-stage .milestone-card{max-height:none;overflow:visible}
+@media(max-width:700px){
+  .overlay-stage .milestone-card{max-height:none}
+}
