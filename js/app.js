@@ -5,16 +5,17 @@ const parseAngkaRibuan = v => Number(String(v||'').replace(/[^0-9]/g,''))||0;
 // v161 Nominal bebas penonton memakai titik ribuan yang sama
 // dengan katalog/kolom lain (7.500 = 7500) dan dibatasi
 // Rp10.000.000, sama seperti katalog.
-function parseNominalBebas(v){
+function parseNominalBebas(v,language){
+  const en=language==='en';
   const raw=String(v??'').trim();
   if(!raw) return {ok:true,amount:0,kosong:true};
   if(!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(raw))
-    return {ok:false,amount:parseAngkaRibuan(raw),reason:'Nominal harus angka, contoh 7.500, kelipatan Rp500.'};
+    return {ok:false,amount:parseAngkaRibuan(raw),reason:en?'Amount must be a number, for example 7.500, in multiples of Rp500.':'Nominal harus angka, contoh 7.500, kelipatan Rp500.'};
   const amount=parseAngkaRibuan(raw);
   if(amount%500!==0)
-    return {ok:false,amount,reason:'Nominal harus kelipatan Rp500.'};
+    return {ok:false,amount,reason:en?'Amount must be a multiple of Rp500.':'Nominal harus kelipatan Rp500.'};
   if(amount>10000000)
-    return {ok:false,amount,reason:'Nominal maksimal Rp10.000.000.'};
+    return {ok:false,amount,reason:en?'Maximum amount is Rp10.000.000.':'Nominal maksimal Rp10.000.000.'};
   return {ok:true,amount};
 }
 // v168 Satu aturan format nominal titik ribuan yang ketat:
@@ -845,7 +846,7 @@ function songPreviewHtml(draft={},language='id'){
   const tampil=Math.min(max,4);
   const nama=['Maya','Putra','Sari','Dedi'];
   const berikutnya=!listOn?'':!maxSah
-    ?`<span class="song-next-more song-preview-more">${en?'The up-next list is not shown yet.':'Daftar berikutnya belum ditampilkan.'}</span>`
+    ?`<span class="song-next-more song-preview-more" aria-hidden="true">&nbsp;</span>`
     :Array.from({length:tampil},(_,i)=>
     `<div class="song-next-row"><span class="song-next-num">${i+1}.</span><span class="song-next-main"><span class="song-next-title">Judul lagu berikutnya - Nama penyanyi</span><span class="song-next-from">dari ${nama[i]}</span></span></div>`).join('')
     +(max>tampil?`<span class="song-next-more song-preview-more">${en?`+${max-tampil} more songs, preview truncated`:`+${max-tampil} lagu lagi, pratinjau dipotong`}</span>`:'');
@@ -863,7 +864,7 @@ function songPreviewHtml(draft={},language='id'){
   // maksimal tetap disebut, hanya diberi awalan contoh.
   const dasarDiputar=!listOn
     ?(en?'while a song is playing, without the up-next list':'saat lagu diputar, tanpa daftar berikutnya')
-    :!maxSah?(en?'while a song is playing, up-next maximum not valid yet':'saat lagu diputar, maksimal berikutnya belum sah')
+    :!maxSah?(en?'while a song is playing':'saat lagu diputar')
     :max===1?(en?'while a song is playing with 1 up-next song':'saat lagu diputar dengan 1 lagu berikutnya')
     :(en?'while a song is playing and the queue is full':'saat lagu diputar dan antrean penuh');
   const labelDiputar=!songOn
@@ -1117,24 +1118,25 @@ function ringkasanAntreanTeks(store,now=Date.now(),language){
   return kalimat(utama,enR?'Main queue':'Antrean utama','gift')+'. '
     +kalimat(lagu,enR?'Song queue':'Antrean lagu','lagu')+'.';
 }
-function cekBatasAntrean(store,tab,now=Date.now()){
+function cekBatasAntrean(store,tab,now=Date.now(),language){
   ensureState(store);
+  const enB=(language||store.account?.language)==='en';
   const info=infoAntrean(store,tab,now), set=store.settings;
   // v145 Tutup gift sementara: gift baru ditolak sebelum
   // bayar. Link yang sudah dibayar tidak dibatalkan di sini.
   if(set.giftClosed) return {ok:false,closed:true,...info,
-    reason:'Gift sedang ditutup sementara oleh streamer. Gift baru ditolak sebelum bayar, kamu belum membayar. Coba lagi nanti.'};
+    reason:enB?'Gifts are temporarily closed by the streamer. New gifts are rejected before payment, you have not paid. Try again later.':'Gift sedang ditutup sementara oleh streamer. Gift baru ditolak sebelum bayar, kamu belum membayar. Coba lagi nanti.'};
   const batas=batasAntreanSettings(set,info.queue);
-  const nama=info.queue==='lagu'?'Antrean lagu':'Antrean utama';
+  const nama=enB?(info.queue==='lagu'?'Song queue':'Main queue'):(info.queue==='lagu'?'Antrean lagu':'Antrean utama');
   if(batas.mode==='jumlah'){
     const max=Math.max(1,Number(batas.maxCount)||DEFAULTS.queueMaxCount);
     if(info.totalCount>=max) return {ok:false,...info,
-      reason:`${nama} sudah penuh, sudah ada ${info.totalCount} gift di antrean (maksimal ${max} gift). Gift baru ditolak sebelum bayar, kamu belum membayar. Coba lagi nanti.`};
+      reason:enB?`${nama} is full, already ${info.totalCount} gifts in the queue including held/unpaid/paid-reserved (maximum ${max}). New gifts are rejected before payment, you have not paid. Try again later.`:`${nama} sudah penuh, sudah ada ${info.totalCount} gift di antrean termasuk ditahan/link terambil (maksimal ${max} gift). Gift baru ditolak sebelum bayar, kamu belum membayar. Coba lagi nanti.`};
   }
   if(batas.mode==='waktu'){
     const max=Math.max(1,Number(batas.maxWaitMinutes)||DEFAULTS.queueMaxWaitMinutes);
     if(info.estimatedWaitSeconds>max*60) return {ok:false,...info,
-      reason:`Perkiraan tunggu ${nama.toLowerCase()} sudah ${formatPerkiraanTunggu(info.estimatedWaitSeconds)}, melewati batas ${max} menit yang diatur streamer. Gift baru ditolak sebelum bayar, kamu belum membayar. Coba lagi nanti.`};
+      reason:enB?`Estimated wait for the ${nama.toLowerCase()} is already ${formatPerkiraanTunggu(info.estimatedWaitSeconds,'en')}, over the ${max} minute limit set by the streamer. New gifts are rejected before payment, you have not paid. Try again later.`:`Perkiraan tunggu ${nama.toLowerCase()} sudah ${formatPerkiraanTunggu(info.estimatedWaitSeconds)}, melewati batas ${max} menit yang diatur streamer. Gift baru ditolak sebelum bayar, kamu belum membayar. Coba lagi nanti.`};
   }
   return {ok:true,...info};
 }
@@ -1311,16 +1313,14 @@ function pesanMengandungLink(message){
   // nomor versi seperti 1.2.3.4 di pesan tetap boleh.
   return /(^|[\s(<\[{"'])(?:\d{1,3}\.){3}\d{1,3}(?::\d{2,5}(?:[/?#\\][^\s<>"']*)?|[/?#\\][^\s<>"']*)/.test(teks);
 }
-function alasanLinkDiPesan(tab,sesudahBayar=false,linkKhususOn=true){
-  const kolom=tab==='teks'
-    ?'Link video/lagu'
-    :'Link khusus untuk putar manual';
-  // v190 Bila link khusus dimatikan, penonton tidak diarahkan
-  // ke kolom yang memang tidak tampil di form gift.
+function alasanLinkDiPesan(tab,sesudahBayar=false,linkKhususOn=true,language){
+  const en=language==='en';
+  const kolom=en?(tab==='teks'?'Video/song link':'Special link for manual playback')
+    :(tab==='teks'?'Link video/lagu':'Link khusus untuk putar manual');
   const arahan=linkKhususOn
-    ?', lalu tempel link putar manual di kolom '+kolom:'';
-  return 'Link tidak boleh di dalam pesan. Hapus link dari pesan'+arahan+'.'
-    +(sesudahBayar?' Kode belum hangus, perbaiki dulu pesannya.':'');
+    ?(en?', then paste the manual playback link in the '+kolom+' field':', lalu tempel link putar manual di kolom '+kolom):'';
+  return (en?'Links are not allowed inside the message. Remove the link from the message':'Link tidak boleh di dalam pesan. Hapus link dari pesan')+arahan+'.'
+    +(sesudahBayar?(en?' The code is not used up yet, fix the message first.':' Kode belum hangus, perbaiki dulu pesannya.'):'');
 }
 function sumberMediaDiizinkan(settings,media){
   if(!media) return false;
@@ -1332,33 +1332,35 @@ function namaSumberMedia(media){
 }
 function validateGiftRequest(store,data,final=false){
   ensureState(store);
+  const enV=(data.language||store.account?.language)==='en';
+  const TV=(id,enText)=>enV?enText:id;
   const tab=['teks','video','lagu'].includes(data.tab)?data.tab:null;
   if(final&&data.consent!==true)
-    return {ok:false,field:'consent',reason:'Persetujuan 17+ wajib dicentang sebelum mengambil link gift. Kamu belum membayar.'};
+    return {ok:false,field:'consent',reason:TV('Persetujuan 17+ wajib dicentang sebelum mengambil link gift. Kamu belum membayar.','The 17+ consent must be ticked before getting a gift link. You have not paid.')};
   if((final||data.tab!==undefined)&&!tab)
-    return {ok:false,field:'tab',reason:'Jenis gift tidak dikenal. Kamu belum membayar.'};
+    return {ok:false,field:'tab',reason:TV('Jenis gift tidak dikenal. Kamu belum membayar.','Unknown gift type. You have not paid.')};
   if(tab&&!subscriptionStatus(store).aktif)
-    return {ok:false,reason:'Langganan streamer sudah habis, gift sedang mati. Kamu belum membayar.'};
+    return {ok:false,reason:TV('Langganan streamer sudah habis, gift sedang mati. Kamu belum membayar.','The streamer subscription has expired, gifts are off. You have not paid.')};
   if(tab==='video'&&!store.settings.videoOn)
-    return {ok:false,reason:'Gift video sedang dimatikan streamer. Kamu belum membayar.'};
+    return {ok:false,reason:TV('Gift video sedang dimatikan streamer. Kamu belum membayar.','Video gifts are turned off by the streamer. You have not paid.')};
   if(tab==='lagu'&&!store.settings.songOn)
-    return {ok:false,reason:'Gift lagu sedang dimatikan streamer. Kamu belum membayar.'};
+    return {ok:false,reason:TV('Gift lagu sedang dimatikan streamer. Kamu belum membayar.','Song gifts are turned off by the streamer. You have not paid.')};
   if(final||data.amount!==undefined){
     const amount=typeof data.amount==='number'?data.amount:NaN;
     const minimal=tab==='teks'?store.settings.minText:store.settings.minMedia;
     if(!Number.isInteger(amount)||amount<minimal
         ||amount>MAKS_NOMINAL_PESAN||amount%500!==0)
       return {ok:false,field:'amount',
-        reason:`Nominal harus ${rp(minimal)} sampai Rp10.000.000 dan kelipatan Rp500. Kamu belum membayar.`};
+        reason:enV?`Amount must be ${rp(minimal)} to Rp10.000.000 in multiples of Rp500. You have not paid.`:`Nominal harus ${rp(minimal)} sampai Rp10.000.000 dan kelipatan Rp500. Kamu belum membayar.`};
   }
   if(final&&(typeof data.name!=='string'||typeof data.message!=='string'
       ||typeof data.email!=='string'))
-    return {ok:false,reason:'Isian gift belum benar. Kamu belum membayar.'};
+    return {ok:false,reason:TV('Isian gift belum benar. Kamu belum membayar.','Gift fields are not valid yet. You have not paid.')};
   const namaPengirim=String(data.name||'').replace(/\s+/g,' ').trim();
   if(!namaPengirim)
-    return {ok:false,field:'name',reason:'Nama wajib diisi.'};
+    return {ok:false,field:'name',reason:TV('Nama wajib diisi.','Name is required.')};
   if(namaPengirim.length>30)
-    return {ok:false,field:'name',reason:'Nama maksimal 30 huruf. Kamu belum membayar.'};
+    return {ok:false,field:'name',reason:TV('Nama maksimal 30 huruf. Kamu belum membayar.','Name is at most 30 characters. You have not paid.')};
   // v165 Nama pengirim emoji/simbol saja ditolak sebelum
   // link gift dibuat, termasuk bila kirim sebagai anonim:
   // nama asli tetap tercatat untuk streamer dan harus bisa
@@ -1366,25 +1368,25 @@ function validateGiftRequest(store,data,final=false){
   // v166 Pemberitahuan nama emoji merah rapat di bawah
   // kolom Nama (field:'name'), bukan di bawah tombol gift.
   if(pesanMengandungLink(namaPengirim)||pesanMengandungLink(data.realName||''))
-    return {ok:false,field:'name',reason:'Link tidak boleh di nama pengirim. Hapus link dari nama, lalu tempel link putar manual di kolom link khusus.'};
+    return {ok:false,field:'name',reason:TV('Link tidak boleh di nama pengirim. Hapus link dari nama, lalu tempel link putar manual di kolom link khusus.','Links are not allowed in the sender name. Remove the link from the name, then paste the manual playback link in the special link field.')};
   if(!namaBisaDibacakan(namaPengirim.slice(0,30)))
-    return {ok:false,field:'name',reason:'Nama pengirim harus berisi huruf atau angka yang bisa dibacakan, bukan emoji/simbol saja. Ubah dulu sebelum mengambil link gift, kamu belum membayar.'};
+    return {ok:false,field:'name',reason:TV('Nama pengirim harus berisi huruf atau angka yang bisa dibacakan, bukan emoji/simbol saja. Ubah dulu sebelum mengambil link gift, kamu belum membayar.','Sender name must contain readable letters or numbers, not emoji/symbols only. Change it before getting a gift link, you have not paid.')};
   if(!pesanTerlihat(data.message))
-    return {ok:false,field:'message',reason:'Pesan wajib diisi.'};
+    return {ok:false,field:'message',reason:TV('Pesan wajib diisi.','Message is required.')};
   if(String(data.message||'').length>150)
-    return {ok:false,field:'message',reason:'Pesan maksimal 150 huruf. Kamu belum membayar.'};
+    return {ok:false,field:'message',reason:TV('Pesan maksimal 150 huruf. Kamu belum membayar.','Message is at most 150 characters. You have not paid.')};
   // v177 Penonton yang mau putar manual dipaksa memakai
   // kolom link khusus; link tidak boleh diselipkan di pesan.
   const linkKhususOn=linkKhususAktif(store.settings,tab);
   if(pesanMengandungLink(data.message))
     return {ok:false,field:'message',
-      reason:alasanLinkDiPesan(tab,false,linkKhususOn)};
+      reason:alasanLinkDiPesan(tab,false,linkKhususOn,enV?'en':'id')};
   const email=String(data.email||'').trim().toLowerCase();
   if((final||data.email!==undefined)
       &&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
-    return {ok:false,field:'email',reason:'Email belum benar. Kamu belum membayar.'};
+    return {ok:false,field:'email',reason:TV('Email belum benar. Kamu belum membayar.','Email is not valid yet. You have not paid.')};
   if(store.blockedEmails.includes(email))
-    return {ok:false,field:'email',reason:'Email ini diblokir permanen karena bukti pembayaran palsu.'};
+    return {ok:false,field:'email',reason:TV('Email ini diblokir permanen karena bukti pembayaran palsu.','This email is permanently blocked for fake payment proof.')};
   const mediaLink=String(data.mediaLink||'').trim();
   // v176 Link manual pilihan khusus gift Video: penonton
   // bisa sekalian minta streamer putar manual. Boleh kosong,
@@ -1392,47 +1394,71 @@ function validateGiftRequest(store,data,final=false){
   const manualLink=(tab==='video'||tab==='lagu')?String(data.manualLink||'').trim():'';
   if(tab==='teks'&&mediaLink&&!linkKhususOn)
     return {ok:false,field:'mediaLink',
-      reason:'Link khusus pesan sedang dimatikan streamer. Hapus linknya. Kamu belum membayar.'};
+      reason:TV('Link khusus pesan sedang dimatikan streamer. Hapus linknya. Kamu belum membayar.','The message special link is turned off by the streamer. Remove the link. You have not paid.')};
   if(manualLink&&!linkKhususOn)
     return {ok:false,field:'manualLink',
-      reason:'Link khusus sedang dimatikan streamer. Hapus link manualnya. Kamu belum membayar.'};
+      reason:TV('Link khusus sedang dimatikan streamer. Hapus link manualnya. Kamu belum membayar.','The special link is turned off by the streamer. Remove the manual link. You have not paid.')};
   if(manualLink.length>2000)
-    return {ok:false,field:'manualLink',reason:'Link khusus terlalu panjang. Kamu belum membayar.'};
+    return {ok:false,field:'manualLink',reason:TV('Link khusus terlalu panjang. Kamu belum membayar.','Special link is too long. You have not paid.')};
   if(manualLink&&!linkManualAman(manualLink))
-    return {ok:false,field:'manualLink',reason:'Link khusus harus link publik http:// atau https://, bukan alamat lokal/privat, dan tidak boleh berisi kata sandi. Kamu belum membayar.'};
+    return {ok:false,field:'manualLink',reason:TV('Link khusus harus link publik http:// atau https://, bukan alamat lokal/privat, dan tidak boleh berisi kata sandi. Kamu belum membayar.','Special link must be a public http:// or https:// link, not a local/private address, and must not contain a password. You have not paid.')};
   if(mediaLink.length>2000)
-    return {ok:false,field:'mediaLink',reason:'Link terlalu panjang. Kamu belum membayar.'};
+    return {ok:false,field:'mediaLink',reason:TV('Link terlalu panjang. Kamu belum membayar.','Link is too long. You have not paid.')};
   if(mediaLink&&!linkManualAman(mediaLink))
-    return {ok:false,field:'mediaLink',reason:'Link harus link publik http:// atau https://, bukan alamat lokal/privat, dan tidak boleh berisi kata sandi. Kamu belum membayar.'};
+    return {ok:false,field:'mediaLink',reason:TV('Link harus link publik http:// atau https://, bukan alamat lokal/privat, dan tidak boleh berisi kata sandi. Kamu belum membayar.','Link must be a public http:// or https:// link, not a local/private address, and must not contain a password. You have not paid.')};
   let media=null;
   if(tab==='video'||tab==='lagu'){
     if(!mediaLink)
       return {ok:false,field:'mediaLink',
-        reason:`Link ${tab==='video'?'video':'lagu'} wajib diisi sebelum mengambil link gift. Kamu belum membayar.`};
+        reason:enV?`${tab==='video'?'Video':'Song'} link is required before getting a gift link. You have not paid.`:`Link ${tab==='video'?'video':'lagu'} wajib diisi sebelum mengambil link gift. Kamu belum membayar.`};
     media=parseMediaLink(mediaLink);
     if(!media)
       return {ok:false,field:'mediaLink',
-        reason:'Link harus video YouTube atau TikTok yang sah. Link Facebook, Vimeo, foto TikTok, atau ID yang salah ditolak sebelum bayar.'};
+        reason:TV('Link harus video YouTube atau TikTok yang sah. Link Facebook, Vimeo, foto TikTok, atau ID yang salah ditolak sebelum bayar.','Link must be a valid YouTube or TikTok video. Facebook, Vimeo, TikTok photo links, or wrong IDs are rejected before payment.')};
     if(tab==='video'&&!sumberMediaDiizinkan(store.settings,media))
       return {ok:false,field:'mediaLink',
-        reason:`Sumber ${namaSumberMedia(media)} sedang dimatikan streamer. Pilih sumber lain yang aktif. Kamu belum membayar.`};
+        reason:enV?`${namaSumberMedia(media)} source is turned off by the streamer. Choose another active source. You have not paid.`:`Sumber ${namaSumberMedia(media)} sedang dimatikan streamer. Pilih sumber lain yang aktif. Kamu belum membayar.`};
   }
   const emailNama=email.split('@')[0];
   // v207 Error kata terlarang menunjuk kolom pertamanya,
   // rapat di bawah kolom itu dan fokus pindah ke sana,
   // tanpa menyebut katanya.
   const kolomTerlarang=[
-    ['name','Nama',[data.name,data.realName]],
-    ['message','Pesan',[data.message]],
-    ['mediaLink','Link',[teksLinkUntukKataTerlarang(mediaLink),data.title,data.artist]],
-    ['manualLink','Link khusus',[teksLinkUntukKataTerlarang(manualLink)]],
+    ['name',TV('Nama','Name'),[data.name,data.realName]],
+    ['message',TV('Pesan','Message'),[data.message]],
+    ['mediaLink',TV('Link','Link'),[teksLinkUntukKataTerlarang(mediaLink),data.title,data.artist]],
+    ['manualLink',TV('Link khusus','Special link'),[teksLinkUntukKataTerlarang(manualLink)]],
     ['email','Email',[emailNama]]];
   for(const [field,label,teks] of kolomTerlarang){
     if(findBannedWord(store,...teks))
       return {ok:false,field,
-        reason:`${label} mengandung kata terlarang. Ubah dulu sebelum mengambil link gift, kamu belum membayar.`};
+        reason:enV?`${label} contains a banned word. Change it before getting a gift link, you have not paid.`:`${label} mengandung kata terlarang. Ubah dulu sebelum mengambil link gift, kamu belum membayar.`};
   }
   return {ok:true,media};
+}
+// v209 Submit menandai semua kolom salah sekaligus: validator
+// satu hasil dipakai berulang, kolom yang sudah salah diganti
+// isian sah sementara supaya kesalahan berikutnya ikut terlihat.
+// Satu sumber alasan/bahasa, bukan validator kedua.
+function validateGiftRequestSemua(store,data){
+  const errors=[]; const seen=new Set();
+  let kerja={...data};
+  const perbaiki={amount:()=>Math.max(store.settings.minText||1000,store.settings.minMedia||2000),
+    name:()=>'Nama',message:()=>'Pesan',email:()=>'nama@email.com',
+    mediaLink:()=>'https://youtube.com/watch?v=aqz-KE-bpKQ',
+    manualLink:()=>'',consent:()=>true};
+  for(let i=0;i<14;i++){
+    const cek=validateGiftRequest(store,kerja,true);
+    if(cek.ok) break;
+    if(!cek.field){ if(!errors.length) errors.push(cek); break; }
+    if(!seen.has(cek.field)){ seen.add(cek.field); errors.push(cek); }
+    if(!(cek.field in perbaiki)) break;
+    kerja={...kerja,[cek.field]:perbaiki[cek.field]()};
+    if(cek.field==='name') kerja.realName='';
+  }
+  const urutan={amount:0,name:1,email:2,message:3,mediaLink:4,manualLink:5,consent:6};
+  errors.sort((a,b)=>(urutan[a.field]??9)-(urutan[b.field]??9));
+  return {ok:!errors.length,errors};
 }
 function supporterHistory(store){
   ensureState(store);
@@ -1440,14 +1466,14 @@ function supporterHistory(store){
     const namaMentah=q.realName||q.name;
     const namaTerbaca=namaBisaDibacakan(namaMentah);
     return {
-    id:q.id,tab:q.tab,name:namaTerbaca?namaMentah:'Anonim',
+    id:q.id,tab:q.tab,name:namaTerbaca?namaMentah:(store.account?.language==='en'?'Anonymous':'Anonim'),
     anonymous:typeof q.anonymous==='boolean'?q.anonymous
       :(q.name==='Anonim'&&!!q.realName&&q.realName!==q.name),
     nameNote:!namaTerbaca?'nama tidak terbaca':'',
     // v205 Lagu tanpa metadata tetap berpenanda di Pendukung,
     // sama cadangan judul Kontrol/overlay.
     title:q.tab==='lagu'?songTitleArtist(q,store.account?.language)
-      :q.tab==='video'&&namaBisaDibacakan(q.title)?String(q.title).trim():'',
+      :q.tab==='video'?(namaBisaDibacakan(q.title)?String(q.title).trim():(store.account?.language==='en'?'Video from ':'Video dari link ')+mediaPlatformLabel(q.mediaLink)):'',
     email:q.hideEmail?'disembunyikan':(q.email||'-'),
     amount:q.amount,message:q.message,
     status:{menunggu:'menunggu antrean',diputar:q.tab==='lagu'&&songPausedByVideo(store)?'berhenti sementara, video diputar':q.tab==='lagu'&&store.control.song.paused?'dijeda streamer':'sedang diputar',selesai:'selesai diputar',
@@ -1872,10 +1898,10 @@ function createGiftLink(store, data, now=Date.now()){
       ||(l.status==='terbayar'&&l.code&&store.codes?.[l.code]
         &&!store.codes[l.code].used&&store.codes[l.code].expiresAt>now))).length;
   if(linkAktifEmail>=3)
-    throw new Error('Kamu sudah punya 3 link gift aktif. Selesaikan atau tunggu link lama kedaluwarsa dulu.');
+    throw new Error((data.language||store.account?.language)==='en'?'You already have 3 active gift links. Finish one or wait for an old link to expire first.':'Kamu sudah punya 3 link gift aktif. Selesaikan atau tunggu link lama kedaluwarsa dulu.');
   // v122 Link gift tidak dibuat bila batas antrean tercapai,
   // jadi penolakan terjadi sebelum penonton membayar.
-  const batas=cekBatasAntrean(store,data.tab,now);
+  const batas=cekBatasAntrean(store,data.tab,now,data.language);
   if(!batas.ok) throw new Error(batas.reason);
   let suffix;
   // v193 Total unik tidak boleh tabrakan antar-nominal:
@@ -1890,7 +1916,7 @@ function createGiftLink(store, data, now=Date.now()){
   const suffixBebas=[];
   for(let n=1;n<=999;n++) if(!totalTerpakai.has(data.amount+n)) suffixBebas.push(n);
   if(!suffixBebas.length)
-    throw new Error('Semua total unik untuk nominal ini sedang dipakai. Coba nominal lain atau tunggu sebentar. Kamu belum membayar.');
+    throw new Error((data.language||store.account?.language)==='en'?'All unique totals for this amount are in use. Try another amount or wait a moment. You have not paid.':'Semua total unik untuk nominal ini sedang dipakai. Coba nominal lain atau tunggu sebentar. Kamu belum membayar.');
   suffix=suffixBebas[Math.floor(Math.random()*suffixBebas.length)];
   let id;
   do{ id=randomCode(8).toLowerCase(); }while(store.links[id]);
@@ -2056,7 +2082,7 @@ function redeemCode(store, code, media, now=Date.now()){
   // link putar manual ke pesan; kode belum hangus.
   if(pesanMengandungLink(message))
     return {ok:false,field:'message',
-      reason:alasanLinkDiPesan(link.tab,true,linkKhususBoleh)};
+      reason:alasanLinkDiPesan(link.tab,true,linkKhususBoleh,store.account?.language)};
   if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
     return {ok:false,field:'email',reason:'Email belum benar. Kode belum hangus, periksa lagi email kamu.'};
   if(store.blockedEmails.includes(email)
@@ -2278,6 +2304,16 @@ function jangkarDariSelector(selector){
   return wadah.matches?.('button,select,input') ? wadah
     : wadah.querySelector('button[type="submit"]');
 }
+// v209 Batas bawah kartu mengambang: nav bawah HP tidak
+// ditimpa pemberitahuan/konfirmasi.
+function batasBawahMengambang(){
+  if(typeof document==='undefined') return window.innerHeight-12;
+  const nav=document.querySelector('.sidebar');
+  if(nav){ const cs=getComputedStyle(nav), r=nav.getBoundingClientRect();
+    if(cs.position==='fixed'&&r.bottom>=window.innerHeight-2&&r.top>window.innerHeight/2)
+      return Math.max(12,window.innerHeight-r.height-12); }
+  return window.innerHeight-12;
+}
 function tampilkanPemberitahuanMengambang(pesan,kelas='',ms=5000,jangkar=null){
   if(typeof document==='undefined') return;
   document.querySelectorAll('.pemberitahuan-mengambang')
@@ -2304,10 +2340,9 @@ function tampilkanPemberitahuanMengambang(pesan,kelas='',ms=5000,jangkar=null){
            right:tertangkap.left-window.scrollX+tertangkap.width,
            bottom:tertangkap.top-window.scrollY+tertangkap.height};
       tengahX=r.left+r.width/2;
-      // Pas di tengah tombol penyebabnya, di atas tombol bila
-      // muat, di bawahnya bila tidak; tetap di dalam layar.
+      if(r.top>=batasBawahMengambang()){ tutup(); return; }
       arah=r.top>=tinggi+16
-        ||window.innerHeight-r.bottom<r.top ? 'atas' : 'bawah';
+        ||batasBawahMengambang()-r.bottom<r.top ? 'atas' : 'bawah';
       atas=arah==='atas' ? r.top-tinggi-10 : r.bottom+10;
     }else{
       tengahX=window.innerWidth/2;
@@ -2316,7 +2351,7 @@ function tampilkanPemberitahuanMengambang(pesan,kelas='',ms=5000,jangkar=null){
     kiri=Math.min(Math.max(12,tengahX-lebar/2),
       Math.max(12,window.innerWidth-lebar-12));
     atas=Math.min(Math.max(12,atas),
-      Math.max(12,window.innerHeight-tinggi-12));
+      Math.max(12,batasBawahMengambang()-tinggi));
     el.dataset.arah=arah;
     el.style.left=kiri+'px';
     el.style.top=atas+'px';
@@ -2440,8 +2475,9 @@ function tampilkanErrorKolom(form,valid,opsi={}){
   // penjaga submit dilepas supaya perbaiki-lalu-submit-ulang
   // cepat tidak diabaikan diam-diam.
   delete form.dataset.mengirim;
-  bersihkanErrorKolom(form);
-  const hasil=form.querySelector('.form-result'); if(hasil) hasil.innerHTML='';
+  if(!opsi.janganBersihkan) bersihkanErrorKolom(form);
+  const hasil=form.querySelector('.form-result');
+  if(hasil&&!opsi.janganBersihkan) hasil.innerHTML='';
   const namaKolom={amount:'custom',mediaLink:'link'}[valid.field]
     ||valid.field;
   const daftarKolom=[...form.querySelectorAll(`[name="${namaKolom}"]`)];
@@ -2503,14 +2539,32 @@ function tampilkanErrorKolom(form,valid,opsi={}){
   else kolom.after(teks);
   if(kolom){ kolom.setAttribute('aria-invalid','true');
     if(opsi.fokus!==false){
-      const bersihkan=()=>{ teks.remove(); kolom.removeAttribute('aria-invalid'); kolom.classList.remove('input-tidak-sah'); if(kolom.dataset.describedbyAwal!==undefined){ if(kolom.dataset.describedbyAwal) kolom.setAttribute('aria-describedby',kolom.dataset.describedbyAwal); else kolom.removeAttribute('aria-describedby'); delete kolom.dataset.describedbyAwal; } };
-      kolom.addEventListener('input',bersihkan,{once:true});
-      kolom.addEventListener('change',bersihkan,{once:true});
+      const bersihkan=()=>{ if(kolom.name==='consent'&&!kolom.checked) return; teks.remove(); kolom.removeAttribute('aria-invalid'); kolom.classList.remove('input-tidak-sah'); if(kolom.dataset.describedbyAwal!==undefined){ if(kolom.dataset.describedbyAwal) kolom.setAttribute('aria-describedby',kolom.dataset.describedbyAwal); else kolom.removeAttribute('aria-describedby'); delete kolom.dataset.describedbyAwal; } };
+      kolom.addEventListener('input',bersihkan,{once:kolom.name!=='consent'});
+      kolom.addEventListener('change',bersihkan,{once:kolom.name!=='consent'});
       // v173 Error harus terlihat: geser halaman ke kolomnya
       // dulu, jangan menggantung di luar layar dari Simpan.
       teks.scrollIntoView({block:'center',behavior:'instant'});
       kolom.focus({preventScroll:true});
     } }
+}
+// v209 Semua error kolom tampil sekaligus, fokus ke pertama.
+function tampilkanErrorKolomSemua(form,errors){
+  delete form.dataset.mengirim;
+  bersihkanErrorKolom(form);
+  const hasil=form.querySelector('.form-result'); if(hasil) hasil.innerHTML='';
+  const berkumpul=errors.filter(e=>e.field);
+  const tanpaKolom=errors.filter(e=>!e.field);
+  berkumpul.forEach(e=>tampilkanErrorKolom(form,e,
+    {fokus:false,janganBersihkan:true}));
+  if(tanpaKolom.length&&hasil)
+    hasil.innerHTML=tanpaKolom.map(e=>
+      `<p class="error" role="alert">${esc(e.reason)}</p>`).join('');
+  const namaPertama=berkumpul[0]
+    ?({amount:'custom',mediaLink:'link'}[berkumpul[0].field]||berkumpul[0].field):null;
+  const pertama=namaPertama?form.querySelector(`[name="${namaPertama}"]`):null;
+  if(pertama){ pertama.scrollIntoView({block:'center',behavior:'instant'});
+    pertama.focus({preventScroll:true}); }
 }
 function beriTahuGagal(selector,pesan,jangkar=null){
   // v143 Simpan gagal: tombol Simpan aktif lagi untuk coba lagi.
@@ -2598,7 +2652,7 @@ function mintaKonfirmasiMengambang(btn,{judul,pesan,ya='Ya',onYa}={}){
     const r=btn.getBoundingClientRect();
     // v143 Tombol keluar layar: kartu ikut tertutup, tidak
     // melayang di luar layar tidak bisa dipencet.
-    if(r.bottom<0||r.top>window.innerHeight
+    if(r.bottom<0||r.top>=batasBawahMengambang()
         ||r.right<0||r.left>window.innerWidth){
       // v207 Kartu tertutup karena scroll: fokus pulih ke
       // tombol penyebab, tidak hilang ke body.
@@ -2613,7 +2667,7 @@ function mintaKonfirmasiMengambang(btn,{judul,pesan,ya='Ya',onYa}={}){
     // dekat tepi atas/bawah.
     const atas=diAtas?r.top-tinggi-10:r.bottom+10;
     el.style.top=Math.min(Math.max(12,atas),
-      Math.max(12,window.innerHeight-tinggi-12))+'px';
+      Math.max(12,batasBawahMengambang()-tinggi))+'px';
     // v206 Kartu pas di tengah tombol penyebabnya (HP juga),
     // dibatasi tetap di dalam layar; panah tetap menunjuk.
     const kiri=Math.min(Math.max(12,r.left+r.width/2-lebar/2),
@@ -2818,6 +2872,8 @@ function teksRingkasanGift({tab,amount,durasi,media,autoplayLimit,ttsDibacakan,m
   // v208 Ringkasan tidak mengulang alasan yang sudah tampil
   // rapat di kolom nominal (peringatan hidup/error submit).
   if(!amount) return '';
+  if(maxAmount&&amount>maxAmount)
+    return `<b class="gift-summary-amount">${rp(amount)}</b>`;
   if(minNominal&&amount<minNominal)
     return `<b class="gift-summary-amount">${rp(amount)}</b>${sufiksDitahan}`;
   const sumber=media?` ${namaSumberMedia(media)}`:'';
@@ -2928,12 +2984,13 @@ function giftForm(tab){
   // v206 Kolom nominal terisi nominal terpilih, bukan kosong.
   const terpilih=tab.catalog&&tab.catalog.length
     ?tab.catalog[Math.min(1,tab.catalog.length-1)]:tab.min;
-  return `<form class="gift-form" data-tab="${tab.id}" novalidate
+  return `${tab.disabledReason?`<div class="notice gift-closed-notice" role="alert">${esc(tab.disabledReason)}</div>`:''}<form class="gift-form" data-tab="${tab.id}" novalidate
       data-price="${tab.pricePerSecond||DEFAULTS.pricePerSecond}"
       data-max-duration="${tab.maxDuration||DEFAULTS.maxDuration}"
       data-min="${tab.min}" data-autoplay-limit="${tab.autoplayLimit||DEFAULTS.autoplayLimit}"
       data-tts-on="${tab.ttsOn!==false}" data-min-tts="${tab.minTts||DEFAULTS.minTts}">
-    <label>${T('Nominal','Amount')} ${tandaWajib(en)}<input name="custom" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan placeholder="${T('Contoh 7.500','Example 7.500')}" value="${angkaRibuan(terpilih)}"><small class="field-warning" data-nominal-warning hidden></small></label>
+    <fieldset ${tab.disabledReason?'disabled':''}>
+    <label>${T('Nominal','Amount')} ${tandaWajib(en)}<input name="custom" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan placeholder="${T('Contoh 7.500','Example 7.500')}" value="${angkaRibuan(terpilih)}"><small class="field-warning" id="nominal-warning-${tab.id}" data-nominal-warning hidden></small></label>
     ${catalogHtml(tab)}${sliderHtml(tab)}
     <div class="gift-summary" data-gift-summary aria-live="polite"></div>
     <label>${T('Nama','Name')} ${tandaWajib(en)}<input name="name" maxlength="30" placeholder="${T('Nama kamu','Your name')}" autocomplete="name" required></label>
@@ -2941,10 +2998,11 @@ function giftForm(tab){
     <label>Email ${tandaWajib(en)}<input name="email" type="email" placeholder="nama@email.com" autocomplete="email" required></label>
     ${toggleHtml('hideEmail',T('Sembunyikan email','Hide email'),false)}
     ${messageFieldHtml('',T('Pesan','Message')+' '+tandaWajib(en),tab.language)}
-    ${tab.id!=='teks'||tab.manualLinkOn!==false?`<label>${linkLabel}<input name="link" type="url" placeholder="https://" ${tab.id==='lagu'||tab.id==='video'?'required':''}><small class="field-warning" data-link-warning hidden></small>${linkHint}${sumber}</label>`:''}
+    ${tab.id!=='teks'||tab.manualLinkOn!==false?`<label>${linkLabel}<input name="link" type="url" placeholder="https://" ${tab.id==='lagu'||tab.id==='video'?'required':''}><small class="field-warning" id="link-warning-${tab.id}" data-link-warning hidden></small>${linkHint}${sumber}</label>`:''}
     ${(tab.id==='video'||tab.id==='lagu')&&tab.manualLinkOn!==false?`<label>${T('Link khusus untuk putar manual','Special link for manual playback')} ${tandaOpsional(en)}<input name="manualLink" type="url" placeholder="https://"><span class="field-hint">${T('Tampil di overlay untuk putar manual.','Shown on the overlay for manual playback.')}</span></label>`:''}
     <label class="check"><input type="checkbox" name="consent" required><span>${T('Saya 17+ dan setuju gift sukarela, tidak dapat dikembalikan, bukan komersial/ilegal.','I am 17+ and agree this gift is voluntary, non-refundable, and not commercial/illegal.')}</span></label>
-    <p><button class="btn" type="submit">${T('Ambil link gift','Get gift link')}</button></p>
+    <p><button class="btn" type="submit" ${tab.disabledReason?`disabled title="${esc(tab.disabledReason)}"`:''}>${T('Ambil link gift','Get gift link')}</button></p>
+    </fieldset>
     <div class="form-result"></div>
   </form>`;
 }
@@ -3527,7 +3585,8 @@ const pages = {
         Math.max(set.minMedia,Math.ceil(set.pricePerSecond*set.maxDuration/500)*500),
         Math.max(set.minMedia,Math.round(set.pricePerSecond*180/500)*500)),
       min:base.id==='teks'?set.minText:set.minMedia,
-      catalog:base.id==='teks'?set.textCatalog:set.catalog,language:store.account.language};
+      catalog:base.id==='teks'?set.textCatalog:set.catalog,language:store.account.language,
+      disabledReason:(()=>{const c=cekBatasAntrean(store,base.id);return c.ok?'':c.reason;})()};
     return `<div class="page-shell"><section class="auth-sama-card page-card streamer-card">
       <div class="auth-card-head streamer-card-head"><span class="streamer-brand"><span class="brand-dot"></span>Cekringan</span><span class="streamer-auth-actions"><button type="button" class="streamer-lang" data-lang-toggle aria-label="Bahasa: ${store.account.language==='en'?'English':'Indonesia'}. Ganti bahasa" title="Ganti bahasa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/></svg><span>${store.account.language==='en'?'EN':'ID'}</span></button><a href="#/masuk">${store.account.language==='en'?'Sign in':'Masuk'}</a><a class="streamer-daftar" href="#/daftar">${store.account.language==='en'?'Sign up':'Daftar'}</a></span></div>
       <div class="auth-card-body streamer-card-body">
@@ -3539,7 +3598,7 @@ const pages = {
         const jedaTeks=info.pausedByVideo?(enQ?'cannot be estimated yet (song paused while a video plays)':'belum bisa diperkirakan (lagu berhenti sementara, video diputar)'):info.paused?(tab.id==='lagu'?(enQ?'cannot be estimated yet (song paused by streamer)':'belum bisa diperkirakan (lagu dijeda streamer)'):(enQ?'cannot be estimated yet (queue paused)':'belum bisa diperkirakan (antrean dijeda)')):formatPerkiraanTunggu(info.estimatedWaitSeconds,store.account?.language);
         return enQ?`<p class="streamer-queue">${tab.id==='lagu'?'Song queue':'Main queue'} <b>${info.waitingCount} ${tab.id==='lagu'?(info.waitingCount===1?'song':'songs'):(info.waitingCount===1?'gift':'gifts')} waiting</b>${info.playing?' · <b>1 now playing</b>':''}${info.heldCount?` · <b>${info.heldCount} large ${info.heldCount===1?'gift':'gifts'} held</b>`:''}${info.unpaidCount?` · ${info.unpaidCount} unpaid ${info.unpaidCount===1?'link':'links'}`:''}${info.paidReservedCount?` · ${info.paidReservedCount} paid ${info.paidReservedCount===1?'gift':'gifts'} not in yet`:''} · estimated wait <b>${jedaTeks}</b>${cekAntrean.closed?' · <b>gifts temporarily closed</b>':penuh?' · <b>full</b>':''}.</p>`
         :`<p class="streamer-queue">${tab.id==='lagu'?'Antrean lagu':'Antrean utama'} <b>${info.waitingCount} ${tab.id==='lagu'?'lagu':'gift'} menunggu</b>${info.playing?' · <b>1 sedang diputar</b>':''}${info.heldCount?` · <b>${info.heldCount} gift besar ditahan</b>`:''}${info.unpaidCount?` · ${info.unpaidCount} link belum dibayar`:''}${info.paidReservedCount?` · ${info.paidReservedCount} gift terbayar belum masuk`:''} · perkiraan tunggu <b>${jedaTeks}</b>${cekAntrean.closed?' · <b>gift ditutup sementara</b>':penuh?' · <b>penuh</b>':''}.</p>`; })()}
-      ${langgananAktif?`<div class="tabs" role="tablist" style="grid-template-columns:repeat(${tabTampil.length},1fr)">${tabTampil.map(t=>`<button type="button" class="tab ${t.id===activeTab?'on':''}" data-tab="${t.id}">${store.account.language==='en'?(t.id==='teks'?'Message':t.id==='lagu'?'Song':'Video'):t.label}</button>`).join('')}</div>
+      ${langgananAktif?`<div class="tabs" role="tablist" aria-label="${store.account.language==='en'?'Gift type':'Jenis gift'}" style="grid-template-columns:repeat(${tabTampil.length},1fr)">${tabTampil.map(t=>`<button type="button" class="tab ${t.id===activeTab?'on':''}" data-tab="${t.id}">${store.account.language==='en'?(t.id==='teks'?'Message':t.id==='lagu'?'Song':'Video'):t.label}</button>`).join('')}</div>
       <p class="streamer-rule">Min. ${rp(tab.min)}${tab.id==='teks'?'':` · ${rp(set.pricePerSecond)}/${store.account.language==='en'?'second':'detik'} · ${store.account.language==='en'?'max.':'maks.'} ${formatDurasiMenitDetik(set.maxDuration,store.account.language==='en'?'en':'id')}`}</p>
       ${giftForm(tab)}`:`<div class="notice">${store.account.language==='en'?'The streamer subscription has expired, gifts are off.':'Langganan streamer sudah habis, gift sedang mati.'}</div>`}
       </div></section></div>`;
@@ -3641,7 +3700,7 @@ const pages = {
     return `<div class="kontrol-mobile-head"><span class="brand-dot"></span>Cekringan</div>
       <section class="overlay-page"><div class="overlay-body">
       <div class="kontrol-head-row"><h1 class="page-title">Overlay</h1></div>
-      <div class="overlay-tabs" role="tablist" aria-label="Sub menu Overlay">${tabBtn('umum',TP('Umum','General'))}${tabBtn('teks',TP('Pesan','Message'))}${tabBtn('video','Video')}${tabBtn('lagu',TP('Lagu','Song'))}${tabBtn('milestone','Milestone')}${tabBtn('subathon','Subathon')}</div>
+      <div class="overlay-tabs" role="tablist" aria-label="${TP('Sub menu Overlay','Overlay submenu')}">${tabBtn('umum',TP('Umum','General'))}${tabBtn('teks',TP('Pesan','Message'))}${tabBtn('video','Video')}${tabBtn('lagu',TP('Lagu','Song'))}${tabBtn('milestone','Milestone')}${tabBtn('subathon','Subathon')}</div>
       ${panel('umum',`<div class="overlay-grid">
       <section class="card"><h2>Link</h2>
       <div class="link-bagian"><h3>${TP('Link overlay OBS','OBS overlay link')}</h3>
@@ -5632,11 +5691,13 @@ function pilihPosisiTanpaTabrakan(base,rintangan,batas){
   const maxY=Math.max(minY,batas.top+batas.height-tinggi-12);
   const jepit=(x,y)=>({left:Math.min(maxX,Math.max(minX,x)),
     top:Math.min(maxY,Math.max(minY,y))});
-  const tabrakan=(x,y)=>rintangan.some(r=>
-    x<r.left+r.width-.5&&x+lebar>r.left+.5
-    &&y<r.top+r.height-.5&&y+tinggi>r.top+.5);
+  const tabrakan=(x,y,jarak=0)=>rintangan.some(r=>
+    x<r.left+r.width+jarak-.5&&x+lebar>r.left-jarak+.5
+    &&y<r.top+r.height+jarak-.5&&y+tinggi>r.top-jarak+.5);
   const awal=jepit(base.left,base.top);
-  if(!tabrakan(awal.left,awal.top)) return awal;
+  // v209 Celah normal 12px diutamakan; 6/2px hanya bila
+  // ruang memang tidak cukup, bukan dipilih karena terdekat.
+  if(!tabrakan(awal.left,awal.top,12)) return awal;
   const xs=new Set([awal.left,minX,maxX]);
   const ys=new Set([awal.top,minY,maxY]);
   rintangan.forEach(r=>{
@@ -5649,18 +5710,19 @@ function pilihPosisiTanpaTabrakan(base,rintangan,batas){
     xs.add(r.left); xs.add(r.left+r.width-lebar);
     ys.add(r.top); ys.add(r.top+r.height-tinggi);
   });
-  let terbaik=null;
-  xs.forEach(x0=>ys.forEach(y0=>{
-    const p=jepit(x0,y0);
-    if(tabrakan(p.left,p.top)) return;
-    const dx=p.left-awal.left,dy=p.top-awal.top;
-    // Utamakan geser tegak dari posisi pilihan streamer;
-    // geser mendatar hanya bila tegak tidak ada tempat.
-    const skor=Math.abs(dy)+Math.abs(dx)*1.6
-      +Math.hypot(dx,dy)*0.01;
-    if(!terbaik||skor<terbaik.skor) terbaik={...p,skor};
-  }));
-  if(terbaik) return {left:terbaik.left,top:terbaik.top};
+  for(const jarak of [12,6,2,0]){
+    if(jarak<12&&!tabrakan(awal.left,awal.top,jarak)) return awal;
+    let terbaik=null;
+    xs.forEach(x0=>ys.forEach(y0=>{
+      const p=jepit(x0,y0);
+      if(tabrakan(p.left,p.top,jarak)) return;
+      const dx=p.left-awal.left,dy=p.top-awal.top;
+      const skor=Math.abs(dy)+Math.abs(dx)*1.6
+        +Math.hypot(dx,dy)*0.01;
+      if(!terbaik||skor<terbaik.skor) terbaik={...p,skor};
+    }));
+    if(terbaik) return {left:terbaik.left,top:terbaik.top};
+  }
   // Layar terlalu sempit: pilih tempat dengan tumpang tindih
   // paling kecil, lalu paling dekat posisi pilihan streamer.
   let cadangan=null;
@@ -5706,12 +5768,16 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
   // terpotong. Ditentukan sebelum ruang penggerak diukur.
   stage.querySelectorAll('.alert-card,.song-notice').forEach(el=>{
     el.classList.remove('alert-pendek','alert-pendek-2');
-    if(el.scrollHeight>rectStage.height-24){
-      el.classList.add('alert-pendek');
-      if(el.scrollHeight>rectStage.height-24)
-        el.classList.add('alert-pendek-2');
-    }
   });
+  // v209 Penyusutan alert dari ruang bebas sesudah kartu
+  // tetap + gift besar + lantai inti lagu dihitung, bukan
+  // dari tinggi layar saja. Ukur-susutkan-ukur ulang.
+  const susutkanAlert=(target)=>{
+    stage.querySelectorAll('.alert-card,.song-notice').forEach(el=>{
+      if(el.scrollHeight>target) el.classList.add('alert-pendek');
+      if(el.scrollHeight>target) el.classList.add('alert-pendek-2');
+    });
+  };
   const tetap=[...stage.querySelectorAll(
     '.milestone-card,.subathon-card,.song-stack')];
   // Kartu tetap HP disusun dari tinggi aslinya: Milestone
@@ -5754,11 +5820,21 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
       // lagu. Tanpa penggerak kartu memakai ruang penuh lagi.
       const penggerakHp=[...stage.querySelectorAll(
         '.held-stack,.song-notice,.alert-card')];
+      // v209 Gift besar + alert tampil bersamaan: ruangnya
+      // jumlah keduanya + celah, bukan yang terbesar.
+      // Lantai inti lagu (lagu diputar + penanda) direservasi;
+      // kekurangan diambil dari alert/media, bukan inti lagu.
+      const lantaiLagu=132;
+      const heldHp=penggerakHp.filter(el=>el.classList.contains('held-stack'))
+        .reduce((n,el)=>n+el.offsetHeight,0);
+      const targetAlert=rectStage.height-bawahTetap-lantaiLagu-tepi
+        -(heldHp?heldHp+tepi:0)-tepi;
+      susutkanAlert(Math.max(120,targetAlert));
       const ruangPenggerak=penggerakHp.length
-        ? Math.max(...penggerakHp.map(el=>el.offsetHeight))+tepi : 0;
-      // v208 Tanpa lantai fiktif: ruang kartu lagu adalah
-      // ruang asli yang tersisa; baris daftar menyusut dulu.
-      lagu.style.maxHeight=Math.max(0,
+        ? penggerakHp.reduce((n,el)=>n+el.offsetHeight,0)
+          +tepi*penggerakHp.length : 0;
+      lagu.style.maxHeight=Math.max(
+        Math.min(lantaiLagu,Math.max(0,rectStage.height-bawahTetap-tepi)),
         rectStage.height-bawahTetap-ruangPenggerak-tepi)+'px';
     }
   }
@@ -5768,6 +5844,13 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
   // sampai penanda "+N lagu lagi" benar-benar muat, jadi
   // kartu tidak terpotong diam-diam dan penanda tidak hilang
   // (Maksimal 10 judul panjang, layar pendek, HP pendek).
+  if(rectStage.width>700){
+    const heldWeb=[...stage.querySelectorAll('.held-stack')]
+      .reduce((n,el)=>n+el.offsetHeight+12,0);
+    const tetapWeb=Math.max(0,...tetap.map(el=>el.offsetHeight));
+    susutkanAlert(Math.max(160,
+      rectStage.height-24-heldWeb-Math.min(tetapWeb,180)));
+  }
   const stackLagu=stage.querySelector('.song-stack');
   const kartuLagu=stackLagu?.querySelector('.song-card');
   const daftarLagu=kartuLagu?.querySelector('.song-next');
@@ -5776,7 +5859,7 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
     const penanda=kartuLagu.querySelector('[data-song-next-more]');
     const total=Number(kartuLagu.dataset.totalBerikutnya||baris.length);
     const daftarSembunyi=getComputedStyle(daftarLagu).display==='none';
-    kartuLagu.classList.remove('lagu-pendek');
+    kartuLagu.classList.remove('lagu-pendek','lagu-pendek-2');
     baris.forEach(r=>{ r.style.display='grid'; });
     if(penanda) penanda.style.display='none';
     // v206 Ruang adalah tinggi maksimum yang tersedia untuk
@@ -5815,6 +5898,11 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
       kartuLagu.classList.add('lagu-pendek');
       susunBaris();
     }
+    // v209 Tingkat kedua sebelum penanda dikorbankan.
+    if(meluber()){
+      kartuLagu.classList.add('lagu-pendek-2');
+      susunBaris();
+    }
   }
   const rintangan=tetap.map(relatif);
   // Prioritas tetap: gift besar lama diam, lalu notif lagu,
@@ -5842,8 +5930,13 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
       ?el.querySelector('.held-card'):null;
     const kunciBesar=kartuBesar
       ?(kartuBesar.dataset.heldId||'contoh')+'|'+el.className
+        +'|'+kartuBesar.className
+        +'|'+Math.round(base.width)+'x'+Math.round(base.height)
         +'|'+Math.round(rectStage.width)+'x'+Math.round(rectStage.height)
       :null;
+    if(kunciBesar) for(const k of [...posisiGiftBesarDiingat.keys()])
+      if(k!==kunciBesar&&k.startsWith((kartuBesar.dataset.heldId||'contoh')+'|'))
+        posisiGiftBesarDiingat.delete(k);
     const tersimpanMentah=kunciBesar
       ?posisiGiftBesarDiingat.get(kunciBesar):null;
     // v205 Posisi tersimpan dijepit ulang ke batas layar:
@@ -5868,10 +5961,15 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
     const baseBebas=baseDiLayar&&!rintangan.some(r=>
       base.left<r.left+r.width-.5&&base.left+base.width>r.left+.5
       &&base.top<r.top+r.height-.5&&base.top+base.height>r.top+.5);
+    const kandidat=pilihPosisiTanpaTabrakan(base,rintangan,
+      {left:0,top:0,width:rectStage.width,height:rectStage.height});
+    // v209 Nilai ulang saat rintangan menyusut: pindah hanya
+    // bila kandidat jauh lebih dekat pilihan (>24px) supaya
+    // gift besar tidak melompat-lompat selama ditahan.
+    const jarakKePilihan=p=>Math.hypot(p.left-base.left,p.top-base.top);
     const posisi=kunciBesar&&baseBebas?{left:base.left,top:base.top}
-      :tersimpanBebas?tersimpan
-      :pilihPosisiTanpaTabrakan(base,rintangan,
-        {left:0,top:0,width:rectStage.width,height:rectStage.height});
+      :tersimpanBebas&&(jarakKePilihan(tersimpan)-jarakKePilihan(kandidat)<=24)
+        ?tersimpan:kandidat;
     if(kunciBesar) posisiGiftBesarDiingat.set(kunciBesar,posisi);
     if(Math.abs(posisi.left-base.left)>0.5
         ||Math.abs(posisi.top-base.top)>0.5){
@@ -6059,7 +6157,7 @@ pages.kontrol=function(contoh=false){
           return `<div class="kontrol-gift-card">
           <div class="kontrol-gift-top"><div class="kontrol-gift-amount">${rp(q.amount)} <span class="kontrol-gift-from">${T('dari','from')} <b>${esc(q.name)}</b></span></div>
           <span class="kontrol-gift-limit">${batas}</span></div>
-          ${judul?`<div class="kontrol-gift-detail"><b>${esc(judul)}</b>${q.mediaLink?` · ${esc(mediaPlatformLabel(q.mediaLink))}`:''}</div>`:''}
+          ${judul?`<div class="kontrol-gift-detail"><b>${esc(judul)}</b></div>`:''}
           ${namaAsli}
           <div class="kontrol-gift-detail">${jenis}${q.tab!=='teks'?` · ${T('durasi','duration')} ${formatDurasiMenitDetik(q.durationSeconds||0,en?'en':'id')}`:''} · ${T('masuk','received')} ${jamMasuk(q)} · ${umurGift(q)} · ${email}</div>
           ${q.tab!=='teks'&&linkManualAman(q.mediaLink)?`<div class="kontrol-gift-detail">${esc(mediaPlatformLabel(q.mediaLink))} · <a href="${esc(linkManualAman(q.mediaLink)||'#')}" target="_blank" rel="noopener noreferrer" aria-label="${T('Buka','Open')} ${q.tab==='lagu'?T('link lagu','song link'):T('link video','video link')} ${T('dari','from')} ${esc(q.name)}">${q.tab==='lagu'?T('Buka link lagu','Open song link'):T('Buka link video','Open video link')}</a></div>`:''}
@@ -6128,7 +6226,7 @@ pages.kontrol=function(contoh=false){
               :`<div class="video media-fallback">▶<span>${store.control.queuePaused?T('Video menunggu antrean dinyalakan','Video waiting for the queue to be turned on'):T('Video menunggu overlay dibuka','Video waiting for the overlay to open')}</span></div>`}</div>
             <p class="hint">${esc(mediaPlatformLabel(current.mediaLink))} · <a href="${esc(linkManualAman(current.mediaLink)||'#')}" target="_blank" rel="noopener noreferrer">${T('Buka link video','Open video link')}</a>${parseMediaLink(current.mediaLink)?.kind==='tiktok-pendek'?` · ${T('link pendek belum bisa diputar otomatis, perlu server untuk membuka redirect-nya','short links cannot autoplay yet; a server is needed to resolve the redirect')}`:''}</p>${kontrolManualLinkHtml(current,store.account.language)}`
            :kontrolManualLinkHtml(current,store.account.language)}`
-        :`<p>${T('Antrean kosong. Gift yang masuk akan tampil di sini.','Queue is empty. Incoming gifts will appear here.')}</p>`}
+        :`<p>${(()=>{const info=infoAntrean(store,'teks',Date.now(),contoh);const bagian=[];if(info.heldCount)bagian.push(`${info.heldCount} ${en?(info.heldCount===1?'large gift held':'large gifts held'):'gift besar ditahan'}`);if(info.unpaidCount)bagian.push(`${info.unpaidCount} ${en?(info.unpaidCount===1?'unpaid link':'unpaid links'):'link belum dibayar'}`);if(info.paidReservedCount)bagian.push(`${info.paidReservedCount} ${en?(info.paidReservedCount===1?'paid gift not queued yet':'paid gifts not queued yet'):'gift terbayar belum masuk'}`);return bagian.length?T('Belum ada gift yang bisa tampil. Slot sudah terambil: ','No gift can show yet. Slots already taken: ')+bagian.join(' · ')+'.':T('Antrean kosong. Gift yang masuk akan tampil di sini.','Queue is empty. Incoming gifts will appear here.');})()}</p>`}
         ${current&&current.tab==='teks'?`<div class="kontrol-vgrid kontrol-msg-grid">
           ${store.control.paused&&playing
             ?btn('lanjut-pesan',T('Lanjut pesan','Resume message'),'play',true,false,{toggle:true})
@@ -6150,7 +6248,7 @@ pages.kontrol=function(contoh=false){
       <section class="kontrol-section kontrol-next-section">
         <h2>${T('Antrean berikutnya','Up next')}</h2>
         ${waiting.length?`<div class="kontrol-queue kontrol-queue-scroll" role="region" tabindex="0" aria-label="${T('Antrean berikutnya, bisa digeser','Up next, scrollable')}">${waiting.map((q,i)=>kontrolQueueItemHtml(q,i,{language:store.account.language})).join('')}</div><p class="kontrol-scroll-hint" data-scroll-hint hidden>${T('Geser ke bawah untuk melihat berikutnya','Scroll down to see more')}</p>`
-        :`<p>${T('Antrean berikutnya kosong.','Nothing up next.')}</p>`}
+        :current||held.length?`<p>${T('Antrean berikutnya kosong.','Nothing up next.')}</p>`:''}
       </section>`)}
     ${panel('lagu',`
       <section class="kontrol-section kontrol-first">
@@ -6159,7 +6257,7 @@ pages.kontrol=function(contoh=false){
         ${held.some(q=>q.tab==='lagu')?`<p class="kontrol-pause-note"><button type="button" class="kontrol-lompat-held" data-buka-kontrol-tab="video">${held.filter(q=>q.tab==='lagu').length} ${en?(held.filter(q=>q.tab==='lagu').length===1?'large song gift is':'large song gifts are')+' awaiting approval in the Messages & Video tab, not in the song queue yet. ›':T('gift besar lagu menunggu persetujuan di tab Pesan & Video, belum masuk antrean lagu. ›','')}</button></p>`:''}
         ${song?`<div class="kontrol-song-now"><div class="kontrol-song-row"><div class="cover">♪</div>
           <div class="kontrol-song-main"><div class="kontrol-song-title">${esc(songTitleArtist(song,store.account.language))}</div>
-          <div class="kontrol-song-from">${T('dari','from')} <b>${esc(song.name)}</b>${songPausedByVideo(store)?` · ${T('berhenti sementara, video diputar','paused while a video plays')}`:store.control.song.paused?` · ${T('dijeda','paused')}`:''}${store.control.song.muted?' · '+T('bisu','muted'):''}</div></div>
+          <div class="kontrol-song-from">${T('dari','from')} <b>${esc(song.name)}</b>${songPausedByVideo(store)?` · ${T('berhenti sementara, video diputar','paused while a video plays')}`:store.control.song.paused?` · ${T('dijeda','paused')}`:''}${store.control.song.muted?' · '+(songPlaying?T('bisu','muted'):T('mute disiapkan, berlaku saat lagu mulai','mute prepared, applies when the song starts')):''}</div></div>
           <span class="kontrol-qamount">${rp(song.amount)}<span>${T('durasi','duration')} ${formatDurasiMenitDetik(song.durationSeconds||0,en?'en':'id')}</span></span></div>
           <div class="kontrol-song-timer">${songPlaying?`<span>${T('Sisa','Remaining')} <b data-sisa-song>${formatSisa(sisaSong)}</b></span><span>${T('dari','of')} ${formatSisa(song.durationSeconds)}</span>`:`<span>${T('Durasi','Duration')} <b>${formatSisa(song.durationSeconds)}</b></span><span>${T('belum mulai','not started yet')}</span>`}</div>
           <div class="kontrol-song-progress" role="progressbar" aria-label="${T('Kemajuan lagu','Song progress')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${kemajuanLagu(song,store.control.song.paused||songPausedByVideo(store))}" aria-valuetext="${kemajuanLagu(song,store.control.song.paused||songPausedByVideo(store))}%"><span data-song-progress style="width:${kemajuanLagu(song,store.control.song.paused||songPausedByVideo(store))}%"></span></div>
@@ -6176,11 +6274,11 @@ pages.kontrol=function(contoh=false){
           ${songBtn('mute','Mute',store.control.song.muted,!song,{toggle:true,reason:T('Belum ada lagu.','No songs yet.')})}${songBtn('refresh','Refresh',false,!songPlaying,{reason:song?alasanMenungguLagu:T('Belum ada lagu.','No songs yet.')})}
         </div>${songPlaying?`<p class="hint">${T('Refresh memutar lagu ini lagi dari awal dan timernya ikut dari awal.','Refresh restarts this song and its timer from the beginning.')}</p>`:''}
         ${(()=>{ const terakhirLagu=laguTerakhir(store);
-          return terakhirLagu?`<div class="kontrol-last-song kontrol-qitem">${kontrolLastSymbolHtml('lagu','song')}<div class="kontrol-qmain"><div class="kontrol-qtop"><span class="kontrol-qwho"><span class="kontrol-qtype">${T('Lagu terakhir','Last song')}</span><span class="kontrol-qtitle">${esc(songTitleArtist(terakhirLagu,store.account.language))}</span><span class="kontrol-qfrom">${T('dari','from')} <b>${esc(terakhirLagu.name)}</b></span></span><span class="kontrol-qamount">${rp(terakhirLagu.amount)}<span>${T('durasi','duration')} ${formatDurasiMenitDetik(terakhirLagu.durationSeconds||0,en?'en':'id')}</span></span></div>${terakhirLagu.message?`<div class="kontrol-qmsg">“${esc(terakhirLagu.message)}”</div>`:''}${linkManualAman(terakhirLagu.mediaLink)?`<div class="kontrol-qmedia">${esc(mediaPlatformLabel(terakhirLagu.mediaLink))} · <a href="${esc(linkManualAman(terakhirLagu.mediaLink)||'#')}" target="_blank" rel="noopener noreferrer">${T('Buka link lagu','Open song link')}</a></div>`:''}${kontrolManualLinkHtml(terakhirLagu,store.account.language)}${songBtn('kembali',T('Kembali','Previous'))}<p class="hint">${T('Kembali memutar lagu terakhir sekarang; lagu yang sedang diputar kembali mengantre di depan.','Previous plays the last song now; the song playing goes back to the front of the queue.')}</p></div></div>`
+          return terakhirLagu?`<div class="kontrol-last-song kontrol-qitem">${kontrolLastSymbolHtml('lagu','song')}<div class="kontrol-qmain"><div class="kontrol-qtop"><span class="kontrol-qwho"><span class="kontrol-qtype">${T('Lagu terakhir','Last song')}</span><span class="kontrol-qtitle">${esc(songTitleArtist(terakhirLagu,store.account.language))}</span><span class="kontrol-qfrom">${T('dari','from')} <b>${esc(terakhirLagu.name)}</b></span></span><span class="kontrol-qamount">${rp(terakhirLagu.amount)}<span>${T('durasi','duration')} ${formatDurasiMenitDetik(terakhirLagu.durationSeconds||0,en?'en':'id')}</span></span></div>${terakhirLagu.message?`<div class="kontrol-qmsg">“${esc(terakhirLagu.message)}”</div>`:''}${linkManualAman(terakhirLagu.mediaLink)?`<div class="kontrol-qmedia">${esc(mediaPlatformLabel(terakhirLagu.mediaLink))} · <a href="${esc(linkManualAman(terakhirLagu.mediaLink)||'#')}" target="_blank" rel="noopener noreferrer">${T('Buka link lagu','Open song link')}</a></div>`:''}${kontrolManualLinkHtml(terakhirLagu,store.account.language)}${songBtn('kembali',T('Kembali','Previous'),false,false,{ariaLabel:T('Kembali, putar lagu terakhir ','Previous, play the last song ')+songTitleArtist(terakhirLagu,store.account.language)})}<p class="hint">${songPlaying?T('Kembali memutar lagu terakhir sekarang; lagu yang sedang diputar kembali mengantre di depan.','Previous plays the last song now; the song playing goes back to the front of the queue.'):song?T('Kembali memutar lagu terakhir sekarang, melompati lagu yang menunggu.','Previous plays the last song now, skipping the waiting song.'):T('Kembali memutar lagu terakhir sekarang.','Previous plays the last song now.')}</p></div></div>`
           :`<div class="kontrol-last-song kontrol-qitem">${kontrolLastSymbolHtml('lagu','song')}<div class="kontrol-qmain"><span class="kontrol-qtype">${T('Lagu terakhir','Last song')}</span><p class="kontrol-last-song-empty">${T('Belum ada lagu terakhir.','No last song yet.')}</p>${songBtn('kembali',T('Kembali','Previous'),false,true,{reason:T('Belum ada lagu selesai yang bisa diputar kembali.','No finished song to play again yet.')})}</div></div>`; })()}
         <h3>${T('Antrean lagu berikutnya','Songs up next')}</h3>
         ${songWaiting.length?`<div class="kontrol-queue kontrol-queue-scroll" role="region" tabindex="0" aria-label="${T('Antrean lagu berikutnya, bisa digeser','Songs up next, scrollable')}">${songWaiting.map((q,i)=>kontrolQueueItemHtml(q,i,{lewatiLagu:true,language:store.account.language})).join('')}</div><p class="kontrol-scroll-hint" data-scroll-hint hidden>${T('Geser ke bawah untuk melihat berikutnya','Scroll down to see more')}</p>`
-        :`<p>${T('Antrean lagu berikutnya kosong.','No songs up next.')}</p>`}
+        :song?`<p>${T('Antrean lagu berikutnya kosong.','No songs up next.')}</p>`:''}
         </div>
       </section>`)}
     ${panel('milestone',`
@@ -8238,7 +8336,7 @@ function bind(){
       else if(event.key==='Home') tujuan=tabs[0];
       else if(event.key==='End') tujuan=tabs[tabs.length-1];
       if(!tujuan) return;
-      event.preventDefault(); tujuan.click(); tujuan.focus();
+      event.preventDefault(); tujuan.click(); tujuan.focus({preventScroll:true});
     }));
   };
   panahTab('[data-kontrol-tab]'); panahTab('[data-overlay-tab]');
@@ -8273,9 +8371,9 @@ function bind(){
     const barRect=baris.getBoundingClientRect();
     const aktifRect=aktif.getBoundingClientRect();
     let tujuan=baris.scrollLeft;
-    if(aktifRect.left<barRect.left+6)
+    if(aktifRect.left<barRect.left+36)
       tujuan=baris.scrollLeft+(aktifRect.left-barRect.left)-36;
-    else if(aktifRect.right>barRect.right-6)
+    else if(aktifRect.right>barRect.right-36)
       tujuan=baris.scrollLeft+(aktifRect.right-barRect.right)+36;
     baris.scrollTo({left:Math.max(0,tujuan),behavior:'instant'});
     const tandaiFade=()=>{
@@ -8344,6 +8442,12 @@ function bind(){
     }));
   geserTabAktif('.overlay-tabs');
   geserTabAktif('.kontrol-tabs');
+  if(!document.documentElement.dataset.tabAktifResize){
+    document.documentElement.dataset.tabAktifResize='1';
+    addEventListener('resize',()=>{
+      geserTabAktif('.overlay-tabs'); geserTabAktif('.kontrol-tabs');
+    });
+  }
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     geserTabAktif('.overlay-tabs'); geserTabAktif('.kontrol-tabs');
   }));
@@ -8391,13 +8495,38 @@ function bind(){
       ?.addEventListener('focusin',()=>{ fokus=true; });
     form.querySelector('.contoh-dots')
       ?.addEventListener('focusout',()=>{ fokus=false; jalan(); });
-    tampil(idx); jalan();
+    // v209 Tinggi kotak contoh dikunci setinggi panel
+    // tertinggi pada pengaturan saat itu: form di bawah
+    // tidak melompat tiap panel berganti otomatis.
+    const kunciTinggiContoh=()=>{
+      if(!stage.isConnected) return;
+      const tersembunyi=panels.map(panel=>panel.hidden);
+      let tertinggi=0;
+      panels.forEach(panel=>{
+        panel.hidden=false;
+        panel.style.position='absolute';
+        panel.style.visibility='hidden';
+        panel.style.left='18px'; panel.style.right='18px';
+        panel.style.width='auto';
+        tertinggi=Math.max(tertinggi,panel.offsetHeight);
+        panel.style.removeProperty('position');
+        panel.style.removeProperty('visibility');
+        panel.style.removeProperty('left');
+        panel.style.removeProperty('right');
+        panel.style.removeProperty('width');
+      });
+      panels.forEach((panel,j)=>{ panel.hidden=tersembunyi[j]; });
+      const minimal=window.innerWidth<=700?400:470;
+      stage.style.height=Math.max(minimal,tertinggi+36)+'px';
+    };
+    tampil(idx); kunciTinggiContoh(); jalan();
+    addEventListener('resize',kunciTinggiContoh);
     // Pilihan tampilan langsung mengubah contoh sebelum disimpan.
     // Ganti animasi langsung memutar ulang contoh yang tampil.
     form.querySelector('[name=alertAnimation]')?.addEventListener('change',e=>{
       animasi=e.target.value; tampil(idx); jalan(); });
     form.querySelector('[name=alertShape]')?.addEventListener('change',e=>{
-      stage.className=stage.className.replace(/alert-bentuk-\w+/,'alert-bentuk-'+e.target.value); tampil(idx); jalan(); });
+      stage.className=stage.className.replace(/alert-bentuk-\w+/,'alert-bentuk-'+e.target.value); tampil(idx); kunciTinggiContoh(); jalan(); });
     const aksenSelect=form.querySelector('[name=alertAccent]');
     const aksenSendiri=form.querySelector('[name=alertAccentCustom]');
     aksenSelect?.addEventListener('change',e=>{
@@ -8420,7 +8549,8 @@ function bind(){
       aksenSelect.dispatchEvent(new Event('change',{bubbles:true}));
     });
     form.querySelector('[name=alertTextSize]')?.addEventListener('change',e=>{
-      stage.className=stage.className.replace(/alert-size-\w+/,'alert-size-'+e.target.value); });
+      stage.className=stage.className.replace(/alert-size-\w+/,'alert-size-'+e.target.value);
+      kunciTinggiContoh(); });
     form.querySelector('[name=alertPosition]')?.addEventListener('change',e=>{
       stage.className=stage.className.replace(/alert-pos-\w+/,'alert-pos-'+e.target.value); });
     form.querySelector('[name=alertHorizontalPosition]')?.addEventListener('change',e=>{
@@ -8735,6 +8865,8 @@ function bind(){
               ?.dispatchEvent(new Event('change',{bubbles:true}));
             form.dispatchEvent(new Event('input',{bubbles:true}));
             const simpanBtn=form.querySelector('button[type="submit"]');
+            form.querySelector('.song-save-row')
+              ?.scrollIntoView({block:'center',behavior:'instant'});
             tampilkanPemberitahuanMengambang(
               simpanBtn&&!simpanBtn.disabled
                 ?(en?'Reset done. Press Save to apply it.':'Berhasil direset. Tekan Simpan untuk menerapkannya.')
@@ -8857,19 +8989,23 @@ function bind(){
     const custom=form.querySelector('[name=custom]');
     const slider=form.querySelector('.slider');
     const summary=form.querySelector('[data-gift-summary]');
-    const nominalSekarang=()=>{
+    const bahasaForm=()=>loadStore().account.language;
+    const hasilNominal=()=>{
       const raw=String(custom?.value||'').trim();
-      // v207 Kolom nominal dikosongkan = nominal 0 belum sah,
-      // bukan diam-diam kembali katalog/slider lama. Klik
-      // katalog/slider mengisi kolom lagi (handler di bawah).
-      if(custom) return raw?parseNominalBebas(raw).amount:0;
-      return Number(form.querySelector('.catalog.on')?.dataset.amount)
+      if(custom) return raw?parseNominalBebas(raw,bahasaForm())
+        :{ok:false,amount:0,kosong:true,
+          reason:bahasaForm()==='en'?'Amount is not valid yet.':'Nominal belum sah.'};
+      const amount=Number(form.querySelector('.catalog.on')?.dataset.amount)
         ||Number(slider?.value)||0;
+      return {ok:!!amount,amount};
     };
     const perbarui=(sumber)=>{
-      const amount=nominalSekarang();
+      const hasil=hasilNominal();
+      const amount=hasil.amount;
+      const minForm=Number(form.dataset.min);
+      const nominalSah=hasil.ok&&amount>=minForm&&amount<=10000000;
       form.querySelectorAll('.catalog').forEach(btn=>
-        btn.classList.toggle('on',Number(btn.dataset.amount)===amount));
+        btn.classList.toggle('on',nominalSah&&Number(btn.dataset.amount)===amount));
       if(slider&&sumber!=='slider'&&amount>=Number(slider.min)
           &&amount<=Number(slider.max)){
         slider.value=amount;
@@ -8879,7 +9015,9 @@ function bind(){
         // v207 Label slider jujur: nominal bebas di luar rentang
         // disebut nominal sebenarnya, thumb mentok ujung.
         const enS2=loadStore().account.language==='en';
-        if(amount&&amount>Number(slider.max)){
+        if(!nominalSah){
+          nilaiGeser.textContent=enS2?'Amount is not valid yet':'Nominal belum sah';
+        }else if(amount&&amount>Number(slider.max)){
           slider.value=slider.max;
           nilaiGeser.textContent=rp(amount)+' · '
             +(enS2?`outside slider (max. ${rp(Number(slider.max))})`
@@ -8896,10 +9034,18 @@ function bind(){
       const warnN=form.querySelector('[data-nominal-warning]');
       if(warnN){
         const minN=Number(form.dataset.min);
-        warnN.textContent=!amount?(enF?'Amount is not valid yet.':'Nominal belum sah.')
+        warnN.textContent=nominalSah?''
+          :!hasil.ok?hasil.reason
           :amount<minN?(enF?`Below the ${rp(minN)} minimum.`:`Di bawah minimal ${rp(minN)}.`)
-          :amount>10000000?(enF?'Exceeds the maximum amount.':'Melebihi nominal maksimal.'):'';
+          :(enF?'Amount is not valid yet.':'Nominal belum sah.');
         warnN.hidden=!warnN.textContent;
+        if(custom){
+          custom.classList.toggle('input-tidak-sah',!nominalSah);
+          if(nominalSah){ custom.removeAttribute('aria-invalid');
+            custom.removeAttribute('aria-describedby'); }
+          else{ custom.setAttribute('aria-invalid','true');
+            if(warnN.id) custom.setAttribute('aria-describedby',warnN.id); }
+        }
       }
       const warnL=form.querySelector('[data-link-warning]');
       if(warnL){
@@ -8907,6 +9053,14 @@ function bind(){
         warnL.textContent=lv.trim()&&!parseMediaLink(lv)
           ?(enF?'This link is not a valid YouTube/TikTok link yet.':'Link ini belum sah sebagai link YouTube/TikTok.'):'';
         warnL.hidden=!warnL.textContent;
+        const linkEl=form.querySelector('[name=link]');
+        if(linkEl&&warnL.textContent){
+          linkEl.setAttribute('aria-invalid','true');
+          if(warnL.id) linkEl.setAttribute('aria-describedby',warnL.id);
+        }else if(linkEl&&!linkEl.closest('label')?.querySelector('.field-error')){
+          linkEl.removeAttribute('aria-invalid');
+          linkEl.removeAttribute('aria-describedby');
+        }
       }
       if(summary){
         const tab=form.dataset.tab;
@@ -8916,7 +9070,7 @@ function bind(){
         const link=form.querySelector('[name=link]')?.value||'';
         const media=parseMediaLink(link);
         const storeRingkasan=loadStore();
-        summary.innerHTML=teksRingkasanGift({tab,amount,durasi,media,mediaLink:link,
+        summary.innerHTML=!nominalSah?'':teksRingkasanGift({tab,amount,durasi,media,mediaLink:link,
           autoplayLimit:form.dataset.autoplayLimit,minNominal:Number(form.dataset.min),
           volume:storeRingkasan.settings.videoVolume,ttsVolume:storeRingkasan.settings.ttsVolume,maxAmount:10000000,
           language:storeRingkasan.account.language,
@@ -9582,11 +9736,8 @@ function bind(){
       return;
     }
     const custom=form.querySelector('[name=custom]');
-    const nominalBebas=custom?parseNominalBebas(custom.value):{ok:true,amount:0};
-    // v205 Error form gift rapat di bawah kolomnya lewat satu
-    // jalur tampilkanErrorKolom, bukan menggantung di bawah
-    // tombol Ambil link gift.
-    if(custom && !nominalBebas.ok){
+    const nominalBebas=custom?parseNominalBebas(custom.value,loadStore().account.language):{ok:true,amount:0};
+    if(custom && !nominalBebas.ok&&!form.classList.contains('gift-form')){
       tampilkanErrorKolom(form,{field:'amount',reason:nominalBebas.reason});
       return; }
     const kelasSimpan=Object.keys(FORM_SIMPAN)
@@ -9633,31 +9784,27 @@ function bind(){
         :Number(selected&&selected.dataset.amount) || Number(slider&&slider.value);
       const tab=TABS.find(t=>t.id===form.dataset.tab);
       const store=loadStore();
-      if(tab.id==='video' && !store.settings.videoOn){ result.innerHTML='<p class="error">Gift video sedang dimatikan streamer.</p>'; delete form.dataset.mengirim; return; }
-      if(tab.id==='lagu' && !store.settings.songOn){ result.innerHTML='<p class="error">Gift lagu sedang dimatikan streamer.</p>'; delete form.dataset.mengirim; return; }
-      // v205 Link Facebook/nominal di bawah minimal/di atas
-      // maksimal/persetujuan 17+ semuanya error kolom:
-      // validateGiftRequest menyebut field-nya (mediaLink,
-      // amount, consent) dan tampilkanErrorKolom menaruhnya
-      // rapat di bawah kolom itu.
-      const cek=validateGiftRequest(store,{tab:tab.id,amount,
+      const enGift=store.account.language==='en';
+      // v209 Semua kolom salah ditandai sekaligus, termasuk
+      // nominal format, consent, dan kata terlarang; bahasa
+      // error mengikuti bahasa form.
+      const cekSemua=validateGiftRequestSemua(store,{tab:tab.id,
+        amount:nominalBebas.ok?amount:Math.max(store.settings.minText,store.settings.minMedia),
         name:data.get('name'),email:data.get('email'),
-        message:data.get('message'),mediaLink:data.get('link'),manualLink:data.get('manualLink')});
-      if(!cek.ok){
-        if(cek.field) tampilkanErrorKolom(form,cek);
-        else result.innerHTML=`<p class="error">${esc(cek.reason)}</p>`;
-        delete form.dataset.mengirim;
+        message:data.get('message'),mediaLink:data.get('link'),
+        manualLink:data.get('manualLink'),consent:!!data.get('consent'),
+        language:store.account.language});
+      const daftarError=[...(nominalBebas.ok?[]:[{field:'amount',reason:nominalBebas.reason}]),
+        ...cekSemua.errors.filter(e=>nominalBebas.ok||e.field!=='amount')];
+      if(daftarError.length){
+        tampilkanErrorKolomSemua(form,daftarError);
         return; }
-      if(!data.get('consent')){
-        tampilkanErrorKolom(form,{field:'consent',
-          reason:'Persetujuan 17+ wajib dicentang sebelum mengambil link gift. Kamu belum membayar.'});
-        return; }
-      const batas=cekBatasAntrean(store,tab.id);
+      const batas=cekBatasAntrean(store,tab.id,Date.now(),store.account.language);
       if(!batas.ok){ result.innerHTML=`<p class="error">${esc(batas.reason)}</p>`; delete form.dataset.mengirim; return; }
       let link;
       try{ link=createGiftLink(store,{streamer:'rakaplay',tab:tab.id,amount,
         name:data.get('name'),email:data.get('email'),hideEmail:data.get('hideEmail'),
-        anonymous:data.get('anonymous'),message:data.get('message'),mediaLink:data.get('link'),manualLink:data.get('manualLink'),consent:!!data.get('consent')});
+        anonymous:data.get('anonymous'),message:data.get('message'),mediaLink:data.get('link'),manualLink:data.get('manualLink'),consent:!!data.get('consent'),language:store.account.language});
       }catch(e){ result.innerHTML=`<p class="error" role="alert">${esc(e.message||'Link gift gagal dibuat. Kamu belum membayar.')}</p>`; delete form.dataset.mengirim; return; }
       location.hash='#/gift/'+link.id; return;
     }
@@ -10378,4 +10525,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,songPreviewHtml,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,teksStatusKontrol,resetMilestone,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,pilihPosisiTanpaTabrakan,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,songPreviewHtml,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,teksStatusKontrol,resetMilestone,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,pilihPosisiTanpaTabrakan,nominalTesLagu,pages};
