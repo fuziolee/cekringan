@@ -1845,7 +1845,6 @@ body.contoh-mode .content{padding-bottom:0}
   
 }
 @media(min-width:701px) and (max-height:800px){
-  .overlay-stage .song-next-row:nth-child(n+8){display:none}
 }
 
 /* v123 Overlay Umum: link panjang (nanti berisi token) turun
@@ -2756,7 +2755,6 @@ body.contoh-mode .content{padding-bottom:0}
 /* Penanda sisa: HP hanya bila notif/gift besar menyembunyikan
    baris ke-4 dst; web pendek hanya bila baris ke-7 dst hilang. */
 .song-next-more{display:none}
-.song-next-more-web{display:none;color:#94a3b8;font-size:12.5px}
 @media(max-width:700px){
   
   .kontrol-song-grid-5{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -2765,9 +2763,6 @@ body.contoh-mode .content{padding-bottom:0}
   .contoh-stage.alert-size-kecil .contoh-notice>span{font-size:11px}
   .contoh-stage.alert-size-besar .contoh-notice b{font-size:15.5px}
   .contoh-stage.alert-size-besar .contoh-notice>span{font-size:13px}
-}
-@media(min-width:701px) and (max-height:800px){
-  .overlay-stage .song-next-more-web{display:block}
 }
 /* Contoh notif lagu Tulisan saja sama asli/Tes: rata kiri,
    ukuran mengikuti ukuran teks alert, bukan rata tengah besar. */
@@ -2808,8 +2803,6 @@ body.contoh-mode .content{padding-bottom:0}
   width:64px;height:64px;border-radius:14px;font-size:28px}
 #overlay-panel-lagu .song-preview-off{opacity:.78}
 #overlay-panel-lagu .song-list-max-field input:disabled{color:var(--muted)}
-.song-next-more-queue{display:block}
-.song-next-more-hp3,.song-next-more-hp6{display:none}
 .contoh-stage.alert-bentuk-tulisan .contoh-notice>.manual-link{
   color:var(--alert-accent,var(--accent));
   text-shadow:0 2px 10px rgba(10,17,40,.65),0 0 3px rgba(10,17,40,.8)}
@@ -2820,16 +2813,8 @@ body.contoh-mode .content{padding-bottom:0}
   #overlay-panel-lagu .song-preview-card .cover,
   #overlay-panel-lagu .song-preview-empty .cover{
     width:48px;height:48px;border-radius:12px;font-size:22px}
-  .overlay-stage .song-next-more-queue,
-  .overlay-stage .song-next-more-web{display:none}
-  .overlay-stage .song-next-more-hp6{display:block}
   
   
-  .overlay-stage .song-next-row:nth-child(n+8){display:none}
-}
-@media(min-width:701px) and (max-height:800px){
-  .overlay-stage .song-next-row:nth-child(n+8){display:none}
-  .overlay-stage:has(.song-next-more-web) .song-next-more-queue{display:none}
 }
 @media(max-width:380px){
   #overlay-panel-lagu .song-preview-head{
@@ -2839,17 +2824,6 @@ body.contoh-mode .content{padding-bottom:0}
 /* v203 Overlay Lagu audit cek4: penanda sisa satu yang benar,
    gift besar tidak melompat, kartu tidak terpotong diam-diam,
    contoh sama ukuran asli, garis gelap kembali. */
-.overlay-stage .song-next-more-queue{display:block}
-@media(max-width:700px){
-  .overlay-stage .song-next-more-queue{display:block}
-  .overlay-stage .song-next-more-queue-banyak,
-  .overlay-stage .song-next-more-web,
-  .overlay-stage .song-next-more-hp3{display:none}
-  .overlay-stage .song-next-more-hp6{display:block}
-  
-  
-  
-}
 /* Gift besar tetap di posisi pilihan streamer; geseran
    tabrakan JS yang memindahkannya secukupnya bila perlu. */
 
@@ -2913,12 +2887,6 @@ body.contoh-mode .content{padding-bottom:0}
 
 /* v203 koreksi: penanda satu, gift besar tidak melompat,
    penanda di luar daftar, Milestone tidak terpotong. */
-@media(max-width:700px){
-  
-  
-  .overlay-stage:not(:has(.song-notice,.held-stack)):has(.song-next-more-hp6)
-    .song-next-more-queue{display:none}
-}
 
 
 
@@ -2936,23 +2904,7 @@ body.contoh-mode .content{padding-bottom:0}
 /* v204 Overlay Lagu audit cek5: gift besar tidak melompat,
    notif HP tengah selebar layar, kartu tetap dari tinggi
    asli, penanda sisa video HP, link/judul mengikuti ukuran. */
-.song-next-more-video{display:none}
 @media(max-width:700px){
-  .overlay-stage:has(.song-notice) .song-next-row:nth-child(n+5),
-  .overlay-stage:has(.held-stack) .song-next-row:nth-child(n+5){display:none}
-  .overlay-stage:has(.song-notice) .song-next-more-hp6,
-  .overlay-stage:has(.held-stack) .song-next-more-hp6{display:none}
-  .overlay-stage:has(.song-notice) .song-next-more-hp3,
-  .overlay-stage:has(.held-stack) .song-next-more-hp3{display:block}
-  .overlay-stage:has(.song-notice):has(.song-next-more-hp3) .song-next-more-queue,
-  .overlay-stage:has(.held-stack):has(.song-next-more-hp3) .song-next-more-queue,
-  .overlay-stage:has(.song-notice) .song-next-more-web,
-  .overlay-stage:has(.held-stack) .song-next-more-web{display:none}
-  .overlay-stage:has(.alert-card.video) .song-next-more-video{display:block}
-  .overlay-stage:has(.alert-card.video) .song-next-more-queue,
-  .overlay-stage:has(.alert-card.video) .song-next-more-web,
-  .overlay-stage:has(.alert-card.video) .song-next-more-hp3,
-  .overlay-stage:has(.alert-card.video) .song-next-more-hp6{display:none}
   .overlay-stage .song-stack{max-height:none}
   .overlay-stage .milestone-card,.overlay-stage .subathon-card{
     max-height:none;overflow:visible}
@@ -3039,7 +2991,7 @@ body.contoh-mode .content{padding-bottom:0}
 .overlay-stage .song-card>.song-next-more{display:none}
 /* Error persetujuan 17+ rapat di bawah centangnya. */
 .streamer-card .check{flex-wrap:wrap}
-.streamer-card .check .field-error{flex-basis:100%;margin:2px 0 0 31px}
+.streamer-card .check .field-error{flex-basis:calc(100% - 31px);margin:2px 0 0 31px}
 /* Header streamer HP320 tidak tumpang tindih; target
    sentuh bahasa/Masuk/Daftar dan tab 44px. */
 .streamer-card .tab{min-height:44px}
@@ -3080,3 +3032,106 @@ body.contoh-mode .content{padding-bottom:0}
   font-weight:700;text-align:center}
 .kontrol-scroll-hint[hidden]{display:none}
 .kontrol-last-song-empty{margin:4px 0 0;color:var(--muted)}
+
+/* v206 Overlay Lagu audit cek7: penanda sisa tidak memakan
+   baris, kartu lagu HP menyisihkan ruang penggerak, contoh
+   persis asli, panel/Kontrol/terkait dirapikan. */
+/* Contoh notif/gift besar persis asli: padding, gap,
+   line-height, dan ukuran font per Ukuran teks alert. */
+.contoh-notice{gap:2px;line-height:1.6;font-weight:700}
+.contoh-notice>.contoh-judul-lagu{margin-top:2px;line-height:1.35}
+.contoh-held{gap:4px;line-height:1.6}
+.contoh-held b{font-size:18px;line-height:inherit}
+.contoh-stage.alert-size-kecil .contoh-held b{font-size:15px}
+.contoh-stage.alert-size-besar .contoh-held b{font-size:22px}
+@media(max-width:700px){
+  /* Tepi contoh HP sama asli: 12px dari tepi layar. */
+  .contoh-card,.contoh-notice,.contoh-held{
+    width:calc(100% - 4px);margin-inline:2px}
+  .contoh-held b{font-size:15px}
+  .contoh-stage.alert-size-kecil .contoh-held b{font-size:13px}
+  .contoh-stage.alert-size-besar .contoh-held b{font-size:17px}
+}
+/* Dari + nama lagu diputar dipotong 1 baris seperti daftar
+   berikutnya; kata "dari" tidak sendirian sebaris. */
+.song-text>span{display:-webkit-box;-webkit-line-clamp:1;
+  -webkit-box-orient:vertical;overflow:hidden}
+/* Konfirmasi di atas pemberitahuan; fokus input gelap terlihat;
+   label Maksimal nonaktif gelap terbaca; tombol nonaktif
+   terang tidak sepucat dulu. */
+.konfirmasi-mengambang{z-index:100}
+:root[data-theme="gelap"] input:focus,
+:root[data-theme="gelap"] textarea:focus,
+:root[data-theme="gelap"] select:focus{
+  border-color:#cbd5e1;outline:2px solid rgba(148,163,184,.55);
+  outline-offset:1px}
+:root[data-theme="gelap"] #overlay-panel-lagu .song-list-max-field:has(input:disabled),
+:root[data-theme="gelap"] #overlay-panel-lagu .song-list-max-field:has(input:disabled) .field-hint{
+  color:#aebdd2}
+.btn:disabled{color:#64748b}
+.btn:disabled:hover{color:#52627a}
+:root[data-theme="gelap"] .btn:disabled,
+:root[data-theme="gelap"] .btn:disabled:hover{color:#aebdd2}
+:root[data-theme="gelap"] input:focus:not(.input-tidak-sah),
+:root[data-theme="gelap"] textarea:focus,
+:root[data-theme="gelap"] select:focus{
+  box-shadow:inset 0 0 0 1px #cbd5e1}
+/* Kontrol Lagu satu lapis seperti Pesan & Video: tanpa
+   kotak di dalam kotak, dipisah garis saja. */
+.kontrol-song-card{border:0;background:transparent;padding:0}
+.kontrol-song-card .kontrol-song-now{border:0;background:transparent;
+  padding:0;margin-top:10px}
+.kontrol-song-card .kontrol-qitem{background:transparent}
+:root[data-theme="gelap"] .kontrol-song-card,
+:root[data-theme="gelap"] .kontrol-song-card .kontrol-song-now,
+:root[data-theme="gelap"] .kontrol-song-card .kontrol-qitem{
+  background:transparent;border-color:transparent}
+/* Lingkaran nomor/simbol terlihat di tema gelap. */
+:root[data-theme="gelap"] .kontrol-qnum{
+  background:#1e2c47;border:1px solid #475467;color:#fff}
+:root[data-theme="gelap"] .kontrol-last-symbol{color:var(--accent)}
+:root[data-theme="gelap"] .kontrol-song-row .cover{
+  background:#1e2c47;border:1px solid #475467}
+/* Warna link Kontrol seragam oranye tebal. */
+.kontrol-song-card .hint a,.kontrol-playing-section .hint a,
+.kontrol-manual-link a,.kontrol-gift-detail a{
+  color:#c2410c;font-weight:700}
+:root[data-theme="gelap"] .kontrol-song-card .hint a,
+:root[data-theme="gelap"] .kontrol-playing-section .hint a,
+:root[data-theme="gelap"] .kontrol-manual-link a,
+:root[data-theme="gelap"] .kontrol-gift-detail a{color:#fdba74}
+/* Tepi kanan nominal antrean sejajar bagian lain walau ada
+   gutter scroll. */
+.kontrol-queue-scroll{padding-right:6px;margin-right:-14px}
+/* Grid tombol lagu tanpa slot kosong. */
+@media(max-width:700px){
+  .kontrol-song-grid-5{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .kontrol-song-grid-5>*{grid-column:span 2}
+  .kontrol-song-grid-5>*:nth-child(4),
+  .kontrol-song-grid-5>*:nth-child(5){grid-column:span 3}
+}
+@media(max-width:380px){
+  .kontrol-song-grid-5{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kontrol-song-grid-5>*{grid-column:span 1}
+  .kontrol-song-grid-5>*:nth-child(5){grid-column:span 2}
+  /* Judul antrean/Lagu terakhir HP320 tidak terjepit nominal:
+     nominal turun baris selebar judul. */
+  .kontrol-qtop{flex-direction:column;gap:4px}
+  .kontrol-qamount{display:flex;justify-content:space-between;
+    align-items:baseline;text-align:left;width:100%}
+  .kontrol-qamount span{display:inline}
+}
+/* Scroll gift besar menampilkan dua kartu penuh + awal
+   berikutnya, sesuai standar tercatat. */
+.kontrol-held-scroll{max-height:740px}
+@media(max-width:700px){.kontrol-held-scroll{max-height:810px}}
+/* Kotak contoh tidak setinggi dulu; tombol Tes/Contoh 44px. */
+.appearance-form .contoh-stage{height:470px;min-height:470px}
+.overlay-actions .btn{min-height:44px}
+@media(max-width:700px){
+  .appearance-form .contoh-stage{height:400px;min-height:400px}}
+/* v206 Katalog gift mengisi baris terakhir, tanpa slot kosong. */
+.gift{display:flex;flex-wrap:wrap}
+.gift button{flex:1 1 140px}
+@media(max-width:700px){.gift button{flex-basis:30%}}
+.streamer-card .check{align-items:flex-start}
