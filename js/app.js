@@ -2326,6 +2326,64 @@ let overlayDraftForms=new Set(), contohAlertTimer=null;
 // disetujui dan berhasil, tombol nonaktif lagi sampai ada
 // perubahan baru, di Overlay maupun Profil/wallet/tampilan.
 let formSimpanAwal=new Map(), timerStatusTesPengaturan=null;
+// v218 Draft Overlay disimpan di sessionStorage tab ini,
+// terpisah per akun: refresh tidak lagi memunculkan dialog
+// bawaan browser dan isian belum disimpan kembali utuh.
+// Keluar lewat tautan/Back/Keluar tetap konfirmasi mengambang;
+// Ya keluar menghapus draft sesi ini (lihat render).
+const KUNCI_DRAF_OVERLAY='cekringan-draf-overlay-v218:';
+const KELAS_FORM_OVERLAY=['gift-queue-form','appearance-form',
+  'text-settings-form','video-settings-form','song-settings-form',
+  'milestone-form','subathon-form'];
+function kunciDrafOverlay(){
+  let pemilik='lokal';
+  try{ const akun=loadStore().account||{};
+    pemilik=String(akun.id||akun.email||'lokal'); }catch(e){}
+  return KUNCI_DRAF_OVERLAY+pemilik;
+}
+function bacaDrafOverlaySesi(){
+  if(typeof sessionStorage==='undefined') return [];
+  try{
+    const data=JSON.parse(sessionStorage.getItem(kunciDrafOverlay()));
+    if(!Array.isArray(data)) return [];
+    return data.filter(d=>d&&KELAS_FORM_OVERLAY.includes(d.kelas)
+      &&Array.isArray(d.fields)&&Array.isArray(d.itemLists));
+  }catch(e){ return []; }
+}
+function simpanDrafOverlaySesi(){
+  if(typeof sessionStorage==='undefined'
+      ||typeof document==='undefined') return;
+  try{
+    const kunci=kunciDrafOverlay();
+    // Draft akun lain di tab yang sama tidak ditinggalkan.
+    for(let i=sessionStorage.length-1;i>=0;i--){
+      const k=sessionStorage.key(i);
+      if(k&&k.startsWith(KUNCI_DRAF_OVERLAY)&&k!==kunci)
+        sessionStorage.removeItem(k);
+    }
+    const draf=tangkapDrafOverlay(false);
+    if(draf&&draf.length)
+      sessionStorage.setItem(kunci,JSON.stringify(draf));
+    else sessionStorage.removeItem(kunci);
+  }catch(e){}
+}
+function hapusDrafOverlaySesi(kelas=null){
+  if(typeof sessionStorage==='undefined') return;
+  try{
+    if(!kelas){
+      for(let i=sessionStorage.length-1;i>=0;i--){
+        const k=sessionStorage.key(i);
+        if(k&&k.startsWith(KUNCI_DRAF_OVERLAY))
+          sessionStorage.removeItem(k);
+      }
+      return;
+    }
+    const sisa=bacaDrafOverlaySesi().filter(d=>d.kelas!==kelas);
+    if(sisa.length) sessionStorage.setItem(
+      kunciDrafOverlay(),JSON.stringify(sisa));
+    else sessionStorage.removeItem(kunciDrafOverlay());
+  }catch(e){}
+}
 function kelasFormOverlay(form){
   return [...form.classList].find(c=>c.endsWith('-form'))||'';
 }
@@ -2348,6 +2406,9 @@ function perbaruiTombolSimpan(form,awal=false){
   if(form.closest('.overlay-panel')){
     if(berubah) overlayDraftForms.add(kelas);
     else overlayDraftForms.delete(kelas);
+    // v218 Setiap perubahan (termasuk kembali seperti semula)
+    // langsung diselaraskan ke sesi tab untuk refresh.
+    simpanDrafOverlaySesi();
   }
   // v143 Simpan nonaktif bila belum ada perubahan, supaya tidak
   // bisa dipencet berkali-kali tanpa mengubah apa pun. Sesudah
@@ -2586,6 +2647,7 @@ function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true,
     if(kelasAwal){
       overlayDraftForms.delete(kelasAwal);
       formSimpanAwal.delete(kelasAwal);
+      hapusDrafOverlaySesi(kelasAwal);
     }
     render();
     // Tanpa tombol khusus, pakai tombol Simpan baru sesudah
@@ -3061,6 +3123,7 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
     if(form) delete form.dataset.simpanGagal;
     overlayDraftForms.delete(selector.replace(/^\./,''));
     formSimpanAwal.delete(selector.replace(/^\./,''));
+    hapusDrafOverlaySesi(selector.replace(/^\./,''));
     beriTahuTersimpan(selector,pesan,renderUlang,true,tombol);
     return true;
   }finally{
@@ -10441,22 +10504,36 @@ let renderDariHash=false, izinkanKeluarDraft=false;
 // ulang dan dipulihkan sesudahnya, termasuk kolom katalog/kata
 // yang ditambah streamer, supaya isian belum disimpan tidak
 // hilang karena simpan form lain atau perubahan tab lain.
-function tangkapDrafOverlay(){
+function tangkapDrafOverlay(termasukSesi=true){
   if(typeof document==='undefined') return null;
   // v203 Hanya form yang benar-benar belum disimpan yang
   // dipulihkan; form yang baru disimpan tampil dari nilai
   // tersimpan, bukan draft lama (Maksimal 11 tetap tampil).
   const forms=[...document.querySelectorAll('.overlay-panel form')]
     .filter(form=>overlayDraftForms.has(kelasFormOverlay(form)));
-  if(!forms.length) return null;
-  return forms.map(form=>({
-    kelas:[...form.classList].find(c=>c.endsWith('-form'))||'',
+  const kini=forms.map(form=>{
+    const kelas=kelasFormOverlay(form);
+    return {
+    kelas,
+    // v218 Tanda tangan nilai tersimpan ikut disimpan supaya
+    // sesudah refresh Simpan tetap aktif dan draft tetap
+    // terdeteksi berubah, bukan dianggap nilai awal baru.
+    awal:formSimpanAwal.get(kelas)||null,
     itemLists:[...form.querySelectorAll('[data-item-field]')].map(field=>({
       name:field.dataset.itemField,
       html:field.querySelector('.item-list')?.innerHTML||''})),
     fields:[...form.querySelectorAll('input[name],select[name],textarea[name]')]
+      .filter(el=>el.type!=='file')
       .map(el=>({name:el.name,type:el.type,value:el.value,checked:el.checked}))
-  }));
+    };
+  });
+  if(!termasukSesi) return kini.length?kini:null;
+  // v218 Refresh: form belum ada di memori, ambil draft sesi.
+  // Form yang sudah ada di halaman selalu menang.
+  const ada=new Set(kini.map(d=>d.kelas));
+  for(const draf of bacaDrafOverlaySesi())
+    if(!ada.has(draf.kelas)) kini.push(draf);
+  return kini.length?kini:null;
 }
 function pulihkanDrafOverlay(draf){
   const beriTahu=[];
@@ -10465,6 +10542,11 @@ function pulihkanDrafOverlay(draf){
     if(!simpan.kelas) continue;
     const form=document.querySelector('.overlay-panel form.'+simpan.kelas);
     if(!form) continue;
+    // v218 Draft dari sesi sesudah refresh kembali terdaftar
+    // sebagai belum disimpan, lengkap dengan nilai awalnya.
+    overlayDraftForms.add(simpan.kelas);
+    if(simpan.awal&&!formSimpanAwal.has(simpan.kelas))
+      formSimpanAwal.set(simpan.kelas,simpan.awal);
     for(const daftar of simpan.itemLists){
       const wadah=form.querySelector(`[data-item-field="${daftar.name}"] .item-list`);
       if(wadah&&daftar.html) wadah.innerHTML=daftar.html;
@@ -10478,7 +10560,9 @@ function pulihkanDrafOverlay(draf){
         ? el.checked!==field.checked : el.value!==field.value;
       if(el.type==='checkbox'||el.type==='radio') el.checked=field.checked;
       else el.value=field.value;
-      if(berubah&&el.type!=='checkbox'&&el.type!=='radio') beriTahu.push(el);
+      // v218 Toggle/radio juga diberi tahu supaya pratinjau dan
+      // kolom bergantungnya ikut draft sesudah refresh.
+      if(berubah) beriTahu.push(el);
     }
   }
   return beriTahu;
@@ -10815,7 +10899,13 @@ function render(){
       &&location.hash!=='#/pengaturan-overlay?tab='+overlayTab)
     history.replaceState(null,'','#/pengaturan-overlay?tab='+overlayTab);
   ruteTerakhir=route;
-  if(route!=='pengaturan-overlay'){ overlayDraftForms.clear(); formSimpanAwal.clear(); lepasHandlerSuaraPesan(); }
+  if(route!=='pengaturan-overlay'){
+    // v218 Keluar yang sudah disetujui konfirmasi (atau memang
+    // tidak ada draft) membuang draft sesi, tidak hidup lagi
+    // saat kembali. Refresh tetap di rute Overlay, tidak kena.
+    if(halamanBerubah) hapusDrafOverlaySesi();
+    overlayDraftForms.clear(); formSimpanAwal.clear(); lepasHandlerSuaraPesan();
+  }
   const drafOverlay=route==='pengaturan-overlay'?tangkapDrafOverlay():null;
   updateNav(store,route);
   const app=$('#app');
@@ -10906,10 +10996,11 @@ function render(){
   }
 }
 if(typeof document!=='undefined'){
-  addEventListener('beforeunload',event=>{
+  // v218 Refresh/tutup tab tanpa dialog bawaan browser:
+  // draft Overlay kembali dari sessionStorage sesudah refresh.
+  addEventListener('beforeunload',()=>{
     hentikanSuaraPesan();
     stopOverlayHeartbeat(); stopKontrolHeartbeat();
-    if(overlayDraftForms.size){ event.preventDefault(); event.returnValue=''; }
   });
   addEventListener('hashchange',()=>{ renderDariHash=true; render(); });
   // v212 Klik tautan keluar Overlay saat draft ada dicegat
