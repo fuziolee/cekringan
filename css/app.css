@@ -2745,3 +2745,66 @@ body.contoh-mode .content{padding-bottom:0}
 @media(max-width:430px){
   #overlay-panel-video [data-item-field="catalog"] .item-list{grid-template-columns:minmax(0,1fr)}
 }
+
+/* v198 Overlay Lagu audit cek1 tampilan; v199 kolomnya
+   dirapatkan lagi khusus panel Lagu: panel serapat
+   Pesan/Video, pratinjau kartu hidup mengikuti draft, contoh
+   notif sama bentuknya dengan asli/Tes, penanda sisa daftar
+   berikutnya di HP, bar mengikuti warna aksen. */
+#overlay-panel-lagu .song-settings-form{padding-top:10px;padding-bottom:10px}
+#overlay-panel-lagu .song-settings-form>.toggle-row{
+  min-height:40px;padding:5px 0}
+#overlay-panel-lagu .song-settings-form>.toggle-row:first-child{
+  padding-top:0}
+#overlay-panel-lagu .song-settings-form .song-list-max-field{
+  display:block;margin-top:6px;min-width:0}
+#overlay-panel-lagu .song-settings-form .song-list-max-field input{
+  margin-top:3px;font-variant-numeric:tabular-nums}
+#overlay-panel-lagu .song-settings-form .field-hint{
+  margin-top:2px;line-height:1.35}
+#overlay-panel-lagu .song-settings-form .field-error{
+  margin-top:5px;line-height:1.4;overflow-wrap:break-word}
+#overlay-panel-lagu .song-settings-form .overlay-save-row{margin-top:7px}
+#overlay-panel-lagu .song-settings-form .form-result:empty{display:none}
+#overlay-panel-lagu .song-save-row [data-reset-song-settings]{margin-right:auto}
+#overlay-panel-lagu .song-price-note{margin:1px 0 5px;padding:0 72px 5px 0}
+#overlay-panel-lagu .manual-link-note{margin:1px 0 6px;padding:0 72px 6px 0}
+.song-preview-head{display:flex;justify-content:space-between;
+  align-items:baseline;gap:12px;margin-top:7px}
+.song-preview-head b{font-size:15px}
+.song-preview-head span{color:var(--muted);font-size:13px}
+#overlay-panel-lagu .overlay-song-card{gap:10px;margin-top:5px;padding:10px;line-height:1.4}
+#overlay-panel-lagu .overlay-song-timer{margin-top:6px}
+#overlay-panel-lagu .overlay-song-progress{margin:5px 0}
+#overlay-panel-lagu .overlay-song-next{margin-top:6px;padding-top:6px}
+#overlay-panel-lagu .song-preview-off{opacity:.55}
+#overlay-panel-lagu .overlay-song-progress{background:#eaecf0}
+:root[data-theme="gelap"] #overlay-panel-lagu .overlay-song-progress{
+  background:#2b3d5c}
+#overlay-panel-lagu .overlay-song-progress span{
+  width:auto;background:var(--alert-accent,var(--accent))}
+#overlay-panel-lagu .overlay-song-next-row{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#overlay-panel-lagu .overlay-song-next-row span:last-child{
+  color:#94a3b8;font-size:13px}
+#overlay-panel-lagu .song-preview-note{
+  margin:4px 0 0;line-height:1.4}
+.contoh-notice{border-left:1px solid rgba(255,255,255,.16);
+  border-radius:20px;padding:14px 16px;width:min(520px,100%)}
+.contoh-notice .manual-link{margin:2px 0;color:var(--alert-accent,var(--accent))}
+.song-notice .manual-link{color:var(--alert-accent,var(--accent))}
+.kontrol-song-progress span{background:var(--alert-accent,var(--accent))}
+.kontrol-song-grid-5{grid-template-columns:repeat(5,1fr)}
+.kontrol-last-song .kontrol-cbtn{margin-top:8px;width:100%}
+.song-next-more{display:none;color:#94a3b8;font-size:12.5px}
+@media(max-width:700px){
+  #overlay-panel-lagu .song-settings-form input[type="number"]{
+    font-size:16px}
+  .contoh-notice{padding:10px 14px}
+  .song-next-more{display:block}
+}
+@media(max-width:380px){
+  #overlay-panel-lagu .song-settings-form{
+    padding-left:14px;padding-right:14px}
+  .kontrol-song-grid-5{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
