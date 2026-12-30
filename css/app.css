@@ -3989,3 +3989,21 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   .milestone-preview-language-note{
     padding-inline:min(22px,max(0px,calc(194px - 50vw)))}
 }
+
+/* v224 Pratinjau Tulisan saja web selebar overlay asli/Tes
+   320px: panggung 348px termasuk padding 14px kiri-kanan,
+   kartu mengisi ruang isi panggung (320px), bukan dikurangi
+   padding lagi menjadi 292px. Kepala/catatan sejajar kartu. */
+.milestone-preview-stage-tulisan{
+  width:min(348px,calc(100% + 28px));margin-left:-14px}
+.milestone-preview-stage-tulisan .milestone-preview-card{
+  width:min(320px,100%);margin-inline:auto}
+@media(max-width:700px){
+  .milestone-preview-stage-tulisan{
+    width:min(320px,calc(100vw - 24px));max-width:none;
+    padding:14px 0}
+  .milestone-preview-stage-tulisan .milestone-preview-card{
+    width:100%;margin-inline:auto}
+}
+.milestone-preview-head h2{flex:0 0 auto;white-space:nowrap}
+.milestone-preview-head span{min-width:0}
