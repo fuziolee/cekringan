@@ -4599,3 +4599,41 @@ select[aria-invalid="true"]:focus{
   .song-progress span,.kontrol-song-progress span{
     background:Highlight;forced-color-adjust:none}
 }
+
+/* v252 Overlay Milestone audit cek25 yang penting.
+   Jarak kolom benar-benar sama standar semua halaman
+   Overlay (antar kolom/baris 10px, label ke kolom 5px,
+   kolom ke petunjuk/error 4px): aturan lama ber-ID
+   Pesan/Video/Lagu tidak lagi mengalahkan standar.
+   Regresi kartu lagu: margin-bawah 0 catatan Link khusus
+   Lagu (v201) dipulihkan khusus, aturan umum v250 tidak
+   menimpanya lagi; baris Kartu lagu tetap tampil sama
+   rapatnya dengan baris Tampilkan daftar berikutnya. */
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  :is(.gift-queue-form,.appearance-form,
+  .text-settings-form,.video-settings-form,
+  .song-settings-form,.milestone-form,.subathon-form)
+  :is(.overlay-two,.overlay-three,.overlay-five,
+  .item-field,.overlay-save-row,.tts-controls,
+  .text-catalog-preview,.video-catalog-preview,
+  .banned-tools,.banned-search,.song-preview-head,
+  .milestone-preview-head,.overlay-stats,
+  .kontrol-goal-progress){margin-top:10px}
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  :is(.gift-queue-form,.appearance-form,
+  .text-settings-form,.video-settings-form,
+  .song-settings-form,.milestone-form,.subathon-form)
+  :is(.field-hint,.field-warning,.field-error,
+  .alert-sound-note,.pesan-duration-note,
+  .video-catalog-summary,.gift-summary){
+  margin-top:4px;line-height:1.35}
+#overlay-panel-lagu .song-settings-form>.manual-link-note{
+  margin:1px 0 0;padding:0 64px 6px 0}
+#overlay-panel-lagu .song-settings-form>.song-list-max-field{
+  margin-top:10px}
+#overlay-panel-lagu .song-settings-form
+  .song-list-max-field input{margin-top:5px}
