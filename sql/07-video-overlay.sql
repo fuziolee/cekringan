@@ -49,7 +49,7 @@ alter table public.streamer_settings
 --   volume   0 sampai 100, kelipatan 5
 --   harga    Rp100 sampai Rp10.000/detik, kelipatan Rp50
 --   minimal  Rp2.000 sampai Rp10.000.000, kelipatan Rp500
---   durasi   menit bulat 1 sampai 10 (60 sampai 600 detik,
+--   durasi   menit bulat 1 sampai 15 (60 sampai 900 detik,
 --            kelipatan 60, tanpa detik tambahan)
 --   katalog  1 sampai 8 nominal, tiap nominal tidak di bawah
 --            nominal minimal, tidak di atas Rp10.000.000, dan
@@ -72,6 +72,37 @@ alter table public.streamer_settings
 -- lama (% 100) dilepas dulu supaya loop di bawah membuat
 -- ulang constraint yang sama dengan aturan % 50; tanpa ini
 -- harga sah seperti Rp150 ditolak server.
+
+-- v231 Check lama sql/01 membatasi 600 detik. Lepas check
+-- lama itu (nama otomatis maupun buatan manual yang masih
+-- menyebut 600) sebelum constraint 60-900 di bawah dibuat,
+-- supaya Simpan Video 11-15 menit tidak ditolak server.
+-- Durasi gift juga dibuka sampai 900 detik.
+do $$
+declare
+  batas record;
+begin
+  for batas in
+    select conrelid::regclass as tabel, conname
+    from pg_constraint
+    where contype = 'c'
+      and conrelid in ('public.streamer_settings'::regclass,
+        'public.gifts'::regclass)
+      and pg_get_constraintdef(oid) like '%600%'
+      and (pg_get_constraintdef(oid) like '%max_duration_seconds%'
+        or pg_get_constraintdef(oid) like '%duration_seconds%')
+  loop
+    execute format('alter table %s drop constraint %I',
+      batas.tabel, batas.conname);
+  end loop;
+end $$;
+alter table public.gifts
+  drop constraint if exists gifts_duration_seconds_bounds_check;
+alter table public.gifts
+  add constraint gifts_duration_seconds_bounds_check
+  check (duration_seconds is null
+    or duration_seconds between 0 and 900) not valid;
+
 alter table public.streamer_settings
   drop constraint if exists
     streamer_settings_price_per_second_bounds_check;
