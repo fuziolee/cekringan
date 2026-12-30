@@ -7549,7 +7549,7 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
     if(milestone){
       milestone.style.left=tepi+'px'; milestone.style.right='auto';
       milestone.style.top=bawahTetap+'px';
-      milestone.style.width=Math.min(320,rectStage.width-tepi*2)+'px';
+      milestone.style.width=Math.min(480,rectStage.width-tepi*2)+'px';
       bawahTetap+=milestone.offsetHeight+tepi;
     }
     if(subathon){
@@ -7581,10 +7581,14 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
   // Subathon ke bawahnya di kolom kiri, tidak menutup bar
   // dan nominal. Di 936-959px tepinya tidak lagi hanya
   // bersentuhan. Posisi alert pilihan streamer tidak diubah.
-  if(rectStage.width>700&&rectStage.width<=959){
+  if(rectStage.width>700){
     const milestone=stage.querySelector('.milestone-card');
     const subathon=stage.querySelector('.subathon-card');
-    if(milestone&&subathon){
+    // v233 Kartu Milestone panjang 480px: Subathon turun ke
+    // bawah Milestone hanya bila benar-benar tabrakan x.
+    if(milestone&&subathon
+        &&milestone.offsetLeft+milestone.offsetWidth+12
+          >subathon.offsetLeft){
       subathon.style.left='18px'; subathon.style.right='auto';
       subathon.style.transform='none';
       subathon.style.top=(milestone.offsetTop
@@ -7605,8 +7609,8 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
       if(rectStage.height-bawahKiri-18<190){
         lagu.style.left='auto'; lagu.style.right='18px';
         lagu.style.top='auto'; lagu.style.bottom='18px';
-        lagu.style.width=Math.min(320,
-          rectStage.width-380)+'px';
+        lagu.style.width=Math.min(480,Math.max(240,
+          rectStage.width-534))+'px';
         lagu.style.maxHeight=(rectStage.height-36)+'px';
       }
     }
