@@ -4637,3 +4637,20 @@ select[aria-invalid="true"]:focus{
   margin-top:10px}
 #overlay-panel-lagu .song-settings-form
   .song-list-max-field input{margin-top:5px}
+
+/* v253 Bar Milestone Tulisan saja di mode kontras
+   paksa: aturan aksen Tulisan saja yang lebih kuat
+   tidak lagi mengalahkan warna sistem. Isi bar
+   Highlight, rel Canvas bertepi ButtonText, sama
+   bentuk Kartu dan pratinjau panel. */
+@media(forced-colors:active){
+  .milestone-card.alert-bentuk-tulisan .progress,
+  .milestone-preview-stage-tulisan .progress{
+    background:Canvas;border:1px solid ButtonText;
+    box-shadow:none;forced-color-adjust:none}
+  .milestone-card.alert-bentuk-tulisan .progress span,
+  .milestone-preview-stage-tulisan .progress span,
+  .milestone-card .progress span{
+    background:Highlight;box-shadow:none;
+    forced-color-adjust:none}
+}
