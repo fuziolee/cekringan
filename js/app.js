@@ -1506,13 +1506,20 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0,cat
   // v247 Keadaan mati/aktif draft cukup disebut sekali
   // di catatan keadaan panel; pratinjau tidak mengulang
   // kalimat yang sama di bawah kartu (teks inti saja).
-  if(on&&titleSah&&targetSah&&draft.targetKosong) bagianCatatan.push(en
-    ?(adaDraft
-      ?'No target: viewers only see the gift total.'
-       :'No target: viewers only see the gift total.')
-    :(adaDraft
-      ?'Tanpa target: penonton hanya melihat jumlah gift masuk.'
-       :'Tanpa target: penonton hanya melihat jumlah gift masuk.'));
+  if(on&&titleSah&&targetSah&&draft.targetKosong){
+    // v251 Draft menghapus target / draft aktif belum
+    // disimpan: penonton belum melihat keadaan tanpa
+    // target itu, catatan tidak boleh mengklaim sudah.
+    const belumBerlaku=!!draft.targetBerubah
+      ||on!==onTersimpan;
+    bagianCatatan.push(en
+      ?(belumBerlaku
+        ?'After saving, viewers only see the gift total.'
+         :'No target: viewers only see the gift total.')
+      :(belumBerlaku
+        ?'Sesudah disimpan, penonton hanya melihat jumlah gift masuk.'
+         :'Tanpa target: penonton hanya melihat jumlah gift masuk.'));
+  }
   else if(on&&titleSah&&targetSah) bagianCatatan.push(en
     ?(adaDraft
       ?'After saving, viewers see this card.'
@@ -2312,6 +2319,17 @@ function ensureState(store){
       q.status=giftBelumDisetujui(store,q)
           &&statusSah!=='dilaporkan'
         ?'ditahan':statusSah;
+      // v251 Gift tunggal data rusak yang anonim tetapi
+      // nama tampilnya masih nama asli: nama asli hanya
+      // untuk Pendukung (realName), semua permukaan lain
+      // (kartu ditahan, alert penonton, Gift terbaru
+      // Milestone) tampil Anonim. Dulu perlindungan ini
+      // hanya berlaku penggabungan duplikat.
+      if(nilaiBool(q.anonymous)){
+        if(!q.realName&&q.name&&q.name!=='Anonim')
+          q.realName=q.name;
+        q.anonymous=true; q.name='Anonim';
+      }
       if(q.tab==='teks'){
         // Gift lama sebelum v230 dijanjikan tampil 10 detik.
         if(normalkanDurasiPesan(q.textDurationSeconds,null)===null)
@@ -4232,6 +4250,15 @@ function tampilkanPemberitahuanSimpanTertunda(){
     // tidak memunculkan pemberitahuan basi seolah baru
     // saja menyimpan.
     const umurTampil=info.jenis==='gagal'?10000:5000;
+    // v251 Hasil simpan akun/bahasa lain tidak tampil di
+    // panel akun kini: simpan selesai saat panel
+    // tersembunyi lalu akun berganti di tab lain.
+    if((info.pemilik&&info.pemilik!==pemilikAkunKini())
+        ||(info.bahasa
+          &&info.bahasa!==(loadStore().account.language||'id'))){
+      pemberitahuanSimpanTertunda.delete(selector);
+      continue;
+    }
     if(info.pada&&Date.now()-info.pada>umurTampil){
       pemberitahuanSimpanTertunda.delete(selector);
       continue;
@@ -4279,7 +4306,9 @@ function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true,
       .querySelector('button[type="submit"]');
     if(tombol) tombol.disabled=true;
     pemberitahuanSimpanTertunda.set(selector,
-      {pesan,jenis:'sukses',pada:Date.now()});
+      {pesan,jenis:'sukses',pada:Date.now(),
+        pemilik:pemilikAkunKini(),
+        bahasa:loadStore().account.language||'id'});
     return;
   }
   // Tangkap tombol penyebabnya sebelum render ulang melepasnya.
@@ -4494,7 +4523,9 @@ function beriTahuGagal(selector,pesan,jangkar=null){
     const tombol=formGagal.querySelector('button[type="submit"]');
     if(tombol) tombol.disabled=false;
     pemberitahuanSimpanTertunda.set(selector,
-      {pesan,jenis:'gagal',pada:Date.now()});
+      {pesan,jenis:'gagal',pada:Date.now(),
+        pemilik:pemilikAkunKini(),
+        bahasa:loadStore().account.language||'id'});
     return;
   }
   if(formGagal?.tagName==='FORM'){
@@ -4543,6 +4574,20 @@ function tutupKonfirmasiMengambang(kembalikanFokus=true){
   if((kembalikanFokus||fokusDiKartu)&&btn?.isConnected
       &&btn.offsetParent!==null)
     btn.focus({preventScroll:true});
+}
+// v251 Kartu konfirmasi akun/bahasa lama ditutup saat
+// sinkron tab lain mengganti akun/bahasa: tidak tertinggal
+// basi dengan tombol Ya yang mati diam-diam.
+function tutupKonfirmasiBasi(){
+  if(!konfirmasiMengambang) return false;
+  const o=konfirmasiMengambang.opts||{};
+  if((o.pemilik&&o.pemilik!==pemilikAkunKini())
+      ||(o.bahasa
+        &&o.bahasa!==(loadStore().account.language||'id'))){
+    tutupKonfirmasiMengambang(false);
+    return true;
+  }
+  return false;
 }
 function mintaKonfirmasiMengambang(btn,{judul,pesan,ya='Ya',onYa,masihSah}={}){
   const pemilikKonfirmasi=pemilikAkunKini();
@@ -4650,7 +4695,8 @@ function mintaKonfirmasiMengambang(btn,{judul,pesan,ya='Ya',onYa,masihSah}={}){
   if(shellKonfirmasi&&'inert' in shellKonfirmasi)
     shellKonfirmasi.inert=true;
   konfirmasiMengambang={el,btn,opts:{judul,pesan,ya,onYa,masihSah,
-    pemilik:pemilikKonfirmasi},bersihkan:()=>{
+    pemilik:pemilikKonfirmasi,
+    bahasa:loadStore().account.language||'id'},bersihkan:()=>{
     if(shellKonfirmasi&&'inert' in shellKonfirmasi)
       shellKonfirmasi.inert=false;
     document.removeEventListener('pointerdown',diLuar,true);
@@ -7905,7 +7951,17 @@ function seedContoh(store){
       finishedAt:(data.id==='contoh-lagu-0'||data.id==='contoh-video-terakhir')?Date.now()-60000:null,
       status:(data.id==='contoh-lagu-0'||data.id==='contoh-video-terakhir')?'selesai'
         :(data.id==='contoh-lagu-1'||data.id==='contoh-teks')?'diputar'
-        :data.amount>DEFAULTS.autoplayLimit?'ditahan':'menunggu'};
+        :data.amount>DEFAULTS.autoplayLimit?'ditahan':'menunggu',
+      // v251 Gift contoh terhitung periode contoh ini
+      // (kecuali gift besar ditahan): Gift terbaru contoh
+      // Kontrol konsisten dengan terkumpul contohnya,
+      // tidak dikosongkan rekonsiliasi.
+      milestoneCounted:data.amount<=DEFAULTS.autoplayLimit,
+      milestonePeriodId:data.amount<=DEFAULTS.autoplayLimit?1:null,
+      milestoneEntryPeriodId:1,milestoneLewat:false,
+      approved:data.amount<=DEFAULTS.autoplayLimit,
+      approvedAt:data.id==='contoh-lagu-5'
+        ?Date.now()-30000:null};
     if(old) Object.assign(old,fields); else store.queue.push(fields);
   });
   store.settings={...store.settings,autoplayLimit:DEFAULTS.autoplayLimit,ttsOn:true,minTts:DEFAULTS.minTts,videoOn:true,songOn:true,milestoneOn:true,songStay:true,songListOn:true,songListMax:4,textManualLinkOn:true,videoManualLinkOn:true,songManualLinkOn:true};
@@ -14446,9 +14502,41 @@ function sinkronMilestoneAntarTab(store){
       const draftKolom=awal[nama]!==undefined
         &&JSON.stringify(kini)!==JSON.stringify(
           awal[nama].map(String));
-      if(draftKolom) continue;
       const isiDaftar=Array.isArray(isi)?isi.map(String)
         :[String(isi)];
+      if(draftKolom){
+        // v251 Draft yang sudah sama persis nilai
+        // tersimpan terbaru tab lain bukan draft lagi:
+        // Simpan nonaktif dan keluar tidak ditahan.
+        // Judul Milestone dinilai bersihnya (spasi dobel
+        // yang bersihnya sama ikut konvergen), target
+        // dinilai nominalnya, toggle boolean-nya.
+        let konvergen=JSON.stringify(kini)
+          ===JSON.stringify(isiDaftar);
+        if(!konvergen&&kelas==='milestone-form'){
+          if(nama==='title')
+            konvergen=judulMilestoneBersih(kini[0])
+              ===judulMilestoneBersih(isiDaftar[0]);
+          else if(nama==='target'){
+            const a=String(kini[0]).trim()===''?null
+              :parseNominalKetat(kini[0]);
+            const b=String(isiDaftar[0]).trim()===''?null
+              :parseNominalKetat(isiDaftar[0]);
+            konvergen=a===b;
+          }
+        }
+        if(!konvergen) continue;
+        tersinkron.add(nama);
+        const elK=els[0];
+        if(elK&&elK.type!=='checkbox'&&elK.type!=='radio'
+            &&elK.value!==String(isi)){
+          elK.value=String(isi); berubah.push(elK);
+        }else if(elK&&(elK.type==='checkbox'
+            ||elK.type==='radio')&&elK.checked!==!!isi){
+          elK.checked=!!isi; berubah.push(elK);
+        }else berubah.push(elK);
+        continue;
+      }
       if(JSON.stringify(kini)===JSON.stringify(isiDaftar)
           &&els.length===isiDaftar.length) continue;
       // v237 Daftar kosong tampil sebagai satu kolom kosong
@@ -15195,6 +15283,7 @@ if(typeof document!=='undefined'){
       perbaruiStatusOverlayDiPengaturan(); return;
     }
     if(e.key!=='cekringan-ronde2') return;
+    tutupKonfirmasiBasi();
     const route=(location.hash.replace('#/','')||'').split('?')[0];
     applyTheme(loadStore().account.theme);
     if(route.startsWith('overlay')){ updateNav(loadStore(),route); syncOverlay(); }
