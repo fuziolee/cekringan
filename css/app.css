@@ -4022,18 +4022,22 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
    lebar kartu Milestone tetap 320px), dan bar panel/
    Kontrol memakai aksen terbaca yang sama seperti
    jumlah terkumpul, bukan aksen mentah/oranye tetap. */
-@media(min-width:701px) and (max-width:935px){
+@media(min-width:701px) and (max-width:959px){
   .overlay-stage:has(.milestone-card) .subathon-card{
     top:182px;left:18px;transform:none}
   .overlay-stage.contoh-latar:has(.milestone-card)
     .subathon-card{top:216px}
 }
+/* v227 Aksen sendiri ekstrem (dekat putih tema terang,
+   dekat hitam tema gelap) tetap terbaca sebagai bar:
+   campuran 45% aksen melewati kontras grafis 3:1 di
+   kedua tema, warna aksen streamer tetap terlihat. */
 .kontrol-goal-progress span,
 .milestone-form .kontrol-goal-progress span{
   background:color-mix(in srgb,
-    var(--alert-accent,var(--accent)) 55%,#111827)}
+    var(--alert-accent,var(--accent)) 45%,#111827)}
 :root[data-theme="gelap"] .kontrol-goal-progress span,
 :root[data-theme="gelap"]
   .milestone-form .kontrol-goal-progress span{
   background:color-mix(in srgb,
-    var(--alert-accent,var(--accent)) 55%,#fff)}
+    var(--alert-accent,var(--accent)) 45%,#fff)}
