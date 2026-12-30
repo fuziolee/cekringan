@@ -2573,7 +2573,7 @@ function ensureState(store){
           .join(',')+'}';
       };
       const lengkapIdentitas=q=>['name','realName','email',
-        'message','title','artist','mediaLink','manualLink']
+        'payerEmail','message','title','artist','mediaLink','manualLink']
         .filter(k=>typeof q[k]==='string'&&q[k]).length;
       const terbaik=[...sumberKanonis]
         .map(q=>salinanAsli.get(q)||q)
@@ -2707,7 +2707,8 @@ function ensureState(store){
       // ditinggal dari salinan lain (link Bob tidak lagi
       // tampil atas nama Alice, anonim tidak berganti
       // mengikuti urutan salinan).
-      for(const kunci of ['name','realName','email','message',
+      for(const kunci of ['name','realName','email','payerEmail',
+          'milestoneSnapshotEligible','message',
           'title','artist','mediaLink','manualLink',
           'anonymous','hideEmail','createdAt','queueOrderAt',
           'heldLimit','heldAt','linkId','consent',
@@ -2730,6 +2731,15 @@ function ensureState(store){
       }
       if(salinanMentah.some(q=>nilaiBool(q.hideEmail)))
         awal.hideEmail=true;
+      // v255 Snapshot mati salinan mana pun menang bila
+      // belum ada salinan terhitung yang membuktikan sah;
+      // payerEmail mengikuti salinan kanonis di atas,
+      // report tidak memblokir orang lain bergantung urutan.
+      if(!salinan.length&&salinanMentah.some(q=>
+          q.milestoneSnapshotEligible===false)){
+        awal.milestoneSnapshotEligible=false;
+        awal.milestoneLewat=true;
+      }
       if(salinanMentah.some(q=>
           q.manualLinkOnSnapshot===false))
         awal.manualLinkOnSnapshot=false;
@@ -3011,7 +3021,13 @@ function ensureState(store){
       // dengan periode 1, jadi tidak dobel hitung.
       q.approved=nilaiBool(q.approved);
       q.milestoneCounted=nilaiBool(q.milestoneCounted);
-      q.milestoneLewat=nilaiBool(q.milestoneLewat);
+      // v255 Snapshot bukti cocok sumber kebenaran antrean:
+      // snapshot aktif tidak jadi lewat hanya karena
+      // dimatikan sebelum redeem; snapshot mati tetap lewat
+      // walau penanda lewatnya hilang/rusak.
+      q.milestoneLewat=typeof q.milestoneSnapshotEligible==='boolean'
+        ?!q.milestoneSnapshotEligible
+        :nilaiBool(q.milestoneLewat);
       q.subathonLewat=nilaiBool(q.subathonLewat);
       const periodeGift=parseNominalKetat(q.milestonePeriodId);
       q.milestonePeriodId=periodeGift!==null&&periodeGift>=0
@@ -3092,6 +3108,21 @@ function ensureState(store){
       if(q.milestoneCounted&&!(q.amount>0)){
         q.milestoneCounted=false; q.milestonePeriodId=null;
       }
+    // v255 Gift snapshot mati yang terlanjur terhitung
+    // ditarik dari periode kini, tidak hidup dari flag lama.
+    for(const q of store.queue){
+      if(q.milestoneSnapshotEligible===false
+          &&q.milestoneCounted){
+        if(q.milestonePeriodId===m.periodId){
+          if(terkumpul!==null)
+            terkumpul=Math.max(0,terkumpul-q.amount);
+          if(jumlahGift!==null)
+            jumlahGift=Math.max(0,jumlahGift-1);
+        }
+        q.milestoneCounted=false; q.milestonePeriodId=null;
+        q.milestoneLewat=true;
+      }
+    }
     // v247 Gift layak periode kini yang flag terhitungnya
     // hilang dari data rusak direkonsiliasi: masuk saat
     // aktif (tidak lewat, periode masuk kini), sudah
@@ -3418,8 +3449,10 @@ function ensureState(store){
   store.blockedEmailsHidden=[...new Set([
     ...(Array.isArray(store.blockedEmailsHidden)
       ?store.blockedEmailsHidden:[]),
-    ...store.queue.filter(q=>q.hideEmail&&q.email)
-      .map(q=>String(q.email).trim().toLowerCase())]
+    ...store.queue.filter(q=>q.hideEmail&&(q.email||q.payerEmail))
+      .flatMap(q=>[q.email,q.payerEmail])
+      .filter(e=>typeof e==='string')
+      .map(e=>e.trim().toLowerCase())]
     .filter(e=>typeof e==='string')
     .map(e=>e.trim().toLowerCase()).filter(Boolean))];
   // v254 Link terbayar pra-v253 belum punya snapshot
@@ -3483,8 +3516,17 @@ function loadStoreAsli(){
 // bekerja pada salinan ini; pengaturan, antrean, Milestone,
 // dan Subathon asli tidak tertimpa hanya karena membuka contoh.
 function buatStoreContoh(){
-  if(storeContoh) return storeContoh;
   const asli=loadStoreAsli();
+  if(storeContoh){
+    // v255 Contoh mengikuti bahasa/tema/status masuk akun
+    // kini; ganti bahasa/logout tab lain tidak meninggalkan
+    // Kontrol contoh bahasa lama + nav streamer basi.
+    storeContoh.account.language=asli.account.language;
+    storeContoh.account.theme=asli.account.theme;
+    storeContoh.account.loggedIn=asli.account.loggedIn;
+    storeContoh.account.isAdmin=asli.account.isAdmin;
+    return storeContoh;
+  }
   const contoh=structuredClone(asli);
   contoh.links={}; contoh.codes={}; contoh.queue=[];
   contoh.songNotice=null; contoh.songNoticeQueue=[];
@@ -3804,6 +3846,13 @@ function redeemCode(store, code, media, now=Date.now()){
   const link=store.links[entry.linkId];
   if(!link||typeof link!=='object')
     return fail('Kode unik tidak dikenal.');
+  // v255 Fungsi redeem menjaga sendiri: hanya link
+  // terbayar dengan kode persis ini, sekali masuk antrean.
+  if(link.status!=='terbayar'
+      ||(link.code&&link.code!==code))
+    return fail('Kode unik tidak berlaku untuk link ini.');
+  if(store.queue.some(q=>q.linkId===link.id))
+    return fail('Gift dari kode ini sudah masuk antrean.');
   Object.assign(link,normalkanSnapshotVideoGift(link,
     link.tab,link.amount));
   const mediaLink=String(media.mediaLink??link.mediaLink??'').trim();
@@ -3970,7 +4019,8 @@ function redeemCode(store, code, media, now=Date.now()){
       typeof link.milestoneSnapshotEligible==='boolean'
         ?link.milestoneSnapshotEligible:undefined,
     milestoneEntryPeriodId:
-      link.milestoneEntryPeriodId??undefined},now);
+      link.milestoneEntryPeriodId??undefined,
+    linkId:link.id},now);
   const position=store.queue.filter(q=>q.queue===item.queue).length;
   if(item.simpanLokal===false){
     pulihkanStoreDariSnapshot(store,sebelumRedeem);
@@ -4062,6 +4112,9 @@ function tandaTanganForm(form){
       // hantu (Simpan aktif + keluar ditahan).
       :el.name==='title'&&form.classList.contains('milestone-form')
         ?judulMilestoneBersih(el.value)
+      :el.name==='target'&&form.classList.contains('milestone-form')
+        ?(el.value.trim()===''?''
+          :String(parseNominalKetat(el.value)??el.value.trim()))
       :el.name==='songListMax'&&/^\d+$/.test(el.value.trim())
         ?String(Number(el.value)):el.value]));
 }
@@ -7036,8 +7089,8 @@ function enqueueGift(store, data, now=Date.now()){
         ?data.milestoneSnapshotEligible:undefined,
     milestoneEntryPeriodId:
       data.milestoneEntryPeriodId??undefined,
-    milestoneLewat:data.milestoneSnapshotEligible===false
-      ?true:undefined,
+    milestoneLewat:typeof data.milestoneSnapshotEligible==='boolean'
+      ?!data.milestoneSnapshotEligible:undefined,
     status:'menunggu',heldLimit:null,heldAt:null,
     createdAt:now,queueOrderAt:now};
   if(giftBelumDisetujui(store,item)){
@@ -7053,6 +7106,8 @@ function enqueueGift(store, data, now=Date.now()){
         ||item.milestoneEntryPeriodId===null)
       item.milestoneEntryPeriodId=store.milestone.periodId||1;
   }
+  if(typeof data.linkId==='string'&&data.linkId)
+    item.linkId=data.linkId;
   const sebelumEnqueue=structuredClone(store);
   store.queue.push(item); applyGiftEffects(store,item,now);
   item.simpanLokal=saveStore(store);
@@ -7075,7 +7130,9 @@ function applyGiftEffects(store,item,now=Date.now()){
     // gift besar masuk saat mati tidak terhitung belakangan
     // walau disetujui saat aktif; yang masuk saat aktif
     // tetap terhitung sesudah disetujui walau saat itu mati.
-    if(item.milestoneLewat===undefined)
+    if(typeof item.milestoneSnapshotEligible==='boolean')
+      item.milestoneLewat=!item.milestoneSnapshotEligible;
+    else if(item.milestoneLewat===undefined)
       item.milestoneLewat=!store.settings.milestoneOn;
     if(item.milestoneEntryPeriodId===undefined
         ||item.milestoneEntryPeriodId===null)
@@ -7094,6 +7151,8 @@ function applyGiftEffects(store,item,now=Date.now()){
   // terhitung ke periode baru sesudah disetujui, sama
   // seperti gift masuk saat mati tidak ditambahkan
   // belakangan: kelayakan + periode ditentukan saat masuk.
+  if(typeof item.milestoneSnapshotEligible==='boolean')
+    item.milestoneLewat=!item.milestoneSnapshotEligible;
   const periodeMasuk=item.milestoneEntryPeriodId;
   const masukPeriodeLama=periodeMasuk!==undefined
     &&periodeMasuk!==null
@@ -7361,18 +7420,21 @@ function giftDitahanAkanTerhitung(store){
     &&keadaanMilestoneGiftDitahan(store,q)
       ==='sesudah-disetujui');
 }
-function teksGiftDitahanReset(store,language='id'){
-  const daftar=giftDitahanAkanTerhitung(store);
-  // v253 Kode terbayar belum redeem periode ini juga
-  // disebut: redeem sesudah Reset tetap memutar gift,
-  // tidak menambah periode baru.
-  const kodeTerbayar=Object.values(store.links||{})
+function giftTerbayarBelumRedeem(store){
+  return Object.values(store.links||{})
     .filter(l=>l.status==='terbayar'&&l.code
       &&store.codes?.[l.code]&&!store.codes[l.code].used
       &&store.codes[l.code].expiresAt>Date.now()
       &&l.milestoneSnapshotEligible!==false
       &&(l.milestoneEntryPeriodId??(store.milestone.periodId||1))
         ===(store.milestone.periodId||1));
+}
+function teksGiftDitahanReset(store,language='id'){
+  const daftar=giftDitahanAkanTerhitung(store);
+  // v253 Kode terbayar belum redeem periode ini juga
+  // disebut: redeem sesudah Reset tetap memutar gift,
+  // tidak menambah periode baru.
+  const kodeTerbayar=giftTerbayarBelumRedeem(store);
   if(!daftar.length&&!kodeTerbayar.length) return '';
   const bagian=[];
   if(daftar.length){
@@ -9088,8 +9150,11 @@ function overlayTestHtml(store,step){
   if(step==='milestone'){
     const contoh=structuredClone(store);
     const draft=normalkanDraftMilestone(
-      store.overlayTest?.milestoneDraft,store.milestone,
-      store.settings.milestoneOn);
+      {...(store.overlayTest?.milestoneDraft||{}),
+        titleTersimpan:store.milestone.title,
+        targetTersimpan:store.milestone.target,
+        milestoneOnTersimpan:store.settings.milestoneOn},
+      store.milestone,store.settings.milestoneOn);
     contoh.settings={...set,milestoneOn:true};
     // v221 Tes sama pratinjau: judul apa adanya (kosong
     // disebut kosong), target tidak sah dan angka contoh
@@ -12628,10 +12693,12 @@ function bind(){
     sinkronReset();
     resetBtn?.addEventListener('click',()=>{
       if(sudahBawaan()){ sinkronReset(); return; }
+      const enReset=loadStore().account.language==='en';
       mintaKonfirmasiMengambang(resetBtn,{
-        judul:'Yakin reset?',
-        pesan:'Semua pilihan tampilan kembali ke bawaan. Tekan Simpan sesudahnya untuk menyimpan.',
-        ya:'Ya, reset',
+        judul:enReset?'Reset appearance?':'Yakin reset?',
+        pesan:enReset?'All appearance choices return to defaults. Press Save afterwards to save.'
+          :'Semua pilihan tampilan kembali ke bawaan. Tekan Simpan sesudahnya untuk menyimpan.',
+        ya:enReset?'Yes, reset':'Ya, reset',
         onYa:()=>{
       form.dataset.resetting='1';
       const pasang=(name,value)=>{
@@ -12657,7 +12724,9 @@ function bind(){
       perbaruiTombolSimpan(form);
       gulirBarisResetSimpan(form);
       tampilkanPemberitahuanMengambang(
-        'Bawaan dipasang. Tekan Simpan untuk menyimpan.','',8000,resetBtn);
+        loadStore().account.language==='en'
+          ?'Defaults applied. Press Save to save.'
+          :'Bawaan dipasang. Tekan Simpan untuk menyimpan.','',8000,resetBtn);
         }});
     });
   });
@@ -13891,7 +13960,9 @@ function bind(){
         storeAwal.milestone.lastGiftAmount,
         storeAwal.milestone.lastGiftName,
         giftDitahanAkanTerhitung(storeAwal)
-          .map(q=>[String(q.id),q.amount])]);
+          .map(q=>[String(q.id),q.amount]),
+        giftTerbayarBelumRedeem(storeAwal)
+          .map(l=>[String(l.id),l.amount])]);
       const teksDitahanAwal=teksGiftDitahanReset(
         storeAwal,storeAwal.account.language);
       mintaKonfirmasiMengambang(btn,{
@@ -13921,7 +13992,9 @@ function bind(){
               storeKini.milestone.lastGiftAmount,
               storeKini.milestone.lastGiftName,
               giftDitahanAkanTerhitung(storeKini)
-                .map(q=>[String(q.id),q.amount])])!==potretReset){
+                .map(q=>[String(q.id),q.amount]),
+              giftTerbayarBelumRedeem(storeKini)
+                .map(l=>[String(l.id),l.amount])])!==potretReset){
             mintaReset(true); return;
           }
           resetMilestone(storeKini);
@@ -15076,7 +15149,9 @@ function pulihkanKonfirmasiTerkini(btn,keadaan){
   tutupKonfirmasiMengambang(false);
   if(!btn||btn.disabled||btn.closest('[hidden]')){
     tampilkanPemberitahuanMengambang(
-      'Keadaan berubah di tab lain; konfirmasi dibatalkan. Periksa lagi.',
+      loadStore().account.language==='en'
+        ?'State changed in another tab; confirmation cancelled. Check again.'
+        :'Keadaan berubah di tab lain; konfirmasi dibatalkan. Periksa lagi.',
       'gagal',6000,btn&&btn.isConnected?btn:null);
     return false;
   }
@@ -15087,7 +15162,9 @@ function pulihkanKonfirmasiTerkini(btn,keadaan){
         ||(baru.opts?.pesan||'')!==pesanLama){
       const teks=baru.el.querySelector('#konfirmasi-pesan');
       if(teks) teks.textContent=
-        'Keadaan berubah saat halaman diperbarui. Periksa lagi: '
+        (loadStore().account.language==='en'
+          ?'State changed while the page updated. Check again: '
+          :'Keadaan berubah saat halaman diperbarui. Periksa lagi: ')
         +teks.textContent;
     }
     const tujuan=keadaan?.fokusYa
@@ -15098,7 +15175,9 @@ function pulihkanKonfirmasiTerkini(btn,keadaan){
   }
   if(document.activeElement===document.body)
     tampilkanPemberitahuanMengambang(
-      'Keadaan berubah di tab lain; konfirmasi dibatalkan. Periksa lagi.',
+      loadStore().account.language==='en'
+        ?'State changed in another tab; confirmation cancelled. Check again.'
+        :'Keadaan berubah di tab lain; konfirmasi dibatalkan. Periksa lagi.',
       'gagal',6000,btn);
   return false;
 }
