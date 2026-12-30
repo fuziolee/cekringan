@@ -4118,3 +4118,140 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   .milestone-stats .kontrol-detail b{
     font-size:clamp(13px,4.2vw,15px)}
 }
+
+/* v237 Overlay Milestone audit cek15 yang penting.
+   Keputusan user 2026-12-30: fokus kolom/elemen oranye
+   ikut desain, membalik standar anti-halo lama khusus
+   fokus. Cincin fokus oranye desain tanpa bayangan/halo
+   tertinggal saat dipencet; ceklis tetap normal 20x20
+   tanpa bayangan, fokus keyboard-nya terlihat oranye.
+   Kolom tidak sah tetap merah. Sorotan teks ikut oranye. */
+::selection{background:#fb923c;color:#111827}
+:focus-visible{outline:2px solid var(--accent);
+  outline-offset:2px;box-shadow:none}
+input:focus,textarea:focus,select:focus{
+  border-color:var(--accent);box-shadow:none}
+input:focus-visible,textarea:focus-visible,
+select:focus-visible{outline:2px solid var(--accent);
+  outline-offset:1px;border-color:var(--accent)}
+:root[data-theme="gelap"] input:focus,
+:root[data-theme="gelap"] textarea:focus,
+:root[data-theme="gelap"] select:focus{
+  border-color:var(--accent);
+  outline:2px solid var(--accent);outline-offset:1px;
+  box-shadow:none}
+:root[data-theme="gelap"] input:focus:not(.input-tidak-sah),
+:root[data-theme="gelap"] textarea:focus,
+:root[data-theme="gelap"] select:focus{box-shadow:none}
+.switch input:focus-visible+.switch-track,
+.streamer-card .switch input:focus-visible+.switch-track{
+  outline:2px solid var(--accent);outline-offset:2px;
+  box-shadow:none}
+.check input[type=checkbox]:focus-visible,
+.auth-daftar .auth-form .auth-terms
+  input[type=checkbox]:focus-visible,
+.kontrol-gift-check input:focus-visible,
+.streamer-card .check input[type=checkbox]:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px;
+  box-shadow:none}
+.auth-slug:focus-within{border-color:var(--accent);
+  box-shadow:none}
+.auth-eye:focus-visible{outline:2px solid var(--accent);
+  outline-offset:1px;box-shadow:none}
+.dropdown-button:focus,.dropdown-button:focus-visible,
+.dropdown.open .dropdown-button{
+  border-color:var(--accent);box-shadow:none}
+.dropdown-button:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+.dropdown-option:focus,.dropdown-option:focus-visible{
+  outline:2px solid var(--accent);outline-offset:-2px;
+  background:#fff7ed;box-shadow:none}
+:root[data-theme="gelap"] .dropdown-option:focus,
+:root[data-theme="gelap"] .dropdown-option:focus-visible{
+  background:#2a1a0c}
+.dropdown-option.selected:focus{background:#ffedd5}
+:root[data-theme="gelap"] .dropdown-option.selected:focus{
+  background:#4a2c16}
+.contoh-dots button:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px;
+  box-shadow:none}
+.contoh-dots button:focus-visible::before{box-shadow:none}
+.activation-chip:focus-visible,
+.accent-color-input:focus-visible,
+.kontrol-queue-scroll:focus-visible,
+.kontrol-held-scroll:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px;
+  box-shadow:none}
+.streamer-card *:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px;
+  box-shadow:none}
+.streamer-card .gift-form input:focus,
+.streamer-card .gift-form textarea:focus{
+  border-color:var(--accent);box-shadow:none}
+.streamer-card .gift-form input:focus-visible,
+.streamer-card .gift-form textarea:focus-visible{
+  outline:2px solid var(--accent);outline-offset:1px}
+[aria-invalid="true"]:focus-visible,
+input[aria-invalid="true"]:focus,
+textarea[aria-invalid="true"]:focus,
+select[aria-invalid="true"]:focus{
+  outline:2px solid #dc2626;outline-offset:1px;
+  border-color:#dc2626}
+.streamer-card .check
+  input[type=checkbox][aria-invalid="true"]:focus-visible{
+  outline:2px solid #dc2626;outline-offset:2px}
+
+/* v238 Tulisan Milestone cerah lagi: persen, jumlah uang
+   masuk, dan bar indikator memakai aksen terang murni
+   desain, tidak dicampur hitam. Terbaca di latar terang
+   maupun gelap dengan garis tepi gelap tipis, bukan
+   menggelapkan warnanya. Jumlah bertarget dan tanpa
+   target satu warna aksen yang sama di contoh panel,
+   Tes, overlay asli, Kontrol Live, dan form Milestone.
+   Contoh tetap di kolom, overlay asli tetap 480px. */
+.milestone-preview-stage-tulisan{
+  background:repeating-conic-gradient(
+    #64748b 0% 25%,#7c8da6 0% 50%) 0 0/22px 22px}
+.milestone-card.alert-bentuk-tulisan{
+  --accent-tulisan:var(--alert-accent,var(--accent));
+  color:#fff;
+  text-shadow:1px 0 0 rgba(10,17,40,.9),
+    -1px 0 0 rgba(10,17,40,.9),
+    0 1px 0 rgba(10,17,40,.9),
+    0 -1px 0 rgba(10,17,40,.9),
+    1px 1px 0 rgba(10,17,40,.9),
+    -1px -1px 0 rgba(10,17,40,.9),
+    0 2px 10px rgba(10,17,40,.75)}
+.milestone-card.alert-bentuk-tulisan .overlay-card-head span,
+.milestone-card.alert-bentuk-tulisan .milestone-jumlah,
+.milestone-card.alert-bentuk-tulisan .milestone-terkumpul{
+  color:var(--accent-tulisan)}
+.milestone-card.alert-bentuk-tulisan .progress{
+  background:rgba(15,23,42,.45);
+  box-shadow:0 0 0 1px rgba(10,17,40,.55),
+    0 2px 10px rgba(10,17,40,.45)}
+.milestone-card.alert-bentuk-tulisan .progress span{
+  background:var(--accent-tulisan)}
+
+/* v238 Aksen Milestone terang murni semua permukaan:
+   timpa campuran hitam/putih lama khusus Milestone. */
+.milestone-preview-card{
+  --accent-on-dark:var(--alert-accent,var(--accent));
+  --accent-on-light:var(--alert-accent,var(--accent))}
+.milestone-card .overlay-card-head span,
+.milestone-card .milestone-jumlah,
+.milestone-card .milestone-terkumpul,
+.kontrol-goal-amount .milestone-terkumpul,
+:root[data-theme="gelap"]
+  .kontrol-goal-amount .milestone-terkumpul{
+  color:var(--alert-accent,var(--accent))}
+.milestone-card .progress span,
+.milestone-form .kontrol-goal-progress span,
+.kontrol-goal-progress span,
+:root[data-theme="gelap"]
+  .milestone-form .kontrol-goal-progress span,
+:root[data-theme="gelap"] .kontrol-goal-progress span{
+  background:var(--alert-accent,var(--accent));
+  box-shadow:inset 0 0 0 1px rgba(17,24,39,.28)}
+.kontrol-goal-amount .milestone-terkumpul{
+  text-shadow:0 1px 0 rgba(124,45,18,.22)}
