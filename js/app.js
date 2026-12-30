@@ -71,14 +71,19 @@ function aksenTampilan(set={}){
 // sewarna. Ambang gelap v242 dilebarkan dari ekstrem saja
 // ke biru/ungu gelap (luminansi <0,18, kontras kartu gelap
 // di bawah ±3,9:1); preset dan oranye desain luminansinya
-// di atas ambang itu, tidak berubah.
+// di atas ambang itu, tidak berubah. v244 Ambang terang
+// dilebarkan dari >0,60 ke >0,45: kuning #eab308 (0,50)
+// dan hijau #84cc16 (0,48) kontrasnya hanya ±1,9:1 ke
+// putih Kontrol terang dan ikut bertepi gelap, sedangkan
+// preset hijau #22c55e (0,41) dan oranye desain (0,32)
+// tetap tanpa tepi.
 function kelasAksenEkstrem(set={}){
   const hex=aksenTampilan(set);
   const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
     .map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);
   const lum=.2126*r+.7152*g+.0722*b;
   return lum<.18?'aksen-ekstrem-gelap'
-    :lum>.60?'aksen-ekstrem-terang':'';
+    :lum>.45?'aksen-ekstrem-terang':'';
 }
 function kelasTampilan(set={}){
   const n=normalkanEnumTampilan(set);
@@ -2269,7 +2274,12 @@ function ensureState(store){
     // pertama dengan nominal terbesar.
     const keadaanAsliSalinan=new Map(store.queue.map(q=>[q,{
       amount:parseNominalKetat(q.amount)??0,
-      approved:nilaiBool(q.approved),status:q.status}]));
+      approved:nilaiBool(q.approved),status:q.status,
+      milestoneLewat:nilaiBool(q.milestoneLewat),
+      subathonLewat:nilaiBool(q.subathonLewat),
+      milestoneEntryPeriodId:parseNominalKetat(
+        q.milestoneEntryPeriodId),
+      autoplayLimitSnapshot:q.autoplayLimitSnapshot}]));
     const hasil=[];
     for(const q of store.queue){
       semuaSalinan.set(q.id,[...(semuaSalinan.get(q.id)||[]),q]);
@@ -2426,8 +2436,58 @@ function ensureState(store){
           &&salinanSemua.some(q=>
             keadaanAsliSalinan.get(q)?.status==='ditahan'))
         awal.status='ditahan';
-      const batasSalinan=salinanSemua
-        .map(q=>batasGiftBesarSah(q.autoplayLimitSnapshot))
+      // v244 Hasil gabungan duplikat dihitung ulang dari
+      // keadaan asli semua salinan, bukan urutan datangnya:
+      // salinan terhitung membuktikan gift ini memang
+      // terhitung, jadi tanda lewat salinan belum terhitung
+      // tidak tertinggal dan gift yang ditahan lalu
+      // disetujui terhitung kembali. Periode masuk mengikuti
+      // periode terhitungnya. Status akhir menang atas
+      // menunggu/diputar urutan mana pun, jadi gift selesai
+      // tidak diputar ulang hanya karena salinan menunggu
+      // datang duluan. Dilaporkan tetap menang semua.
+      const asliSemua=salinanSemua
+        .map(q=>keadaanAsliSalinan.get(q));
+      // Salinan lewat dari periode sebelum periode
+      // terhitungnya tetap aman menang (gift masuk sebelum
+      // Reset tidak terhitung ke periode baru); salinan
+      // lewat seperiode dengan salinan terhitungnya kalah,
+      // karena terhitungnya membuktikan gift itu sah.
+      awal.milestoneLewat=salinan.length
+        ?asliSemua.some(a=>a?.milestoneLewat
+          &&(a.milestoneEntryPeriodId===null
+            ||a.milestoneEntryPeriodId===undefined
+            ||a.milestoneEntryPeriodId<periodeDipakai))
+        :asliSemua.some(a=>a?.milestoneLewat);
+      if(salinan.length&&!awal.milestoneLewat)
+        awal.milestoneEntryPeriodId=periodeDipakai;
+      else{
+        const masukAsli=asliSemua
+          .map(a=>a?.milestoneEntryPeriodId)
+          .filter(v=>v!==null&&v!==undefined&&v>=0);
+        if(masukAsli.length)
+          awal.milestoneEntryPeriodId=Math.min(...masukAsli);
+      }
+      awal.subathonLewat=Number(awal.subathonAddedSeconds)>0
+        ?false:asliSemua.some(a=>a?.subathonLewat);
+      if(asliSemua.some(a=>a?.status==='dilaporkan'))
+        awal.status='dilaporkan';
+      else if(awal.approved
+          ||!asliSemua.some(a=>a?.status==='ditahan')){
+        const statusAkhir=['selesai','dilewati','dihentikan',
+          'gagal'].find(st=>asliSemua.some(a=>a?.status===st));
+        if(statusAkhir) awal.status=statusAkhir;
+        else if(asliSemua.some(a=>a?.status==='diputar'))
+          awal.status='diputar';
+        else if(asliSemua.some(a=>a?.status==='menunggu'))
+          awal.status='menunggu';
+      }
+      // v244 Batas snapshot dari keadaan asli salinan:
+      // objek pertama sudah ditimpa snapshot salinan
+      // terbaik di atas, membacanya lagi membuat batas
+      // hasil gabungan bergantung urutan salinan.
+      const batasSalinan=asliSemua
+        .map(a=>batasGiftBesarSah(a?.autoplayLimitSnapshot))
         .filter(v=>v!==null);
       if(batasSalinan.length)
         awal.autoplayLimitSnapshot=Math.min(...batasSalinan);
@@ -3938,6 +3998,11 @@ function bersihkanErrorKolom(form){
     .forEach(el=>el.remove());
   form.querySelectorAll('[data-static-error]').forEach(el=>{
     el.textContent=''; el.hidden=true;
+    // v244 Error dibersihkan = petunjuk kolomnya kembali,
+    // tidak tertinggal sembunyi dari error emoji lama.
+    const petunjuk=el.closest('label')
+      ?.querySelector('.field-hint');
+    if(petunjuk) petunjuk.hidden=false;
   });
   form.querySelectorAll('[aria-invalid="true"]').forEach(el=>{
     el.removeAttribute('aria-invalid');
@@ -11233,10 +11298,20 @@ function tandaiEmojiKolom(input){
         delete input.dataset.describedbyAwal;
       }
     }
-  }else if(statis&&/emoji/i.test(statis.textContent)){
-    statis.textContent=''; statis.hidden=true;
-    const petunjuk=wadah.querySelector('.field-hint');
-    if(petunjuk) petunjuk.hidden=false;
+  }else if(statis){
+    // v244 Petunjuk/hitungan huruf yang disembunyikan saat
+    // emoji tampil wajib kembali begitu emoji hilang,
+    // walau teks error statis sudah ditimpa alasan lain
+    // (mis. judul 41 huruf) oleh validator kolomnya.
+    // Selama error lain masih tampil petunjuk tetap
+    // sembunyi; validator kolom memulihkannya saat sah.
+    if(/emoji/i.test(statis.textContent)){
+      statis.textContent=''; statis.hidden=true;
+    }
+    if(statis.hidden||!statis.textContent.trim()){
+      const petunjuk=wadah.querySelector('.field-hint');
+      if(petunjuk) petunjuk.hidden=false;
+    }
   }
 }
 function pasangPenandaEmoji(){
@@ -12845,6 +12920,14 @@ function bind(){
             errorEl.textContent=teksError;
           if(errorEl.hidden!==sah) errorEl.hidden=sah;
         }
+        // v244 Petunjuk kolom (termasuk hitungan huruf
+        // judul) mengikuti keadaan error kolomnya sendiri:
+        // sembunyi selama error tampil, kembali begitu
+        // isian sah, tidak hilang permanen sesudah emoji
+        // bercampur error lain.
+        const petunjuk=input?.closest('label')
+          ?.querySelector('.field-hint');
+        if(petunjuk) petunjuk.hidden=!sah;
       };
       const hitungJudul=form.querySelector(
         '[data-milestone-title-count]');
