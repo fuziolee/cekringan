@@ -219,6 +219,13 @@ function durasiPesanGift(item,settings){
   return normalkanDurasiPesan(item?.textDurationSeconds,
     normalkanDurasiPesan(settings?.textDurationSeconds));
 }
+// v231 Snapshot durasi media tidak pernah melewati maksimal
+// video & lagu 15 menit, walau data masuk/rusak ekstrem.
+function normalkanDurasiMediaSnapshot(value,fallback=null){
+  const n=typeof value==='string'&&/^\d+$/.test(value.trim())
+    ?Number(value.trim()):value;
+  return Number.isInteger(n)&&n>0?Math.min(900,n):fallback;
+}
 // v147 Normalisasi kata terlarang: aksen dibuang, huruf/angka
 // pengganti dibaca, huruf berulang dirapikan. Pemeriksaan per
 // kata/frasa, bukan potongan bebas, supaya kata sah yang hanya
@@ -1106,6 +1113,8 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0,cat
       :'Draft mati, tersimpan tampil')
     :on&&!onTersimpan?(en?'Draft on, not shown yet'
       :'Draft aktif, belum tampil')
+    :!on&&adaDraft?(en?'Draft changes, still off'
+      :'Draft berubah, tetap mati')
     :!on?(en?'Off, not shown':'Mati, tidak tampil')
     :adaDraft?(en?'Follows draft above':'Ikut draft di atas')
     :(en?'Saved card shown':'Tersimpan tampil');
@@ -1136,9 +1145,12 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0,cat
   if(!on&&onTersimpan) bagianCatatan.push(en
     ?'This off state is still a draft. Until you save, viewers still see the saved card. After saving, viewers will not see this card while Milestone is off. Gifts received while it is off do not count and are not added later.'
     :'Keadaan mati ini masih draft. Selama belum disimpan, penonton masih melihat kartu tersimpan. Sesudah disimpan, penonton tidak akan melihat kartu ini selama Milestone mati. Gift yang masuk saat mati tidak terhitung dan tidak ditambahkan belakangan.');
-  else if(!on) bagianCatatan.push(en
+  else if(!on) bagianCatatan.push(adaDraft?(en
+    ?'These title/target changes are still a draft and Milestone stays off. Until you save, viewers do not see this card. Gifts received while it is off do not count and are not added later.'
+    :'Perubahan judul/target ini masih draft dan Milestone tetap mati. Selama belum disimpan, penonton tidak melihat kartu ini. Gift yang masuk saat mati tidak terhitung dan tidak ditambahkan belakangan.')
+    :(en
     ?'Milestone is off, so viewers do not see this card. Gifts received while it is off do not count and are not added later.'
-    :'Milestone mati, jadi penonton tidak melihat kartu ini. Gift yang masuk saat mati tidak terhitung dan tidak ditambahkan belakangan.');
+    :'Milestone mati, jadi penonton tidak melihat kartu ini. Gift yang masuk saat mati tidak terhitung dan tidak ditambahkan belakangan.'));
   else if(on&&!onTersimpan) bagianCatatan.push(en
     ?'This on state is still a draft. Until you save, viewers do not see this card yet. After saving, viewers will see this card on the overlay.'
     :'Keadaan aktif ini masih draft. Selama belum disimpan, penonton belum melihat kartu ini. Sesudah disimpan, penonton akan melihat kartu ini di overlay.');
@@ -1288,6 +1300,24 @@ function antreanTujuan(tab){ return tab==='lagu'?'lagu':'utama'; }
 function durasiAntreanGift(tab,amount,settings){
   return tab==='teks'?normalkanDurasiPesan(settings?.textDurationSeconds):durasiMedia(amount,settings);
 }
+// v231 Perkiraan antrean memakai perkiraan TTS yang sama
+// dengan overlay (teks bacaan utuh + kecepatan snapshot),
+// bukan potongan panjang pesan yang meremehkan TTS panjang.
+function durasiAntreanItem(store,q){
+  const setSuara=pengaturanSuaraGift(store,q);
+  const tts=q.ttsEligible?Math.ceil(perkiraanTtsMs(
+    potonganBacaanPesan(q,setSuara,namaStreamerGift(store,q)),
+    setSuara.ttsRate)/1000):0;
+  if(q.tab==='teks') return Math.max(
+    durasiPesanGift(q,store.settings),tts?tts+2:0);
+  let d=normalkanDurasiMediaSnapshot(q.durationSeconds,
+    durasiAntreanGift(q.tab,q.amount,store.settings));
+  if(q.tab==='video'){
+    d+=tts;
+    if(parseMediaLink(q.mediaLink||'')?.kind!=='tiktok-pendek')d+=10;
+  }
+  return d;
+}
 function infoAntrean(store,tab,now=Date.now(),termasukContoh=false){
   ensureState(store);
   const queue=antreanTujuan(tab);
@@ -1310,17 +1340,13 @@ function infoAntrean(store,tab,now=Date.now(),termasukContoh=false){
     }
     return false;
   });
-  const durItem=q=>{
-    const tts=q.ttsEligible
-      ?Math.max(4,Math.ceil(String(q.message||'').length/14)+3):0;
-    if(q.tab==='teks') return Math.max(durasiPesanGift(q,store.settings),tts?tts+2:0);
-    let d=q.durationSeconds||durasiAntreanGift(q.tab,q.amount,store.settings);
-    if(q.tab==='video'){
-      d+=tts;
-      if(parseMediaLink(q.mediaLink||'')?.kind!=='tiktok-pendek')d+=10;
-    }
-    return d};
-  const estimatedWaitSeconds=(playing?sisaDetik(playing,false,now):0)
+  const durItem=q=>durasiAntreanItem(store,q);
+  const lewatPlaying=playing?Math.max(0,((playing.pausedAt||now)
+    -(playing.startedAt||now))/1000):0;
+  const sisaPlaying=playing?Math.max(0,durItem(playing)
+    -(playing.tab==='video'&&lewatPlaying>=10?10:0)
+    -lewatPlaying):0;
+  const estimatedWaitSeconds=sisaPlaying
     +waiting.concat(heldItems).reduce((sum,q)=>sum+durItem(q),0)
     +reserved.reduce((sum,l)=>sum+durItem(l),0);
   return {queue,playing:!!playing,playingItem:playing,waitingCount:waiting.length,heldCount:heldItems.length,unpaidCount:reserved.filter(l=>l.status==='menunggu-bayar').length,paidReservedCount:reserved.filter(l=>l.status==='terbayar').length,paused:queue==='lagu'
@@ -1500,6 +1526,12 @@ function draftTampilanDariForm(){
 // bukan setting tersimpan lama. Snapshot hanya untuk tes.
 function normalkanDraftPesan(draft,fallback={},profileName=''){
   const data=draft||fallback;
+  const durasiMentah=data.textDurationRaw!==undefined
+    ?data.textDurationRaw:data.textDurationSeconds;
+  const durasiSah=data.textDurationSah!==undefined
+    ?!!data.textDurationSah
+    :durasiMentah===undefined
+      ||normalkanDurasiPesan(durasiMentah,null)!==null;
   const rate=Number(data.ttsRate), volume=Number(data.ttsVolume);
   const minTts=parseNominalKetat(data.minTts);
   return {ttsOn:data.ttsOn===true||data.ttsOn==='true',
@@ -1512,6 +1544,12 @@ function normalkanDraftPesan(draft,fallback={},profileName=''){
     minTts:minTts&&minTts>=2000?minTts:DEFAULTS.minTts,
     textDurationSeconds:normalkanDurasiPesan(
       data.textDurationSeconds,
+      normalkanDurasiPesan(fallback.textDurationSeconds)),
+    textDurationSah:durasiSah,
+    textDurationMentah:durasiMentah===undefined?''
+      :String(durasiMentah),
+    textDurationTersimpan:normalkanDurasiPesan(
+      data.textDurationTersimpan,
       normalkanDurasiPesan(fallback.textDurationSeconds)),
     profileName:String(data.profileName||profileName||'')};
 }
@@ -1885,7 +1923,25 @@ function ensureState(store){
       q.status=giftBelumDisetujui(store,q)
           &&statusSah!=='dilaporkan'
         ?'ditahan':statusSah;
+      if(q.tab==='teks'){
+        // Gift lama sebelum v230 dijanjikan tampil 10 detik.
+        if(normalkanDurasiPesan(q.textDurationSeconds,null)===null)
+          q.textDurationSeconds=10;
+        q.durationSeconds=null;
+      }else q.durationSeconds=
+        normalkanDurasiMediaSnapshot(q.durationSeconds);
     });
+  }
+  for(const link of Object.values(store.links)){
+    if(!link||typeof link!=='object') continue;
+    // v231 Link lama sebelum v230 tidak punya snapshot
+    // durasi pesan: janjinya 10 detik, bukan setting terbaru
+    // saat redeem. Snapshot media ekstrem dibatasi 900.
+    if(normalkanDurasiPesan(link.textDurationSeconds,null)===null)
+      link.textDurationSeconds=10;
+    if(link.tab&&link.tab!=='teks')
+      link.durationSeconds=
+        normalkanDurasiMediaSnapshot(link.durationSeconds);
   }
   // v225/v227 Satu gift satu entri: duplikat id yang sama
   // dari data rusak dibuang, dan salinan yang terlanjur
@@ -2959,13 +3015,19 @@ function bacaDrafOverlaySesi(){
   try{
     const data=JSON.parse(sessionStorage.getItem(kunciDrafOverlay()));
     if(!Array.isArray(data)) return [];
+    const namaSah=n=>typeof n==='string'
+      &&/^[A-Za-z][A-Za-z0-9_-]*$/.test(n);
     return data.filter(d=>d&&d.pemilik
       &&String(d.pemilik).trim().toLowerCase()
         ===pemilikAkunKini()
       &&KELAS_FORM_OVERLAY.includes(d.kelas)
       &&Array.isArray(d.fields)&&Array.isArray(d.itemLists)
-      &&d.fields.every(f=>f&&typeof f.name==='string')
-      &&d.itemLists.every(f=>f&&typeof f.name==='string'));
+      &&d.fields.every(f=>f&&namaSah(f.name)
+        &&['string','number','boolean'].includes(typeof f.value)
+        &&(f.checked===undefined||typeof f.checked==='boolean'))
+      &&d.itemLists.every(f=>f&&namaSah(f.name)
+        &&(f.values===undefined||(Array.isArray(f.values)
+          &&f.values.every(v=>typeof v==='string')))));
   }catch(e){ return []; }
 }
 function simpanDrafOverlaySesi(){
@@ -3829,9 +3891,21 @@ function validasiFormSimpan(form){
     if(salah.length&&!hanyaMematikan){
       tampilkanErrorKolomSemua(form,salah); return false; }
     if(hanyaMematikan){
-      valid={ok:true,title:storeKini.milestone.title,
-        target:storeKini.milestone.target,
+      // v231 Hanya kolom yang tidak sah yang tidak ikut
+      // disimpan. Kolom lain yang sah dan benar-benar diubah
+      // tetap disimpan bersama toggle mati, tidak dibuang.
+      const judulSah=cekJudul.ok, targetSah=cekTarget.ok;
+      valid={ok:true,
+        title:judulSah&&nilai.diubah.title
+          ?cekJudul.title:storeKini.milestone.title,
+        target:targetSah&&nilai.diubah.target
+          ?cekTarget.target:storeKini.milestone.target,
         milestoneOn:false,konflikAwal:nilai.konflikAwal,
+        kolomDiubah:{milestoneOn:true,
+          title:judulSah&&nilai.diubah.title,
+          target:targetSah&&nilai.diubah.target},
+        tidakSahKolom:[!judulSah?'title':null,
+          !targetSah?'target':null].filter(Boolean),
         nilaiTersimpan:{milestoneOn:true,
           title:storeKini.milestone.title,
           target:storeKini.milestone.target},
@@ -4107,7 +4181,7 @@ function toggleHtml(name,label,checked,className=''){
  // Rp10.000/detik + gift Rp2.000 dulu tampil dan diputar 0 detik).
 function durasiMedia(amount,settings={}){
   const price=Math.max(1,Number(settings.pricePerSecond)||DEFAULTS.pricePerSecond);
-  const max=Math.max(1,Number(settings.maxDuration)||DEFAULTS.maxDuration);
+  const max=Math.min(900,Math.max(1,Number(settings.maxDuration)||DEFAULTS.maxDuration));
   return Math.min(max,Math.max(1,Math.floor((Number(amount)||0)/price)));
 }
 function catalogHtml(tab){
@@ -4561,6 +4635,11 @@ async function syncSupabaseSession(session){
     saveStore(store);
   }
   const client=getSupabase();
+  const awalSinkron=structuredClone({
+    profile:loadStoreAsli().profile,
+    settings:loadStoreAsli().settings,
+    bannedWords:loadStoreAsli().bannedWords,
+    subathon:loadStoreAsli().subathon});
   try{
     const {streamer,settings}=await ensureStreamerProfile(client,session.user);
     if(token!==tokenSinkronSesi) return loadStore();
@@ -4569,7 +4648,25 @@ async function syncSupabaseSession(session){
         &&kini.account.id!==session.user.id) return kini;
     // v229 Gift/Reset/judul/target yang berubah selama
     // profil dibaca tidak tertimpa store awal sinkron.
-    return applyStreamerRows(kini,session.user,streamer,settings);
+    // v231 Simpan yang berhasil selama sinkron lambat juga
+    // tidak ditimpa nilai server lama: kolom yang berubah
+    // lokal sejak sinkron mulai dipertahankan.
+    const sebelumTerap=structuredClone({
+      profile:kini.profile,settings:kini.settings,
+      bannedWords:kini.bannedWords,subathon:kini.subathon});
+    const hasil=applyStreamerRows(kini,session.user,streamer,settings);
+    for(const bagian of ['profile','settings','subathon'])
+      for(const kunci of new Set([
+        ...Object.keys(awalSinkron[bagian]||{}),
+        ...Object.keys(sebelumTerap[bagian]||{})]))
+        if(JSON.stringify(sebelumTerap[bagian]?.[kunci])
+            !==JSON.stringify(awalSinkron[bagian]?.[kunci]))
+          hasil[bagian][kunci]=structuredClone(
+            sebelumTerap[bagian][kunci]);
+    if(JSON.stringify(sebelumTerap.bannedWords)
+        !==JSON.stringify(awalSinkron.bannedWords))
+      hasil.bannedWords=structuredClone(sebelumTerap.bannedWords);
+    saveStore(hasil); return hasil;
   }catch(e){
     if(token!==tokenSinkronSesi) return loadStore();
     const kini=loadStoreAsli();
@@ -4586,8 +4683,10 @@ async function initSupabaseAuth(){
   const client=getSupabase();
   if(!client||supabaseReady) return;
   supabaseReady=true;
-  const {data}=await client.auth.getSession();
-  await syncSupabaseSession(data.session);
+  const {data,error}=await client.auth.getSession();
+  // v231 Error membaca sesi bukan bukti sudah keluar:
+  // data lokal tidak direset hanya karena koneksi gagal.
+  if(!error) await syncSupabaseSession(data.session);
   client.auth.onAuthStateChange(async(_event,session)=>{
     await syncSupabaseSession(session);
     // v123 Sinkron sesi tidak menggambar ulang halaman Overlay
@@ -4624,10 +4723,16 @@ async function resetPasswordSupabase(email,client=getSupabase()){
 }
 async function signOutSupabase(){
   const client=getSupabase();
-  if(client) await client.auth.signOut();
+  if(client){
+    try{
+      const {error}=await client.auth.signOut();
+      if(error) return {ok:false,error};
+    }catch(error){ return {ok:false,error}; }
+  }
   const store=loadStore();
   resetDataStreamerLokal(store);
   saveStore(store);
+  return {ok:true};
 }
 // Simpan profil/pengaturan streamer ke Supabase bila sedang masuk.
 // v123 Hanya kolom bagian form yang disimpan yang dikirim, jadi
@@ -4819,7 +4924,16 @@ function updateNav(store,route=''){
   // sesudahnya. Ya baru sign out; izin keluar dipasang tepat
   // sebelum alamat berubah supaya guard render tidak menahan.
   if(keluar) keluar.onclick=()=>{
-    const keluarAkun=async()=>{ await signOutSupabase();
+    const keluarAkun=async()=>{
+      const hasil=await signOutSupabase();
+      if(!hasil.ok){
+        beriTahuGagal('[data-nav="keluar"]',
+          loadStore().account.language==='en'
+            ?'Sign out failed and your session may still be active. Check your connection, then press Sign out again.'
+            :'Keluar gagal dan sesimu mungkin masih aktif. Periksa koneksi, lalu tekan Keluar lagi.',
+          keluar);
+        return;
+      }
       izinkanKeluarDraft=true; location.hash='#/'; render(); };
     if(!konfirmasiKeluarDraft(keluar,keluarAkun)) keluarAkun();
   };
@@ -5464,8 +5578,8 @@ function enqueueGift(store, data, now=Date.now()){
       ?data.manualLinkOnSnapshot:linkKhususAktif(store.settings,tabGift),
     queue:antreanTujuan(tabGift),
     durationSeconds:tabGift==='teks'?null
-      :(Number.isInteger(data.durationSeconds)&&data.durationSeconds>0
-        ?data.durationSeconds:durasiMedia(data.amount,store.settings)),
+      :normalkanDurasiMediaSnapshot(data.durationSeconds,
+        durasiMedia(data.amount,store.settings)),
     autoplayLimitSnapshot:batasGiftBesarSah(
       data.autoplayLimitSnapshot)??store.settings.autoplayLimit,
     videoSettings:data.videoSettings||snapshotVideoGift(store,tabGift,data.amount).videoSettings,
@@ -5614,6 +5728,10 @@ function majukanSongNotice(store,now=Date.now(),tampil=true){
   }else if(n && !tampil && n.shownAt){
     n.remainingMs=Math.max(0,(n.expiresAt||now)-now);
     n.shownAt=null; n.expiresAt=null; n.requestedAt=now;
+  }else if(n && !tampil && !n.shownAt){
+    // Menunggu di belakang alert/Tes tidak menghabiskan
+    // batas tunggu notif.
+    n.requestedAt=now;
   }
   return n?songNoticeItem(store,n):null;
 }
@@ -5824,7 +5942,13 @@ function claimSong(store,now=Date.now()){
 // Sisa detik gift/lagu yang sedang diputar, untuk Kontrol Live.
 function sisaDetik(item,paused=false,now=Date.now()){
   if(!item) return null;
-  const total=item.tab==='teks'?durasiPesanGift(item):(item.durationSeconds||0);
+  const total=item.tab==='teks'
+    ?Math.max(durasiPesanGift(item),item.ttsEligible
+      ?Math.ceil(perkiraanTtsMs(potonganBacaanPesan(item,
+        item.ttsSettings||{},
+        item.ttsSettings?.profileName||''),
+        item.ttsSettings?.ttsRate)/1000)+2:0)
+    :(normalkanDurasiMediaSnapshot(item.durationSeconds,0)||0);
   if(item.status!=='diputar' || !item.startedAt) return total;
   // v174 Fase TTS sebelum video belum mengurangi durasi
   // video. Timer video baru jalan dari videoStartedAt.
@@ -6234,7 +6358,14 @@ function applyControl(store, action, now=Date.now()){
   }
   else if(action==='lanjut-pesan'){
     if(item && item.tab==='teks' && c.paused){ c.paused=false;
-      if(item.pausedAt&&item.startedAt) item.startedAt+=now-item.pausedAt;
+      if(item.pausedAt!=null&&item.startedAt!=null){
+        item.startedAt+=now-item.pausedAt;
+        // v231 Jeda di tengah TTS dibekukan: waktu Pause
+        // tidak memakan durasi tampil pesan.
+        if(item.ttsStartedAt!=null&&!item.ttsFinishedAt)
+          item.ttsPausedMs=(Number(item.ttsPausedMs)||0)
+            +Math.max(0,now-item.pausedAt);
+      }
       item.pausedAt=null; }
   }
   // Ulangi: overlay membacakan lagi pesan yang sedang
@@ -6277,7 +6408,7 @@ function applyControl(store, action, now=Date.now()){
         item.resumeSeconds=posisi;
         // Gift yang tergeser di fase TTS belum selesai
         // dibacakan; baca dari awal saat gilirannya kembali.
-        if(item.ttsStartedAt&&!item.ttsFinishedAt){
+        if(item.ttsStartedAt!=null&&!item.ttsFinishedAt){
           item.ttsStartedAt=null; item.ttsFinishedAt=null;
         }
         item.videoStartedAt=null;
@@ -6829,7 +6960,11 @@ function jadwalkanStatusOverlayPengaturan(){
 function overlaySibuk(store){
   ensureState(store);
   const gift=currentGift(store), lagu=store.settings.songOn?currentSong(store):null;
+  const notif=store.songNotice?.shownAt
+    &&store.songNotice.expiresAt>Date.now()
+    ?songNoticeItem(store,store.songNotice):null;
   return !!((gift&&!giftContohSeed(gift))||(lagu&&!giftContohSeed(lagu))
+    ||(notif&&!giftContohSeed(notif))
     ||heldGiftsAsli(store).length||heldExampleAktif(store));
 }
 // v111 Bentuk alert berlaku juga Milestone dan Subathon:
@@ -7091,10 +7226,15 @@ function overlayTestHtml(store,step){
   const linkTes=on=>on?'<p class="manual-link">https://youtube.com/watch?v=contoh</p>':'';
   if(step==='teks'){
     const contoh=contohPesanTes(store);
+    const enTes=store.account?.language==='en';
+    const catatanDurasi=contoh.draft.textDurationSah===false
+      ?`<p class="milestone-catatan">${enTes
+        ?`Message duration is not valid yet; the test uses the saved ${contoh.draft.textDurationTersimpan} seconds.`
+        :`Durasi tampil pesan belum sah, Tes memakai durasi tersimpan ${contoh.draft.textDurationTersimpan} detik.`}</p>`:'';
     return `<div class="${alertCls}">
       ${alertHeadHtml(contoh.item.name,contoh.item.amount)}
       ${linkTes(set.textManualLinkOn!==false)}
-      <p class="alert-message">“${esc(contoh.item.message)}”</p></div>`;
+      <p class="alert-message">“${esc(contoh.item.message)}”</p>${catatanDurasi}</div>`;
   }
   // v109 Nama+nominal di bawah video, sama seperti contoh
   // alert di Overlay Umum dan alert video asli.
@@ -7259,7 +7399,13 @@ pages.overlay=function(contoh=false){
       saveStore(store);
     }
     const testStep=sibuk||!store.overlayTest?null:overlayTestStep(store);
-    if(testStep) return `<div class="overlay-stage overlay-test" style="--alert-accent:${store.overlayTest.appearanceDraft?.alertAccent||store.settings.alertAccent}" data-overlay-test="${testStep}">${overlayTestHtml(store,testStep)}</div>`;
+    if(testStep){
+      const noticeSebelumTes=JSON.stringify(
+        [store.songNotice,store.songNoticeQueue]);
+      majukanSongNotice(store,Date.now(),false);
+      if(JSON.stringify([store.songNotice,store.songNoticeQueue])
+          !==noticeSebelumTes) saveStore(store);
+      return `<div class="overlay-stage overlay-test" style="--alert-accent:${store.overlayTest.appearanceDraft?.alertAccent||store.settings.alertAccent}" data-overlay-test="${testStep}">${overlayTestHtml(store,testStep)}</div>`; }
     if(store.overlayTest && store.overlayTest.startedAt && !sibuk && !overlayTestStep(store)){
       store.overlayTest=null;
       store.overlayTestStatus={state:'selesai',at:Date.now()};
@@ -7333,7 +7479,7 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
   // tipografi menyusut bertingkat, pesan tetap utuh, bukan
   // terpotong. Ditentukan sebelum ruang penggerak diukur.
   stage.querySelectorAll('.alert-card,.song-notice').forEach(el=>{
-    el.classList.remove('alert-pendek','alert-pendek-2');
+    el.classList.remove('alert-pendek','alert-pendek-2','alert-pendek-3');
   });
   // v209 Penyusutan alert dari ruang bebas sesudah kartu
   // tetap + gift besar + lantai inti lagu dihitung, bukan
@@ -7348,6 +7494,7 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
       if(media) media.style.removeProperty('width');
       if(el.scrollHeight>target) el.classList.add('alert-pendek');
       if(el.scrollHeight>target) el.classList.add('alert-pendek-2');
+      if(el.scrollHeight>target) el.classList.add('alert-pendek-3');
       if(media&&el.scrollHeight>target){
         const tinggiMedia=media.offsetHeight;
         const baru=Math.max(72,tinggiMedia-(el.scrollHeight-target));
@@ -7355,6 +7502,7 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
       }
     });
   };
+  stage.classList.toggle('overlay-pendek',rectStage.height<430);
   const tetap=[...stage.querySelectorAll(
     '.milestone-card,.subathon-card,.song-stack')];
   // Kartu tetap HP disusun dari tinggi aslinya: Milestone
@@ -7393,10 +7541,10 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
       // v210 Kartu lagu memakai ruang tersisa sesudah kartu
       // tetap atas; alert/notif tetap di posisi pilihan
       // streamer walau menutup kartu ini.
-      susutkanAlert(Math.max(120,rectStage.height-24));
       lagu.style.maxHeight=Math.max(0,
         rectStage.height-bawahTetap-tepi)+'px';
     }
+    susutkanAlert(Math.max(120,rectStage.height-24));
   }
   // v205 Kartu daftar lagu: baris berikutnya yang tampil
   // dihitung dari tinggi asli kartu/ruang yang tersedia,
@@ -7463,12 +7611,21 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
   const stackLagu=stage.querySelector('.song-stack');
   const kartuLagu=stackLagu?.querySelector('.song-card');
   const daftarLagu=kartuLagu?.querySelector('.song-next');
+  if(stackLagu&&kartuLagu){
+    const maksAwal=parseFloat(getComputedStyle(stackLagu).maxHeight);
+    const ruangAwal=Number.isFinite(maksAwal)&&maksAwal>0
+      ?maksAwal:stackLagu.clientHeight;
+    kartuLagu.classList.remove('lagu-pendek','lagu-pendek-2');
+    if(kartuLagu.scrollHeight>ruangAwal+1)
+      kartuLagu.classList.add('lagu-pendek');
+    if(kartuLagu.scrollHeight>ruangAwal+1)
+      kartuLagu.classList.add('lagu-pendek-2');
+  }
   if(stackLagu&&kartuLagu&&daftarLagu){
     const baris=[...daftarLagu.querySelectorAll('.song-next-row')];
     const penanda=kartuLagu.querySelector('[data-song-next-more]');
     const total=Number(kartuLagu.dataset.totalBerikutnya||baris.length);
     const daftarSembunyi=getComputedStyle(daftarLagu).display==='none';
-    kartuLagu.classList.remove('lagu-pendek','lagu-pendek-2');
     baris.forEach(r=>{ r.style.display='grid'; });
     if(penanda) penanda.style.display='none';
     // v206 Ruang adalah tinggi maksimum yang tersedia untuk
@@ -8790,6 +8947,7 @@ async function startOverlayPlayback(){
     overlayState.finishAction=null;
     tandaiMulai();
     const started=Date.now();
+    const jedaTtsAwal=Number(item.ttsPausedMs)||0;
     const bacaan=potonganBacaanPesan(item,setSuara,namaStreamer);
     overlayState.speakingKey='gift:'+item.id;
     // Tampilan menunggu bacaan benar-benar selesai, bukan
@@ -8800,11 +8958,15 @@ async function startOverlayPlayback(){
     overlayState.speakingKey=null;
     if(!masihSama()) return;
     tandaiSelesai();
-    const total=textDisplayMs(Date.now()-started,durasiPesanGift(item,store.settings));
-    scheduleOverlayFinish(Math.max(2000,total-(Date.now()-started)));
+    const segarJeda=loadStore().queue.find(q=>q.id===item.id);
+    const aktifMs=Math.max(0,Date.now()-started
+      -Math.max(0,(Number(segarJeda?.ttsPausedMs)||0)-jedaTtsAwal));
+    const total=textDisplayMs(aktifMs,durasiPesanGift(item,store.settings));
+    scheduleOverlayFinish(Math.max(2000,total-aktifMs));
   }else if(sudahMulai&&item.ttsStartedAt&&!item.ttsFinishedAt){
     // Reload di tengah bacaan pesan: tidak dibaca ulang.
-    const berlalu=Date.now()-item.ttsStartedAt;
+    const berlalu=Math.max(0,(item.pausedAt||Date.now())
+      -item.ttsStartedAt-(Number(item.ttsPausedMs)||0));
     const bacaan=potonganBacaanPesan(item,setSuara,namaStreamer);
     const total=textDisplayMs(perkiraanTtsMs(bacaan,setSuara.ttsRate),durasiPesanGift(item,store.settings));
     scheduleOverlayFinish(Math.max(2000,total-berlalu));
@@ -11717,9 +11879,12 @@ function bind(){
               :(efektif.target
                 ?`Milestone akan ${efektif.milestoneOn?'aktif':'mati'}, judul “${efektif.title}”, target ${rp(efektif.target)}. Terkumpul tetap ${terkumpulKini}.`
                 :`Milestone akan ${efektif.milestoneOn?'aktif':'mati'}, judul “${efektif.title}”, tanpa target (hanya jumlah gift masuk). Terkumpul tetap ${terkumpulKini}.`))
-            +(validSimpan.hanyaMematikan?(enSimpan
-              ?' The invalid title/target in the form is not saved; fix it later before turning Milestone back on.'
-              :' Judul/target tidak sah di form tidak ikut disimpan; perbaiki nanti sebelum Milestone dinyalakan lagi.'):'')
+            +(validSimpan.hanyaMematikan?(()=>{const kol=validSimpan.tidakSahKolom||[];
+              const nama=enSimpan?kol.map(k=>k==='title'?'title':'target').join(' and ')
+                :kol.map(k=>k==='title'?'judul':'target').join(' dan ');
+              return enSimpan
+                ?` The invalid ${nama} in the form is not saved; fix it later before turning Milestone back on.`
+                :` ${nama.charAt(0).toUpperCase()+nama.slice(1)} tidak sah di form tidak ikut disimpan; perbaiki nanti sebelum Milestone dinyalakan lagi.`;})():'')
             +(konflik.length?(enSimpan
               ?' Another tab changed the same Milestone field after your draft started. Their value above will be kept; check your draft, then save again.'
               :' Tab lain mengubah kolom Milestone yang sama sesudah draftmu dimulai. Nilai tab lain di atas dipertahankan; periksa draftmu, lalu simpan lagi.'):'');})()
@@ -11873,8 +12038,7 @@ function bind(){
       store.milestone.title=valid.title;
       store.milestone.target=valid.target;
       store._milestoneKolomDiubah=valid.hanyaMematikan
-        ?{milestoneOn:true,title:false,target:false}
-        :nilai.diubah;
+        ?valid.kolomDiubah:nilai.diubah;
       await simpanPengaturanServer(store,'.milestone-form'); return;
     }
     if(form.classList.contains('subathon-form')){
@@ -12048,7 +12212,8 @@ function tangkapDrafOverlay(termasukSesi=true){
     awal:formSimpanAwal.get(kelas)||null,
     itemLists:[...form.querySelectorAll('[data-item-field]')].map(field=>({
       name:field.dataset.itemField,
-      html:field.querySelector('.item-list')?.innerHTML||''})),
+      values:[...field.querySelectorAll('.item-list input')]
+        .map(input=>input.value)})),
     fields:[...form.querySelectorAll('input[name],select[name],textarea[name]')]
       .filter(el=>el.type!=='file')
       .map(el=>({name:el.name,type:el.type,value:el.value,checked:el.checked}))
@@ -12090,20 +12255,34 @@ function pulihkanDrafOverlay(draf){
         const parsed=JSON.parse(simpan.awal);
         awalSah=Array.isArray(parsed)&&parsed.every(
           x=>Array.isArray(x)&&x.length===2
-            &&typeof x[0]==='string');
+            &&/^[A-Za-z][A-Za-z0-9_-]*$/.test(x[0])
+            &&['string','number','boolean'].includes(typeof x[1]));
       }catch(e){}
     }
     if(!formSimpanAwal.has(simpan.kelas))
       formSimpanAwal.set(simpan.kelas,awalSah?simpan.awal
         :tandaTanganForm(form));
     for(const daftar of simpan.itemLists){
-      const wadah=form.querySelector(`[data-item-field="${daftar.name}"] .item-list`);
-      if(wadah&&daftar.html) wadah.innerHTML=daftar.html;
+      if(!Array.isArray(daftar.values)) continue;
+      const field=[...form.querySelectorAll('[data-item-field]')]
+        .find(el=>el.dataset.itemField===daftar.name);
+      const wadah=field?.querySelector('.item-list');
+      if(!field||!wadah) continue;
+      const maks=Number(field.dataset.itemMax||0);
+      const nilai=daftar.values.slice(0,maks||100);
+      wadah.innerHTML=(nilai.length?nilai:['']).map((v,i)=>
+        itemColHtml(daftar.name,v,{type:field.dataset.itemType,
+          placeholder:field.dataset.itemPlaceholder,
+          label:field.dataset.itemLabel,
+          language:field.dataset.itemLanguage,index:i})).join('');
+      perbaruiItemList(field);
     }
     const hitung={};
     for(const field of simpan.fields){
       const urut=hitung[field.name]=(hitung[field.name]||0)+1;
-      const el=[...form.querySelectorAll(`[name="${field.name}"]`)][urut-1];
+      const el=[...form.querySelectorAll(
+        'input[name],select[name],textarea[name]')]
+        .filter(x=>x.name===field.name)[urut-1];
       if(!el||el.type==='file') continue;
       const berubah=el.type==='checkbox'||el.type==='radio'
         ? el.checked!==field.checked : el.value!==field.value;
@@ -12783,4 +12962,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,normalkanDurasiPesan,durasiPesanGift,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMediaSnapshot,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
