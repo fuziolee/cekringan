@@ -1136,7 +1136,7 @@ body.kontrol-mode .wrap{max-width:none;width:100%;margin:0;padding:12px 14px 16p
   .sidebar nav a[aria-current="page"],.sidebar nav a.btn[aria-current="page"]{
     background:var(--accent);color:#fff;box-shadow:none}
   .sidebar nav a:focus-visible,.sidebar nav button:focus-visible{
-    outline:2px solid rgba(148,163,184,.8);outline-offset:-2px;box-shadow:none}
+    outline:2px solid var(--accent);outline-offset:-2px;box-shadow:none}
   .sidebar nav [data-nav="keluar"]{margin-top:0;border-top:0;padding-top:7px}
 }
 
@@ -4428,8 +4428,7 @@ select[aria-invalid="true"]:focus{
   margin-top:0}
 .overlay-panel label{margin-top:10px}
 .overlay-panel .toggle-row{margin-top:0}
-.overlay-panel label input:not([type="range"])
-  :not([type="checkbox"]):not([type="file"]),
+.overlay-panel label input:not([type="range"]):not([type="checkbox"]):not([type="file"]),
 .overlay-panel label select,
 .overlay-panel label textarea,
 .overlay-panel label .dropdown,
@@ -4463,11 +4462,98 @@ select[aria-invalid="true"]:focus{
 .overlay-panel .subathon-form h3{margin:10px 0 0}
 .overlay-panel .overlay-calc-result{
   margin:4px 0 0;font-size:13.5px;line-height:1.4}
-.overlay-panel .overlay-mini-note:not(.manual-link-note)
-  :not(.song-price-note):not(.milestone-activate-note){
+.overlay-panel .overlay-mini-note:not(.manual-link-note):not(.song-price-note):not(.milestone-activate-note){
   margin:4px 0 0;font-size:13.5px;line-height:1.4}
 .overlay-panel .link-bagian p,
 .overlay-panel .kontrol-qr p{
   margin:4px 0;font-size:13.5px;line-height:1.4}
 .overlay-panel .overlay-actions,
 .overlay-panel .activation-summary{margin-top:10px}
+
+/* v250 Overlay Milestone audit cek23 yang penting.
+   Standar jarak v249 benar-benar berlaku sama di semua
+   halaman Overlay: aturan lama ber-ID per halaman tidak
+   lagi mengalahkan standar (padding kartu 14px, toggle
+   40px, label ke kolom 5px, teks penjelasan toggle rapat
+   1px ke toggle tujuannya, petunjuk/error 4px, antar
+   kolom/baris Simpan 10px). Selector v249 yang terpotong
+   baris sampai jadi turunan juga diperbaiki di tempatnya.
+   Fokus nav bawah HP oranye desain; pil terpilih oranye
+   diberi pemisah putih tipis di dalam supaya garis
+   oranyenya tetap terlihat, tanpa bayangan tertinggal. */
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  .card{padding-top:14px;padding-bottom:14px}
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  .toggle-row,
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  :is(.gift-queue-form,.appearance-form,
+  .text-settings-form,.video-settings-form,
+  .song-settings-form,.milestone-form,.subathon-form)
+  >.toggle-row{min-height:40px;padding:5px 0;margin-top:0}
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  :is(.gift-queue-form,.appearance-form,
+  .text-settings-form,.video-settings-form,
+  .song-settings-form,.milestone-form,.subathon-form)
+  >.toggle-row:first-child,
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  .card>h2+.toggle-row{padding-top:0}
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  :is(.gift-queue-form,.appearance-form,
+  .text-settings-form,.video-settings-form,
+  .song-settings-form,.milestone-form,.subathon-form)
+  >:is(.manual-link-toggle,.song-activate-toggle,
+  .milestone-activate-toggle,.gift-closed-toggle){
+  border-bottom:0;padding-bottom:2px}
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  :is(.manual-link-note,.song-price-note,
+  .milestone-activate-note,.gift-closed-note){
+  margin:1px 0 4px;padding:0 64px 6px 0}
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  label input:not([type="range"]):not([type="checkbox"]):not([type="file"]),
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  label select,
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  label textarea,
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  label .dropdown,
+#overlay-panel-lagu .song-settings-form
+  .song-list-max-field input{margin-top:5px}
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  :is(.field-hint,.field-warning,.field-error,
+  .alert-sound-note){margin-top:4px;line-height:1.35}
+:is(#overlay-panel-umum,#overlay-panel-teks,
+  #overlay-panel-video,#overlay-panel-lagu,
+  #overlay-panel-milestone,#overlay-panel-subathon)
+  :is(.overlay-two,.overlay-three,.overlay-five,
+  .item-field,.overlay-save-row,.song-preview-head,
+  .milestone-preview-head,.overlay-stats){margin-top:10px}
+@media(max-width:700px){
+  .sidebar nav a[aria-current="page"]:focus-visible,
+  .sidebar nav a.btn[aria-current="page"]:focus-visible{
+    outline:2px solid var(--accent);outline-offset:-2px;
+    box-shadow:inset 0 0 0 4px #fff}
+}
