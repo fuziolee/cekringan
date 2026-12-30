@@ -2476,7 +2476,13 @@ function ensureState(store){
         const periode=periodeSalinan(q);
         if(periode!==null) return periode;
         const mulai=Number(store.milestone?.periodStartedAt);
-        const masuk=Number(q.createdAt);
+        // v249 Waktu masuk dibaca dari potret asli salinan,
+        // bukan objek pertama yang identitasnya sudah
+        // ditimpa salinan kanonis: dulu salinan sebelum
+        // Reset yang datang duluan terbaca masuk periode
+        // kini, ekstra duplikatnya menggerus historis dan
+        // hasil gabungan bergantung urutan salinan.
+        const masuk=Number((salinanAsli.get(q)||q).createdAt);
         return periodeKini>1
             &&(!(mulai>0)||!Number.isFinite(masuk)
               ||masuk<mulai)
@@ -3056,6 +3062,14 @@ function ensureState(store){
     // aktif (tidak lewat, periode masuk kini), sudah
     // boleh tampil (bukan ditahan/dilaporkan), nominal
     // positif. Terkumpul tidak lagi Rp0 bohong.
+    // v249 Penandaan terhitung wajib menambah terkumpul
+    // dan hitungan gift saat itu juga: gift besar yang
+    // baru disetujui melewati jalur ini (applyGiftEffects
+    // memanggil ensureState), dan dulu tambahannya hilang
+    // bila terkumpul punya kelebihan historis di atas
+    // jumlah antrean (Rp500.000 + Rp150.000 tetap
+    // Rp500.000). Muat ulang tidak dobel karena flagnya
+    // sudah terhitung.
     for(const q of store.queue){
       if(!q.milestoneCounted&&q.amount>0&&!q.milestoneLewat
           &&q.milestoneEntryPeriodId===m.periodId
@@ -3063,6 +3077,10 @@ function ensureState(store){
           &&!giftBelumDisetujui(store,q)){
         q.milestoneCounted=true;
         q.milestonePeriodId=m.periodId;
+        if(terkumpul!==null)
+          terkumpul=Math.min(MAKS_TERKUMPUL,terkumpul+q.amount);
+        if(jumlahGift!==null)
+          jumlahGift=Math.min(MAKS_GIFT,jumlahGift+1);
       }
     }
     const giftTerhitung=store.queue.filter(q=>q.milestoneCounted
@@ -3146,9 +3164,21 @@ function ensureState(store){
     // diganti gift terhitung terbaru atau dikosongkan.
     const terakhirSah=giftTerhitung.find(
       q=>String(q.id)===String(m.lastGiftId));
+    // v249 Gift terbaru dinilai dari kejadian terakhirnya
+    // (disetujui, selesai, antre, masuk), bukan hanya
+    // waktu masuk dan bukan penunjuk lama membabi buta:
+    // gift besar yang baru disetujui menjadi Gift terbaru,
+    // tidak tertinggal gift lama yang masuk lebih dulu.
+    const waktuGiftTerakhir=q=>Math.max(
+      Number(q.approvedAt)||0,Number(q.finishedAt)||0,
+      Number(q.queueOrderAt)||0,Number(q.createdAt)||0);
     const terakhirTerbaru=[...giftTerhitung].sort(
-      (a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0))[0];
-    const terakhir=terakhirSah||terakhirTerbaru||null;
+      (a,b)=>waktuGiftTerakhir(b)-waktuGiftTerakhir(a))[0];
+    const terakhir=terakhirTerbaru
+        &&(!terakhirSah
+          ||waktuGiftTerakhir(terakhirTerbaru)
+            >waktuGiftTerakhir(terakhirSah))
+      ?terakhirTerbaru:terakhirSah||terakhirTerbaru||null;
     if(terakhir){
       m.lastGiftAmount=terakhir.amount;
       m.lastGiftName=terakhir.name
@@ -4185,6 +4215,16 @@ function formPanelTersembunyi(form){
 }
 function tampilkanPemberitahuanSimpanTertunda(){
   for(const [selector,info] of pemberitahuanSimpanTertunda){
+    // v249 Hasil simpan tertunda kedaluwarsa seumur tampil
+    // normalnya (sukses 5 detik, gagal 10 detik): diam di
+    // submenu lain melewati umur itu, kembali ke panelnya
+    // tidak memunculkan pemberitahuan basi seolah baru
+    // saja menyimpan.
+    const umurTampil=info.jenis==='gagal'?10000:5000;
+    if(info.pada&&Date.now()-info.pada>umurTampil){
+      pemberitahuanSimpanTertunda.delete(selector);
+      continue;
+    }
     const form=document.querySelector(selector);
     if(!form||formPanelTersembunyi(form)) continue;
     pemberitahuanSimpanTertunda.delete(selector);
@@ -4228,7 +4268,7 @@ function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true,
       .querySelector('button[type="submit"]');
     if(tombol) tombol.disabled=true;
     pemberitahuanSimpanTertunda.set(selector,
-      {pesan,jenis:'sukses'});
+      {pesan,jenis:'sukses',pada:Date.now()});
     return;
   }
   // Tangkap tombol penyebabnya sebelum render ulang melepasnya.
@@ -4443,7 +4483,7 @@ function beriTahuGagal(selector,pesan,jangkar=null){
     const tombol=formGagal.querySelector('button[type="submit"]');
     if(tombol) tombol.disabled=false;
     pemberitahuanSimpanTertunda.set(selector,
-      {pesan,jenis:'gagal'});
+      {pesan,jenis:'gagal',pada:Date.now()});
     return;
   }
   if(formGagal?.tagName==='FORM'){
@@ -6408,7 +6448,7 @@ const pages = {
       ${aktivasiHtml('subathon','Subathon',!!store.subathon.enabled)}
       </div><p class="overlay-note">${TP('Pencet fitur untuk membuka pengaturannya. Tes overlay tidak mengaktifkan fitur.','Tap a feature to open its settings. Testing the overlay does not activate a feature.')}</p></section>
       <form class="card wide gift-queue-form" novalidate><h2>${TP('Gift besar dan antrean','Large gifts and queues')}</h2>
-      ${toggleHtml('giftClosed',TP('Tutup gift sementara','Temporarily close gifts'),!!set.giftClosed)}
+      ${toggleHtml('giftClosed',TP('Tutup gift sementara','Temporarily close gifts'),!!set.giftClosed,'gift-closed-toggle')}
       <p class="overlay-note gift-closed-note">${TP('Bila ditutup, gift baru ditolak sebelum bayar. Gift yang sudah dibayar dan antrean yang berjalan tidak dibatalkan.','When closed, new gifts are rejected before payment. Paid gifts and the running queue are not cancelled.')}</p>
       <label>${TP('Batas putar otomatis (Rp, kelipatan Rp500)','Autoplay limit (Rp, multiples of Rp500)')}<input name="autoplayLimit" type="text" inputmode="numeric" autocomplete="off" value="${angkaRibuan(set.autoplayLimit)}" data-format-ribuan data-batas-angka="10000000" required><small class="field-warning" data-autoplay-warning ${peringatanBatas?'':'hidden'}>${peringatanBatas}</small></label>
       <div class="overlay-two queue-limit-groups">
@@ -6544,8 +6584,8 @@ const pages = {
         <div class="overlay-save-row appearance-save-row song-save-row"><button class="btn ghost" type="button" data-reset-song-settings aria-label="${TP('Reset pengaturan Lagu','Reset Song settings')}" ${!set.songOn&&set.songManualLinkOn!==false&&set.songStay===DEFAULTS.songStay&&set.songListOn===DEFAULTS.songListOn&&set.songListMax===DEFAULTS.songListMax?'disabled':''}>Reset</button><button class="btn" type="submit" aria-label="${TP('Simpan pengaturan Lagu','Save Song settings')}" disabled>${TP('Simpan','Save')}</button></div><div class="form-result"></div>
       </form>`)}
       ${panel('milestone',`<form class="card milestone-form ${kelasAksenEkstrem(set)}" novalidate style="--alert-accent:${aksenTampilan(set)}">
-        ${toggleHtml('milestoneOn',TP('Aktifkan Milestone','Enable Milestone'),set.milestoneOn)}
-        <p>${TP('Target boleh dikosongkan. Tanpa target, kartu hanya menampilkan jumlah gift yang masuk. Kalau target diisi, persenan ikut bertambah melewati 100% dan terkumpul tetap sama saat target diubah.','The target can be left empty. Without a target, the card only shows the amount of gifts received. With a target, the percentage keeps rising past 100% and collected stays the same when the target changes.')}</p>
+        ${toggleHtml('milestoneOn',TP('Aktifkan Milestone','Enable Milestone'),set.milestoneOn,'milestone-activate-toggle')}
+        <p class="overlay-mini-note milestone-activate-note">${TP('Tanpa target, kartu hanya menampilkan jumlah gift masuk. Persenan bisa melewati 100%; mengubah target tidak mengulang terkumpul.','Without a target, the card only shows the amount of gifts received. The percentage can pass 100%; changing the target does not restart collected.')}</p>
         <p class="overlay-mini-note milestone-state-note" data-milestone-state-note>${esc(teksKeadaanMilestonePanel(store,store.account.language,null,true))}</p>
         <div class="overlay-two">
         <label>${TP('Judul Milestone','Milestone title')} ${tandaWajib(enPesan)}<input name="title" data-batas-huruf="40" data-batas-hitung="judul-milestone" aria-label="${TP('Judul Milestone','Milestone title')}" value="${esc(store.milestone.title)}" required aria-describedby="milestone-title-hint milestone-title-error"><small class="field-hint" id="milestone-title-hint"><span data-milestone-title-count>${panjangJudulMilestone(store.milestone.title)}/${MAKS_JUDUL_MILESTONE}</span> ${TP('huruf','characters')}</small><small class="error field-error" id="milestone-title-error" data-static-error data-milestone-title-error hidden></small></label>
@@ -6562,7 +6602,7 @@ const pages = {
         <div class="form-result"></div>
       </form>`)}
       ${panel('subathon',`<form class="card subathon-form" novalidate>
-        <p>Aturan bisa diubah tengah jalan. Sisa waktu tetap sama.</p>
+        <p class="overlay-mini-note subathon-rule-note">Aturan bisa diubah tengah jalan. Sisa waktu tetap sama.</p>
         ${toggleHtml('enabled','Aktifkan Subathon',store.subathon.enabled)}
         <div class="overlay-three">
         <label>Setiap gift sebesar (Rp)<input name="ruleAmount" type="number" min="500" step="500" value="${store.subathon.ruleAmount}" required></label>
@@ -6571,7 +6611,7 @@ const pages = {
         </div>
         <div class="overlay-two"><label>Waktu awal (menit)<input name="startMinutes" type="number" min="1" max="1440" data-batas-angka="1440" step="1" value="${Math.round((store.subathon.startSeconds||3600)/60)}" required><small class="field-hint">Dipakai saat Reset dan sebelum Subathon dimulai.</small></label></div>
         <h3>Kalkulator dukungan</h3>
-        <p>Coba hitungan sebelum aturan disimpan. Hasilnya sama dengan tambahan asli, termasuk batas maksimal tambah waktu.</p>
+        <p class="overlay-mini-note subathon-calc-note">Coba hitungan sebelum aturan disimpan. Hasilnya sama dengan tambahan asli, termasuk batas maksimal tambah waktu.</p>
         <div class="overlay-two"><label>Contoh dukungan (Rp)<input name="subathonCalc" type="number" min="0" step="500" value="50000" data-subathon-calc></label></div>
         <p class="overlay-calc-result">Waktu akan bertambah <b data-subathon-calc-result>${formatClock(subathonAddedSeconds(store,50000))}</b></p>
         <div class="overlay-save-row"><button class="btn" type="submit" disabled>Simpan</button></div><div class="form-result"></div>
