@@ -4016,18 +4016,10 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
 .milestone-preview-head h2{flex:0 0 auto;white-space:nowrap}
 .milestone-preview-head span{min-width:0}
 
-/* v226 Milestone audit cek8: kartu tetap Milestone dan
-   Subathon tidak saling menutup di overlay 701-935px
-   (Subathon turun ke bawah Milestone di kolom kiri,
-   lebar kartu Milestone tetap 320px), dan bar panel/
-   Kontrol memakai aksen terbaca yang sama seperti
-   jumlah terkumpul, bukan aksen mentah/oranye tetap. */
-@media(min-width:701px) and (max-width:959px){
-  .overlay-stage:has(.milestone-card) .subathon-card{
-    top:182px;left:18px;transform:none}
-  .overlay-stage.contoh-latar:has(.milestone-card)
-    .subathon-card{top:216px}
-}
+/* v235 Subathon tidak lagi dipaksa top tetap 182/216px
+   di 701-959px (celah besar bila Milestone pendek):
+   aturTabrakanOverlay menurunkannya rapat 12px di bawah
+   Milestone hanya bila benar-benar tabrakan. */
 /* v227 Aksen sendiri ekstrem (dekat putih tema terang,
    dekat hitam tema gelap) tetap terbaca sebagai bar:
    campuran 45% aksen melewati kontras grafis 3:1 di
@@ -4042,32 +4034,31 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   background:color-mix(in srgb,
     var(--alert-accent,var(--accent)) 45%,#fff)}
 
-/* v228 Aksen sendiri nyaris hitam/putih: persen, jumlah,
-   dan bar Milestone memakai campuran aksen yang lebih
-   kuat ke putih di kartu gelap dan ke tinta gelap di
-   terang (35% aksen), jadi tetap terbaca dan warna
-   aksennya masih dikenali. Jumlah bertarget dan tanpa
-   target tetap satu warna yang sama. Warna desain nav
-   terpilih tidak diubah. */
+/* v235 Persen, jumlah, dan bar Milestone satu token
+   --accent-on-dark campuran aksen 55% di pratinjau, Tes,
+   dan overlay asli (Kartu gelap maupun Tulisan saja),
+   tidak lebih pucat di pratinjau. Jumlah bertarget dan
+   tanpa target tetap satu warna yang sama. Warna desain
+   nav terpilih tidak diubah. */
 .milestone-card .overlay-card-head span,
 .milestone-card .milestone-jumlah,
 .milestone-card .milestone-terkumpul{
-  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff)}
+  color:var(--accent-on-dark,var(--alert-accent,var(--accent)))}
 .milestone-card .progress span{
-  background:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff)}
+  background:var(--accent-on-dark,var(--alert-accent,var(--accent)))}
 .milestone-preview-card{
-  --accent-on-dark:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff);
-  --accent-on-light:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#111827)}
+  --accent-on-dark:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#fff);
+  --accent-on-light:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#111827)}
 .kontrol-goal-amount .milestone-terkumpul{
-  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#111827)}
+  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#111827)}
 :root[data-theme="gelap"] .kontrol-goal-amount .milestone-terkumpul{
-  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff)}
+  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#fff)}
 .milestone-form .kontrol-goal-progress span,
 .kontrol-goal-progress span{
-  background:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#111827)}
+  background:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#111827)}
 :root[data-theme="gelap"] .milestone-form .kontrol-goal-progress span,
 :root[data-theme="gelap"] .kontrol-goal-progress span{
-  background:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff)}
+  background:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#fff)}
 
 
 /* v230 Durasi tampil pesan: nominal minimal pesan, minimal
@@ -4164,8 +4155,7 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
    508px termasuk padding, kartunya tetap 480px. */
 .milestone-preview-stage-tulisan{max-width:508px}
 [data-song-preview],[data-milestone-preview]{
-  overflow-x:auto;overflow-y:hidden;max-width:100%;
-  scrollbar-width:thin}
+  overflow-x:hidden;overflow-y:hidden;max-width:100%}
 #overlay-panel-lagu .song-preview-head,
 #overlay-panel-lagu .song-preview-note,
 #overlay-panel-lagu .song-preview-state-label,
@@ -4192,11 +4182,39 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   .milestone-preview-stage-tulisan{
     width:min(480px,calc(100vw - 24px));max-width:480px}
 }
-[data-song-preview]::-webkit-scrollbar,
-[data-milestone-preview]::-webkit-scrollbar{height:8px}
-[data-song-preview]::-webkit-scrollbar-thumb,
-[data-milestone-preview]::-webkit-scrollbar-thumb{
-  background:#cbd5e1;border-radius:999px}
-@media(max-width:700px),(min-width:901px){
-  [data-song-preview],[data-milestone-preview]{overflow-x:hidden}
+
+
+/* v235 Audit Milestone cek14 tampilan:
+   1) Lebar 701-900px halaman Overlay memakai rail ikon
+      84px, jadi form cukup lebar untuk pratinjau kartu
+      480px dan panggung Tulisan saja 508px utuh tanpa
+      geser mendatar/scrollbar; kartu asli tetap 480px,
+      halaman tidak meluber, nav terpilih tetap oranye.
+   2) Timer Subathon utuh: kartu 270px di web, isi timer
+      sekitar 215px tidak terpotong 701-785px.
+   4) Milestone-Subathon rapat dari tinggi asli (JS),
+      lagu layar pendek tetap 480px di kiri bila ruang
+      sesudah Subathon naik cukup. */
+@media(min-width:701px) and (max-width:900px){
+  body.overlay-settings-mode .shell{
+    grid-template-columns:84px minmax(0,1fr)}
+  body.overlay-settings-mode .sidebar{padding:28px 10px}
+  body.overlay-settings-mode .brand{
+    font-size:0;justify-content:center;margin:2px 0 30px}
+  body.overlay-settings-mode .sidebar nav a,
+  body.overlay-settings-mode .sidebar nav button{
+    flex-direction:column;justify-content:center;gap:4px;
+    padding:9px 2px;text-align:center}
+  body.overlay-settings-mode .sidebar nav a span,
+  body.overlay-settings-mode .sidebar nav button span{
+    display:none}
+  body.overlay-settings-mode .sidebar nav a::after,
+  body.overlay-settings-mode .sidebar nav button::after{
+    content:attr(data-short);display:block;max-width:100%;
+    font-size:10.5px;font-weight:750;line-height:1.1;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(min-width:701px){
+  .overlay-stage .subathon-card{
+    width:min(270px,calc(100% - 36px))}
 }
