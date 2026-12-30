@@ -4115,3 +4115,42 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
 .overlay-stage.overlay-pendek .milestone-card .overlay-card-meta{margin-top:5px;font-size:13px}
 .overlay-stage.overlay-pendek .subathon-card{padding:8px 14px}
 .overlay-stage.overlay-pendek .subathon-card b{font-size:20px}
+
+/* v233 Kartu lagu dan Milestone panjang mendatar seperti
+   screenshot streamer lain (keputusan user 2026-12-30):
+   480px di layar lebar (seperempat 1920), tinggi pendek,
+   HP selebar layar dikurangi tepi. Pratinjau = overlay
+   asli = Tes. Judul Milestone tetap membungkus. */
+.overlay-stage .milestone-card{width:min(480px,calc(100% - 36px))}
+.overlay-stage .song-stack{width:min(480px,calc(100% - 36px))}
+.milestone-card{width:min(480px,calc(100% - 44px))}
+.song-stack{width:min(480px,calc(100% - 44px))}
+.milestone-preview-card{width:min(480px,100%);max-width:480px}
+.milestone-preview-head,.milestone-preview-note,
+.milestone-preview-language-note{max-width:480px}
+.overlay-panel p.milestone-preview-note,
+.overlay-panel p.milestone-preview-language-note{max-width:480px}
+.milestone-preview-stage{width:min(480px,100%)}
+.milestone-preview-stage-tulisan{width:min(508px,calc(100% + 28px))}
+.milestone-preview-stage-tulisan .milestone-preview-card{
+  width:min(480px,100%)}
+#overlay-panel-lagu .song-preview-card,
+#overlay-panel-lagu .song-preview-empty{
+  width:min(480px,100%);max-width:480px}
+#overlay-panel-lagu .song-preview-head,
+#overlay-panel-lagu .song-preview-note,
+#overlay-panel-lagu .song-preview-state-label,
+#overlay-panel-lagu .song-preview-empty-note,
+#overlay-panel-lagu .song-preview-language-note{max-width:480px}
+@media(max-width:700px){
+  .overlay-stage .milestone-card{
+    width:min(480px,calc(100% - 24px))}
+  .milestone-card{width:min(480px,calc(100% - 24px))}
+  .milestone-preview-head,.milestone-preview-note,
+  .milestone-preview-language-note,.milestone-preview-stage{
+    width:min(480px,calc(100vw - 24px))}
+  .milestone-preview-stage-tulisan{
+    width:min(480px,calc(100vw - 24px))}
+  .milestone-preview-card{
+    width:min(480px,calc(100vw - 24px));max-width:480px}
+}
