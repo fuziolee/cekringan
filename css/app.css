@@ -4330,3 +4330,46 @@ select[aria-invalid="true"]:focus{
 .streamer-card .gift-form textarea[aria-invalid="true"]:focus-visible{
   outline:2px solid #dc2626;outline-offset:1px;
   border-color:#dc2626}
+
+/* v245 Layar sangat pendek: Milestone+Subathon+lagu
+   bersamaan tetap muat, timer dan penanda "+N lagu lagi"
+   tidak terpotong. Kartu asli layar normal tetap 480px. */
+.overlay-stage.overlay-sangat-pendek .milestone-card{
+  padding:7px 12px;border-radius:14px}
+.overlay-stage.overlay-sangat-pendek .milestone-card
+  .overlay-card-head{font-size:13px;line-height:1.25}
+.overlay-stage.overlay-sangat-pendek .milestone-card
+  .progress{height:5px;margin-top:4px}
+.overlay-stage.overlay-sangat-pendek .milestone-card
+  .overlay-card-meta{margin-top:3px;font-size:11.5px;
+  line-height:1.3}
+.overlay-stage.overlay-sangat-pendek .subathon-card{
+  padding:5px 12px;border-radius:14px;gap:0}
+.overlay-stage.overlay-sangat-pendek .subathon-card span{
+  font-size:11px;line-height:1.25}
+.overlay-stage.overlay-sangat-pendek .subathon-card b{
+  font-size:17px;line-height:1.15}
+.song-card.lagu-pendek-3{padding:6px 10px}
+.song-card.lagu-pendek-3 .cover{display:none}
+.song-card.lagu-pendek-3 .song-now{gap:0}
+.song-card.lagu-pendek-3 .song-text b{font-size:12.5px;
+  line-height:1.25;-webkit-line-clamp:1}
+.song-card.lagu-pendek-3 .song-text>span{font-size:11.5px;
+  line-height:1.25;-webkit-line-clamp:1}
+.song-card.lagu-pendek-3 .song-timer{display:flex;
+  font-size:11px;margin-top:3px}
+.song-card.lagu-pendek-3 .song-progress{display:block;
+  height:4px;margin-top:3px}
+.song-card.lagu-pendek-3 .song-next{display:none}
+.song-card.lagu-pendek-3 .song-next-more{margin-top:2px;
+  font-size:11px;line-height:1.3}
+
+/* v245 Tingkat terakhir tinggi <280: padding kartu tetap
+   dipangkas secukupnya, huruf tidak dikecilkan lagi,
+   timer dan penanda lagu tetap muat. */
+.overlay-stage.overlay-sangat-pendek-2 .milestone-card{
+  padding:5px 10px}
+.overlay-stage.overlay-sangat-pendek-2 .subathon-card{
+  padding:3px 10px}
+.overlay-stage.overlay-sangat-pendek-2 .song-card{
+  padding:5px 9px}
