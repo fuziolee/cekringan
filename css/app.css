@@ -4041,3 +4041,30 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   .milestone-form .kontrol-goal-progress span{
   background:color-mix(in srgb,
     var(--alert-accent,var(--accent)) 45%,#fff)}
+
+/* v228 Aksen sendiri nyaris hitam/putih: persen, jumlah,
+   dan bar Milestone memakai campuran aksen yang lebih
+   kuat ke putih di kartu gelap dan ke tinta gelap di
+   terang (35% aksen), jadi tetap terbaca dan warna
+   aksennya masih dikenali. Jumlah bertarget dan tanpa
+   target tetap satu warna yang sama. Warna desain nav
+   terpilih tidak diubah. */
+.milestone-card .overlay-card-head span,
+.milestone-card .milestone-jumlah,
+.milestone-card .milestone-terkumpul{
+  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff)}
+.milestone-card .progress span{
+  background:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff)}
+.milestone-preview-card{
+  --accent-on-dark:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff);
+  --accent-on-light:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#111827)}
+.kontrol-goal-amount .milestone-terkumpul{
+  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#111827)}
+:root[data-theme="gelap"] .kontrol-goal-amount .milestone-terkumpul{
+  color:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff)}
+.milestone-form .kontrol-goal-progress span,
+.kontrol-goal-progress span{
+  background:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#111827)}
+:root[data-theme="gelap"] .milestone-form .kontrol-goal-progress span,
+:root[data-theme="gelap"] .kontrol-goal-progress span{
+  background:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff)}
