@@ -64,17 +64,20 @@ function aksenTampilan(set={}){
   return /^#[0-9a-f]{6}$/i.test(nilai)
     ?nilai.toLowerCase():DEFAULTS.alertAccent;
 }
-// v241 Aksen custom ekstrem tidak digelapkan/diterangkan
-// diam-diam: warnanya tetap persis pilihan streamer, CSS
-// hanya memberi tepi berlawanan supaya persen/jumlah/bar
-// Milestone tidak hilang di permukaan sewarna. Preset dan
-// oranye desain luminansinya di tengah, tidak berubah.
+// v241/v242 Aksen custom gelap/terang tidak digelapkan/
+// diterangkan diam-diam: warnanya tetap persis pilihan
+// streamer, CSS hanya memberi tepi berlawanan supaya
+// persen/jumlah/bar Milestone tidak hilang di permukaan
+// sewarna. Ambang gelap v242 dilebarkan dari ekstrem saja
+// ke biru/ungu gelap (luminansi <0,18, kontras kartu gelap
+// di bawah ±3,9:1); preset dan oranye desain luminansinya
+// di atas ambang itu, tidak berubah.
 function kelasAksenEkstrem(set={}){
   const hex=aksenTampilan(set);
   const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
     .map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);
   const lum=.2126*r+.7152*g+.0722*b;
-  return lum<.05?'aksen-ekstrem-gelap'
+  return lum<.18?'aksen-ekstrem-gelap'
     :lum>.60?'aksen-ekstrem-terang':'';
 }
 function kelasTampilan(set={}){
@@ -632,6 +635,10 @@ function cleanBannedWords(words,language='id'){
       return {ok:false,field:'words',fieldIndex:i,
         reason:en?`Extra word ${i+1} is limited to 40 characters.`
           :`Kata tambahan ke-${i+1} maksimal 40 huruf.`};
+    if(adaEmoji(word))
+      return {ok:false,field:'words',fieldIndex:i,
+        reason:en?`Extra word “${word}” must not contain emoji. Remove the emoji first.`
+          :`Kata tambahan “${word}” tidak boleh berisi emoji. Hapus emojinya dulu.`};
     // v171 Kata tambahan bersimbol seperti spam!, @spam, ***
     // tidak bekerja menangkap kata polosnya; tolak jelas,
     // jangan lolos diam-diam. Tulis kata polosnya saja.
@@ -785,6 +792,21 @@ function namaSuaraBersih(nama){
 function namaBisaDibacakan(nama){
   return /[\p{L}\p{N}]/u.test(teksUntukSuara(nama));
 }
+// v243 User 2026-12-30: emoji tidak boleh di semua kolom
+// nama/judul/pesan dan permukaan sekelas. Satu pendeteksi
+// untuk semua validator: emoji biasa, gabungan ZWJ,
+// warna kulit, bendera, keycap, dan simbol bergambar
+// (hati, matahari, copyright bertanda emoji, dll.).
+// Tanda baca biasa tetap boleh.
+function adaEmoji(teks){
+  return /[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F]|[#*0-9]\uFE0F?\u20E3/u
+    .test(String(teks||''));
+}
+function alasanEmoji(label,language='id'){
+  return language==='en'
+    ?`${label} must not contain emoji. Remove the emoji first.`
+    :`${label} tidak boleh berisi emoji. Hapus emojinya dulu.`;
+}
 // v173 Karakter tak terlihat (zero-width, bidi override)
 // dibuang dan tidak dihitung isi: pesan hanya zero-width
 // adalah pesan kosong, bukan pesan wajib yang terpenuhi.
@@ -804,6 +826,8 @@ function validateNamaWajib(label,value,field,max=30){
   if(!nama) return {ok:false,field,reason:`${label} wajib diisi.`};
   if(nama.length>max)
     return {ok:false,field,reason:`${label} maksimal ${max} huruf.`};
+  if(adaEmoji(nama))
+    return {ok:false,field,reason:alasanEmoji(label)};
   if(!namaBisaDibacakan(nama))
     return {ok:false,field,
       reason:`${label} harus berisi huruf atau angka yang bisa dibacakan, bukan emoji/simbol saja.`};
@@ -818,9 +842,16 @@ function validateProfileSettings({profileName,profileSlug}={}){
       reason:'Nama halaman harus 3-20 karakter, hanya huruf kecil, angka, dan tanda hubung, serta tidak diawali atau diakhiri tanda hubung.'};
   return {ok:true,profileName:nama.value,profileSlug:slug};
 }
-function validateWalletSettings({walletOwner}={}){
+function validateWalletSettings({walletOwner,walletNumber,walletProvider}={}){
   const nama=validateNamaWajib('Nama pemilik',walletOwner,'walletOwner',60);
-  return nama.ok?{ok:true,walletOwner:nama.value}:nama;
+  if(!nama.ok) return nama;
+  if(adaEmoji(walletNumber))
+    return {ok:false,field:'walletNumber',
+      reason:alasanEmoji('Nomor wallet / bank')};
+  if(adaEmoji(walletProvider))
+    return {ok:false,field:'walletProvider',
+      reason:alasanEmoji('Penyedia wallet / bank')};
+  return {ok:true,walletOwner:nama.value};
 }
 // v214 Target Milestone satu validator: format titik ribuan
 // sama kolom nominal lain, tidak diam-diam jadi nominal lain.
@@ -836,9 +867,18 @@ const MAKS_JUDUL_MILESTONE=40;
 // satu huruf), karakter tak terlihat dibuang, dan judul
 // bukan teks dari data rusak tidak tampil [object Object].
 function judulMilestoneBersih(value){
-  return bersihkanTakTerlihat(
-    typeof value==='string'?value:'')
-    .replace(/\s+/g,' ').trim();
+  // v242 Emoji gabungan (keluarga dll.) memakai ZWJ
+  // U+200D sebagai perekat satu grapheme: perekat itu
+  // dipertahankan khusus judul Milestone supaya emoji
+  // tidak pecah jadi beberapa dan hitungan 40 huruf
+  // benar. Karakter tak terlihat lain tetap dibuang;
+  // ZWJ lepas di tepi/dobel/di samping spasi dibuang.
+  return (typeof value==='string'?value:'')
+    .replace(/[\u200B-\u200C\u200E-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g,'')
+    .replace(/\s+/g,' ')
+    .replace(/\u200D{2,}/g,'\u200D')
+    .replace(/(^| )\u200D|\u200D(?=$| )/g,'$1')
+    .trim();
 }
 function panjangJudulMilestone(value){
   const teks=judulMilestoneBersih(value);
@@ -856,6 +896,9 @@ function validateMilestoneSettings({title,target,language='id'}={}){
     return {ok:false,field:'title',
     reason:en?`Milestone title is at most ${MAKS_JUDUL_MILESTONE} characters; it is now ${panjangJudul}. Shorten it first.`
        :`Judul Milestone maksimal ${MAKS_JUDUL_MILESTONE} huruf, sekarang ${panjangJudul} huruf. Pendekkan dulu.`};
+  if(adaEmoji(judulMentah)) return {ok:false,field:'title',
+    reason:alasanEmoji(en?'Milestone title':'Judul Milestone',
+      language)};
   if(!namaBisaDibacakan(judulMentah)) return {ok:false,field:'title',
     reason:en?'Milestone title must contain letters or numbers, not emoji/symbols only.'
       :'Judul Milestone harus berisi huruf atau angka yang bisa dibacakan, bukan emoji/simbol saja.'};
@@ -949,6 +992,9 @@ function validateTextSettings({minText:minTextRaw,minTts:minTtsRaw,textDurationS
   const cleaned=cleanBannedWords(words,language);
   if(!cleaned.ok) return cleaned;
   const nickname=String(ttsNickname||'').replace(/\s+/g,' ').trim();
+  if(adaEmoji(nickname))
+    return fail('Nama panggilan TTS tidak boleh berisi emoji. Hapus emojinya dulu.',
+      'TTS nickname must not contain emoji. Remove the emoji first.','ttsNickname');
   if(suaraNyala&&nickname.length>30)
     return fail('Nama panggilan TTS maksimal 30 huruf.',
       'TTS nickname is limited to 30 characters.','ttsNickname');
@@ -1251,7 +1297,9 @@ function normalkanDraftMilestone(draft,fallbackMilestone={},fallbackOn=false){
     title:title||String(fallbackMilestone.title||DEFAULTS.milestoneTitle),
     titleMentah:title,
     titleSah:!!title&&panjangJudulMilestone(title)<=MAKS_JUDUL_MILESTONE
-      &&namaBisaDibacakan(title),
+      &&!adaEmoji(title)&&namaBisaDibacakan(title),
+    titleEmoji:adaEmoji(title),
+    titleTersimpanEmoji:adaEmoji(titleTersimpan),
     titlePanjang:panjangJudulMilestone(title)>MAKS_JUDUL_MILESTONE,
     target:targetSah?target:(targetTersimpan&&targetTersimpan>=1000
       &&targetTersimpan<=MAKS_TARGET_MILESTONE
@@ -1287,7 +1335,16 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0,cat
   const titleSah=draft.titleSah!==false;
   // v216 Judul tidak sah tampil apa adanya di pratinjau
   // (kosong disebut kosong), bukan judul lama diam-diam.
-  const judulTampil=draft.titleMentah!==undefined
+  // v243 Pengecualian emoji (user: emoji tidak boleh):
+  // draft ber-emoji tidak ditampilkan seolah judul kartu;
+  // pratinjau jujur memakai judul tersimpan. Judul lama
+  // tersimpan yang ber-emoji tetap tampil utuh dan
+  // disebut tidak sah di catatan.
+  const draftEmoji=!!draft.titleEmoji
+    ||adaEmoji(draft.titleMentah??draft.title);
+  const judulTampil=draftEmoji&&draft.titleBerubah
+    ?(draft.titleTersimpan||DEFAULTS.milestoneTitle)
+    :draft.titleMentah!==undefined
     ?(draft.titleMentah||(en?'(Empty title)':'(Judul kosong)'))
     :(draft.title||DEFAULTS.milestoneTitle);
   const contoh={settings:{...settings,milestoneOn:true},
@@ -1331,6 +1388,13 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0,cat
     else bagianCatatan.push(en
       ?`This saved title is over ${MAKS_JUDUL_MILESTONE} characters and ${on&&onTersimpan?'viewers still see it in full':'the preview shows it in full'}, not cut. Shorten it above, then save.`
       :`Judul tersimpan ini lebih dari ${MAKS_JUDUL_MILESTONE} huruf dan ${on&&onTersimpan?'penonton masih melihatnya utuh':'pratinjau menampilkannya utuh'}, tidak dipotong. Pendekkan di kolom atas, lalu simpan.`);
+  }else if(draftEmoji){
+    bagianCatatan.push(draft.titleBerubah?(en
+      ?`Emoji are not allowed in the Milestone title. Save will reject the title you typed; this preview and viewers ${onTersimpan?'still see the saved title':'do not see this card yet'}. Remove the emoji in the field above.`
+      :`Emoji tidak boleh di judul Milestone. Simpan akan menolak judul yang kamu ketik; pratinjau ini dan penonton ${onTersimpan?'masih melihat judul tersimpan':'belum melihat kartu ini'}. Hapus emoji di kolom atas.`)
+      :(en
+      ?'This saved title contains emoji and is not valid. It is shown in full, not cut. Remove the emoji above, then save.'
+      :'Judul tersimpan ini berisi emoji dan tidak sah. Judul tampil utuh, tidak dipotong. Hapus emoji di kolom atas, lalu simpan.'));
   }else if(!titleSah){
     bagianCatatan.push(en
       ?'Save will reject this title. Fix the field above; viewers do not see this change yet.'
@@ -1893,6 +1957,9 @@ function validateGiftRequest(store,data,final=false){
   // dibacakan. Penonton belum membayar saat ditolak.
   // v166 Pemberitahuan nama emoji merah rapat di bawah
   // kolom Nama (field:'name'), bukan di bawah tombol gift.
+  if(adaEmoji(namaPengirim)||adaEmoji(data.realName||''))
+    return {ok:false,field:'name',
+      reason:TV('Nama pengirim tidak boleh berisi emoji. Hapus emojinya dulu sebelum mengambil link gift, kamu belum membayar.','Sender name must not contain emoji. Remove the emoji before getting a gift link, you have not paid.')};
   if(pesanMengandungLink(namaPengirim)||pesanMengandungLink(data.realName||''))
     return {ok:false,field:'name',reason:TV('Link tidak boleh di nama pengirim. Hapus link dari nama, lalu tempel link putar manual di kolom link khusus.','Links are not allowed in the sender name. Remove the link from the name, then paste the manual playback link in the special link field.')};
   if(!namaBisaDibacakan(namaPengirim.slice(0,30)))
@@ -1901,6 +1968,9 @@ function validateGiftRequest(store,data,final=false){
     return {ok:false,field:'message',reason:TV('Pesan wajib diisi.','Message is required.')};
   if(String(data.message||'').length>150)
     return {ok:false,field:'message',reason:TV('Pesan maksimal 150 huruf. Kamu belum membayar.','Message is at most 150 characters. You have not paid.')};
+  if(adaEmoji(data.message))
+    return {ok:false,field:'message',
+      reason:TV('Pesan tidak boleh berisi emoji. Hapus emojinya dulu sebelum mengambil link gift, kamu belum membayar.','Message must not contain emoji. Remove the emoji before getting a gift link, you have not paid.')};
   // v177 Penonton yang mau putar manual dipaksa memakai
   // kolom link khusus; link tidak boleh diselipkan di pesan.
   const linkKhususOn=linkKhususAktif(store.settings,tab);
@@ -1908,12 +1978,21 @@ function validateGiftRequest(store,data,final=false){
     return {ok:false,field:'message',
       reason:alasanLinkDiPesan(tab,false,linkKhususOn,enV?'en':'id')};
   const email=String(data.email||'').trim().toLowerCase();
+  if(adaEmoji(email))
+    return {ok:false,field:'email',
+      reason:TV('Email tidak boleh berisi emoji. Hapus emojinya dulu, kamu belum membayar.','Email must not contain emoji. Remove the emoji first, you have not paid.')};
   if((final||data.email!==undefined)
       &&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
     return {ok:false,field:'email',reason:TV('Email belum benar. Kamu belum membayar.','Email is not valid yet. You have not paid.')};
   if(store.blockedEmails.includes(email))
     return {ok:false,field:'email',reason:TV('Email ini diblokir permanen karena bukti pembayaran palsu.','This email is permanently blocked for fake payment proof.')};
   const mediaLink=String(data.mediaLink||'').trim();
+  if(adaEmoji(mediaLink))
+    return {ok:false,field:'mediaLink',
+      reason:TV('Link tidak boleh berisi emoji. Hapus emojinya dulu, kamu belum membayar.','Link must not contain emoji. Remove the emoji first, you have not paid.')};
+  if(adaEmoji(data.manualLink||''))
+    return {ok:false,field:'manualLink',
+      reason:TV('Link khusus tidak boleh berisi emoji. Hapus emojinya dulu, kamu belum membayar.','Special link must not contain emoji. Remove the emoji first, you have not paid.')};
   // v176 Link manual pilihan khusus gift Video: penonton
   // bisa sekalian minta streamer putar manual. Boleh kosong,
   // tidak memakan pesan dan tidak pernah dibacakan TTS.
@@ -1991,15 +2070,23 @@ function supporterHistory(store){
   return [...store.queue].sort((a,b)=>b.createdAt-a.createdAt).map(q=>{
     const namaMentah=q.realName||q.name;
     const namaTerbaca=namaBisaDibacakan(namaMentah);
+    const namaEmoji=adaEmoji(namaMentah);
     return {
-    id:q.id,tab:q.tab,name:namaTerbaca?namaMentah:(store.account?.language==='en'?'Anonymous':'Anonim'),
+    id:q.id,tab:q.tab,
+    // v243 Nama lama ber-emoji tampil utuh di Pendukung
+    // dan ditandai tidak sah, tidak diganti Anonim diam-diam.
+    name:(namaTerbaca||namaEmoji)?namaMentah:(store.account?.language==='en'?'Anonymous':'Anonim'),
     anonymous:typeof q.anonymous==='boolean'?q.anonymous
       :(q.name==='Anonim'&&!!q.realName&&q.realName!==q.name),
-    nameNote:!namaTerbaca?'nama tidak terbaca':'',
+    nameNote:namaEmoji?'nama lama berisi emoji, tidak sah'
+      :!namaTerbaca?'nama tidak terbaca':'',
+    messageNote:adaEmoji(q.message)?'pesan lama berisi emoji, tidak sah':'',
+    titleNote:adaEmoji(q.title)||adaEmoji(q.artist)
+      ?'judul lama berisi emoji, tidak sah':'',
     // v205 Lagu tanpa metadata tetap berpenanda di Pendukung,
     // sama cadangan judul Kontrol/overlay.
     title:q.tab==='lagu'?songTitleArtist(q,store.account?.language)
-      :q.tab==='video'?(namaBisaDibacakan(q.title)?String(q.title).trim():(store.account?.language==='en'?'Video from ':'Video dari link ')+mediaPlatformLabel(q.mediaLink)):'',
+      :q.tab==='video'?((namaBisaDibacakan(q.title)||adaEmoji(q.title))?String(q.title).trim():(store.account?.language==='en'?'Video from ':'Video dari link ')+mediaPlatformLabel(q.mediaLink)):'',
     email:q.hideEmail?'disembunyikan':(q.email||'-'),
     amount:q.amount,message:q.message,
     status:{menunggu:'menunggu antrean',diputar:q.tab==='lagu'&&songPausedByVideo(store)?'berhenti sementara, video diputar':q.tab==='lagu'&&store.control.song.paused?'dijeda streamer':'sedang diputar',selesai:'selesai diputar',
@@ -2168,6 +2255,21 @@ function ensureState(store){
     // terkumpul, jadi gift yang terlihat tidak jadi Rp0.
     const pertama=new Map(), terhitungTerlihat=new Set(),
       nominalTerhitung=new Map(), semuaSalinan=new Map();
+    // v242 Periode asli tiap salinan dicatat sebelum
+    // penggabungan mengubah objek salinan pertama (periode
+    // masuk paling awal): tanpa catatan ini salinan periode
+    // kini yang datang duluan terbaca periode lama sesudah
+    // digabung, jadi hasil bergantung urutan salinan.
+    const periodeAsliSalinan=new Map(store.queue.map(q=>{
+      const n=parseNominalKetat(q.milestonePeriodId);
+      return [q,n!==null&&n>=0?n:null];
+    }));
+    // Nominal/approved/status asli tiap salinan juga
+    // dicatat sebelum penggabungan menimpa objek salinan
+    // pertama dengan nominal terbesar.
+    const keadaanAsliSalinan=new Map(store.queue.map(q=>[q,{
+      amount:parseNominalKetat(q.amount)??0,
+      approved:nilaiBool(q.approved),status:q.status}]));
     const hasil=[];
     for(const q of store.queue){
       semuaSalinan.set(q.id,[...(semuaSalinan.get(q.id)||[]),q]);
@@ -2261,10 +2363,28 @@ function ensureState(store){
       // terkumpul hantu periode kini). Ekstra dikurangkan
       // per periode salinannya di bawah.
       const periodeSalinan=q=>{
+        if(periodeAsliSalinan.has(q))
+          return periodeAsliSalinan.get(q);
         const n=parseNominalKetat(q.milestonePeriodId);
         return n!==null&&n>=0?n:null;};
+      // v242 Salinan terhitung tanpa periode: periode
+      // efektifnya sama aturan gift lama di bawah (periode
+      // kini bila belum pernah Reset atau terbukti masuk
+      // sesudah periode ini mulai, selain itu periode lama),
+      // supaya ekstra duplikatnya ikut dikurangkan dari
+      // terkumpul periode yang benar, bukan hantu.
+      const periodeEfektif=q=>{
+        const periode=periodeSalinan(q);
+        if(periode!==null) return periode;
+        const mulai=Number(store.milestone?.periodStartedAt);
+        const masuk=Number(q.createdAt);
+        return periodeKini>1
+            &&(!(mulai>0)||!Number.isFinite(masuk)
+              ||masuk<mulai)
+          ?0:periodeKini;
+      };
       const periodeTerhitung=[...new Set(salinan
-        .map(periodeSalinan).filter(v=>v!==null))];
+        .map(periodeEfektif))];
       const periodeDipakai=salinan.length
         ?(periodeTerhitung.includes(periodeKini)
           ?periodeKini
@@ -2272,7 +2392,7 @@ function ensureState(store){
             ?Math.min(...periodeTerhitung):null)
         :null;
       const sumberPeriode=periodeDipakai===null?salinan
-        :salinan.filter(q=>periodeSalinan(q)===periodeDipakai);
+        :salinan.filter(q=>periodeEfektif(q)===periodeDipakai);
       const sumber=sumberPeriode.length?sumberPeriode
         :salinan.length?salinan:salinanSemua;
       if(salinan.length){
@@ -2288,6 +2408,24 @@ function ensureState(store){
       awal.tab=terbaik.tab; awal.queue=antreanTujuan(awal.tab);
       Object.assign(awal,normalkanSnapshotVideoGift(
         terbaik,awal.tab,awal.amount));
+      // v242 Persetujuan tidak menular dari salinan kecil
+      // ke nominal besar yang dipertahankan: gift besar
+      // hasil gabungan hanya approved bila ada salinan
+      // sebesar nominal itu yang memang disetujui. Salinan
+      // Rp10.000 approved + Rp150.000 ditahan belum
+      // disetujui tetap ditahan menunggu streamer, bukan
+      // tampil memakai persetujuan salinan kecil.
+      awal.approved=salinanSemua.some(q=>{
+        const asli=keadaanAsliSalinan.get(q);
+        return asli?.approved
+          &&Math.min(100000000,Math.max(0,asli.amount))
+            >=awal.amount
+          &&asli.status!=='dilaporkan';
+      });
+      if(!awal.approved&&awal.status!=='dilaporkan'
+          &&salinanSemua.some(q=>
+            keadaanAsliSalinan.get(q)?.status==='ditahan'))
+        awal.status='ditahan';
       const batasSalinan=salinanSemua
         .map(q=>batasGiftBesarSah(q.autoplayLimitSnapshot))
         .filter(v=>v!==null);
@@ -2315,7 +2453,7 @@ function ensureState(store){
       // oleh pembersihan terkumpul di bawah.
       const perPeriode=new Map();
       for(const q of salinan){
-        const periode=periodeSalinan(q);
+        const periode=periodeEfektif(q);
         const grup=perPeriode.get(periode)||[];
         grup.push(q); perPeriode.set(periode,grup);
       }
@@ -2485,18 +2623,32 @@ function ensureState(store){
     const volume=Number(set.ttsVolume);
     set.ttsVolume=Math.min(100,Math.max(0,Math.round(
       Number.isFinite(volume)?volume:100)));
+    // v243 Nama panggilan lama ber-emoji tampil utuh di
+    // kolomnya dan ditandai tidak sah, tidak dikosongkan
+    // atau dipotong diam-diam. Bacaan TTS tetap memakai
+    // cadangan aman sampai streamer memperbaikinya.
     set.ttsNickname=String(set.ttsNickname||'')
-      .replace(/\s+/g,' ').trim().slice(0,30);
-    if(set.ttsNickname&&!namaBisaDibacakan(set.ttsNickname))
+      .replace(/\s+/g,' ').trim();
+    if(!adaEmoji(set.ttsNickname))
+      set.ttsNickname=set.ttsNickname.slice(0,30);
+    if(set.ttsNickname&&!adaEmoji(set.ttsNickname)
+        &&!namaBisaDibacakan(set.ttsNickname))
       set.ttsNickname='';
-    const kataMentah=(Array.isArray(store.bannedWords)
-      ?store.bannedWords:[])
-      .map(w=>String(w||'').replace(/[^\p{L}\p{N}\s'’-]/gu,' ')
+    const kataAsli=(Array.isArray(store.bannedWords)
+      ?store.bannedWords:[]).map(w=>String(w||'').trim())
+      .filter(Boolean);
+    const kataEmojiLama=[...new Set(kataAsli.filter(adaEmoji))];
+    const kataMentah=kataAsli.filter(w=>!adaEmoji(w))
+      .map(w=>w.replace(/[^\p{L}\p{N}\s'’-]/gu,' ')
         .replace(/\s+/g,' ').trim()).filter(Boolean);
     // v173 Bersihkan dobel/tidak sah dulu, baru batasi 100,
     // supaya kata sah sesudah 100 dobel tidak ikut hilang.
-    store.bannedWords=kataTambahanSahSebagian(kataMentah).words;
-    if(set.ttsNickname&&findBannedInWords(
+    // v243 Kata lama ber-emoji dipertahankan utuh sesudah
+    // kata sah supaya kolomnya bisa ditandai tidak sah.
+    store.bannedWords=[...kataTambahanSahSebagian(kataMentah).words,
+      ...kataEmojiLama];
+    if(set.ttsNickname&&!adaEmoji(set.ttsNickname)
+        &&findBannedInWords(
         [...DEFAULT_BANNED,...store.bannedWords],set.ttsNickname))
       set.ttsNickname='';
   }
@@ -2701,16 +2853,22 @@ function ensureState(store){
   store.profile=isiBawaan(objek(store.profile),STATE_TEMPLATE.profile);
   store.profile.wallet=isiBawaan(objek(store.profile.wallet),STATE_TEMPLATE.profile.wallet);
   store.account=isiBawaan(objek(store.account),STATE_TEMPLATE.account);
-  // v167 Nama lama yang hanya emoji/simbol tidak tampil
-  // kosong: nama streamer kembali ke nama halaman, judul
-  // Milestone kembali bawaan, pengirim terakhir jadi Anonim.
-  if(!namaBisaDibacakan(store.profile.name))
+  // v167 Nama lama yang hanya simbol tidak tampil kosong:
+  // nama streamer kembali ke nama halaman, judul Milestone
+  // kembali bawaan, pengirim terakhir jadi Anonim.
+  // v243 Data lama ber-emoji pengecualian: tampil utuh dan
+  // ditandai tidak sah di permukaan streamer, tidak
+  // diganti diam-diam.
+  if(!namaBisaDibacakan(store.profile.name)
+      &&!adaEmoji(store.profile.name))
     store.profile.name=namaBisaDibacakan(store.profile.slug)
       ?String(store.profile.slug).trim():'Streamer';
-  if(!namaBisaDibacakan(store.milestone.title))
+  if(!namaBisaDibacakan(store.milestone.title)
+      &&!adaEmoji(store.milestone.title))
     store.milestone.title=DEFAULTS.milestoneTitle;
   if(store.milestone.lastGiftName
-      &&!namaBisaDibacakan(store.milestone.lastGiftName))
+      &&!namaBisaDibacakan(store.milestone.lastGiftName)
+      &&!adaEmoji(store.milestone.lastGiftName))
     store.milestone.lastGiftName='Anonim';
   if(!store.account.passwordHash) store.account.passwordHash=hashLocal('contoh123');
   // v108 Gift di atas batas yang belum disetujui tidak boleh
@@ -3230,6 +3388,8 @@ function redeemCode(store, code, media, now=Date.now()){
   // ditolak dan kode belum hangus. Nama lama dari link yang
   // terlanjur emoji juga harus diperbaiki penonton di sini
   // sebelum gift masuk antrean. Anonim tampil "Anonim".
+  if(!link.anonymous&&adaEmoji(name))
+    return {ok:false,field:'name',reason:'Nama pengirim tidak boleh berisi emoji. Kode belum hangus, hapus emojinya dulu.'};
   if(pesanMengandungLink(name))
     return {ok:false,field:'name',reason:'Link tidak boleh di nama pengirim. Kode belum hangus, hapus link dari nama dulu.'};
   if(!namaBisaDibacakan(name))
@@ -3245,6 +3405,18 @@ function redeemCode(store, code, media, now=Date.now()){
   if(!pesanTerlihat(message))
     return {ok:false,field:'message',
       reason:'Pesan wajib diisi. Kode belum hangus, isi dulu pesannya.'};
+  if(adaEmoji(message))
+    return {ok:false,field:'message',
+      reason:'Pesan tidak boleh berisi emoji. Kode belum hangus, hapus emojinya dulu.'};
+  if(adaEmoji(email))
+    return {ok:false,field:'email',
+      reason:'Email tidak boleh berisi emoji. Kode belum hangus, hapus emojinya dulu.'};
+  if(adaEmoji(mediaLink))
+    return {ok:false,field:'mediaLink',
+      reason:'Link tidak boleh berisi emoji. Kode belum hangus, hapus emojinya dulu.'};
+  if(adaEmoji(manualLink))
+    return {ok:false,field:'manualLink',
+      reason:'Link khusus tidak boleh berisi emoji. Kode belum hangus, hapus emojinya dulu.'};
   // v177 Edit sesudah bayar juga tidak boleh menyelipkan
   // link putar manual ke pesan; kode belum hangus.
   if(pesanMengandungLink(message))
@@ -3303,7 +3475,9 @@ function redeemCode(store, code, media, now=Date.now()){
   const item=enqueueGift(store,{tab:link.tab,amount:link.amount,total:link.total,
     // v165 Nama asli lama yang hanya emoji tidak ditinggalkan
     // di Pendukung; pakai nama perbaikan, atau Anonim.
-    name,realName:namaBisaDibacakan(link.name)?link.name:name,
+    name,realName:(link.anonymous
+      ||(namaBisaDibacakan(link.name)&&!adaEmoji(link.name)))
+      ?link.name:name,
     anonymous:!!link.anonymous,email,
     hideEmail:link.hideEmail,message,title:link.title||'',artist:link.artist||'',
     ttsEligible:link.ttsEligible,ttsSettings:link.ttsSettings||null,
@@ -3651,6 +3825,13 @@ function tampilkanPemberitahuanSimpanTertunda(){
   }
 }
 function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true,perbaruiAwal=true,jangkar=null){
+  // v243 User: teks Berhasil disimpan buat sama di semua
+  // tombol Simpan. Satu jalur ini yang dipakai semuanya:
+  // teks persis sama, mengambang dekat pas di tengah
+  // tombol penyebabnya, hilang sendiri 5 detik, Simpan
+  // nonaktif sesudahnya, dan tidak ada kotak hasil besar
+  // di bawah tombol.
+  const simpanSama=pesan==='Berhasil disimpan.';
   if(simpanLokalGagal){
     beriTahuGagal(selector,teksGagalSimpanLokal(
       loadStore().account.language==='en'),jangkar);
@@ -3669,6 +3850,9 @@ function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true,
       formSimpanAwal.set(kelas,tandaTanganForm(formTersembunyi));
     }
     delete formTersembunyi.dataset.simpanGagal;
+    const hasilTersembunyi=formTersembunyi
+      .querySelector('.form-result');
+    if(hasilTersembunyi) hasilTersembunyi.innerHTML='';
     formTersembunyi.dataset.tetapNonaktifSimpan='1';
     const tombol=formTersembunyi
       .querySelector('button[type="submit"]');
@@ -3692,6 +3876,14 @@ function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true,
       formSimpanAwal.delete(kelasAwal);
     }
     render();
+    const formSesudahRender=document.querySelector(selector);
+    const hasilBaru=formSesudahRender?.querySelector('.form-result');
+    if(hasilBaru) hasilBaru.innerHTML='';
+    if(simpanSama&&formSesudahRender?.tagName==='FORM'){
+      const tombolBaru=formSesudahRender
+        .querySelector('button[type="submit"]');
+      if(tombolBaru) tombolBaru.disabled=true;
+    }
     // Tanpa tombol khusus, pakai tombol Simpan baru sesudah
     // render supaya pemberitahuan mengikuti tombol yang hidup.
     if(!jangkar) tertangkap=tangkapJangkarPemberitahuan(
@@ -3722,9 +3914,11 @@ function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true,
     const tujuanFokus=barisSimpan||formBaru;
     if(tujuanFokus) tujuanFokus.setAttribute('tabindex','-1');
     tujuanFokus?.focus({preventScroll:true});
-  }else if(perbaruiAwal){
+  }else{
     const form=document.querySelector(selector);
-    if(form?.tagName==='FORM'){
+    const hasilForm=form?.querySelector('.form-result');
+    if(hasilForm) hasilForm.innerHTML='';
+    if(perbaruiAwal&&form?.tagName==='FORM'){
       formSimpanAwal.set(kelasFormOverlay(form),tandaTanganForm(form));
       delete form.dataset.simpanGagal;
       const tombol=form.querySelector('button[type="submit"]');
@@ -5025,11 +5219,12 @@ function applyStreamerRows(store,user,streamer,settings){
   store.account.isAdmin=!!((user.app_metadata||{}).is_admin||(user.user_metadata||{}).is_admin);
   if(streamer){
     store.profile.slug=streamer.slug||store.profile.slug;
-    // v167 Nama server lama yang hanya emoji/simbol tidak
-    // dipakai sebagai nama tampil/TTS; nama halaman yang
-    // terbaca dipakai sampai streamer memperbaiki Profil.
-    store.profile.name=namaBisaDibacakan(streamer.display_name)
-      ?String(streamer.display_name).trim().slice(0,30)
+    // v243 Nama server lama ber-emoji tampil utuh di Profil
+    // dan ditandai tidak sah; nama hanya simbol kembali ke
+    // nama halaman. TTS tetap cadangan aman.
+    store.profile.name=(namaBisaDibacakan(streamer.display_name)
+        ||adaEmoji(streamer.display_name))
+      ?String(streamer.display_name).trim()
       :store.profile.slug;
     store.profile.qrisName=streamer.qris_recipient_name||'';
     store.profile.qrisCity=streamer.qris_city||'';
@@ -5076,7 +5271,8 @@ function applyStreamerRows(store,user,streamer,settings){
       set.ttsVoice=normalkanPilihanSuara(settings.tts_voice);
     if(Number(settings.tts_rate)>=0.7&&Number(settings.tts_rate)<=1.3) set.ttsRate=Number(settings.tts_rate);
     if(Number(settings.tts_volume)>=0&&Number(settings.tts_volume)<=100) set.ttsVolume=Math.round(Number(settings.tts_volume));
-    if(settings.tts_nickname!==undefined) set.ttsNickname=String(settings.tts_nickname||'').slice(0,30);
+    if(settings.tts_nickname!==undefined)
+      set.ttsNickname=String(settings.tts_nickname||'');
     if(Array.isArray(settings.catalog_amounts)&&settings.catalog_amounts.length) set.catalog=settings.catalog_amounts;
     if(Array.isArray(settings.text_catalog_amounts)&&settings.text_catalog_amounts.length) set.textCatalog=settings.text_catalog_amounts;
     if(Array.isArray(settings.banned_words)) store.bannedWords=settings.banned_words;
@@ -5134,8 +5330,9 @@ async function ensureStreamerProfile(client,user){
   if(!streamer){
     const meta=user.user_metadata||{};
     let slug=slugFromUser(user);
-    const calonNama=String(meta.display_name||meta.name||slug).trim().slice(0,30);
-    const display=namaBisaDibacakan(calonNama)?calonNama:slug;
+    const calonNama=String(meta.display_name||meta.name||slug).trim();
+    const display=namaBisaDibacakan(calonNama)&&!adaEmoji(calonNama)
+      ?calonNama.slice(0,30):slug;
     for(let attempt=0;attempt<3 && !streamer;attempt++){
       const res=await client.from('streamers')
         .insert({id:user.id,slug,display_name:display}).select().single();
@@ -5318,6 +5515,16 @@ function alasanGagalSimpan(error){
     :'Belum tersimpan ke server. Periksa koneksi lalu tekan Simpan lagi.';
 }
 async function saveStreamerToSupabase(store,bagian='semua',client=getSupabase()){
+  // v242 Judul/target Milestone masih lokal, tidak ada
+  // kolom server untuknya: Simpan judul/target saja tidak
+  // boleh gagal hanya karena client Supabase belum termuat,
+  // apalagi mengaku belum tersimpan ke server. Hanya
+  // toggle aktif/mati yang benar-benar dikirim ke server.
+  if(bagian==='milestone'&&store._milestoneKolomDiubah
+      &&(!store._milestoneKolomDiubah.milestoneOn
+        ||(store._milestoneKonflikAwal||[])
+          .includes('milestoneOn')))
+    return {ok:true};
   if(!client||!store.account.id)
     return {ok:false,reason:alasanKoneksiGagalSimpan()};
   try{
@@ -5650,7 +5857,7 @@ const pages = {
       </form></section>
       <section class="card"><h2>QRIS streamer</h2>
       <p>Unggah QRIS menyusul ronde pembayaran. Sesudah diunggah, web menampilkan nama penerima, kota, penyedia, dan ID merchant/NMID dari QRIS supaya streamer yakin itu miliknya. Tidak ada verifikasi pembayaran kecil.</p>
-      <div class="row"><span><b>Nama di QRIS${store.profile.qrisName?'':' contoh'}</b></span><b>${esc(!store.profile.qrisName?MERCHANT.name:namaBisaDibacakan(store.profile.qrisName)?store.profile.qrisName:'Nama QRIS belum terbaca')}</b></div>
+      <div class="row"><span><b>Nama di QRIS${store.profile.qrisName?'':' contoh'}</b></span><b>${esc(!store.profile.qrisName?MERCHANT.name:(namaBisaDibacakan(store.profile.qrisName)||adaEmoji(store.profile.qrisName))?store.profile.qrisName:'Nama QRIS belum terbaca')}${adaEmoji(store.profile.qrisName)?' <span class="error">(emoji tidak boleh)</span>':''}</b></div>
       <div class="row"><span><b>Kota</b></span><b>${esc(store.profile.qrisCity||MERCHANT.city)}</b></div>
       <div class="notice">Gift penonton dibayar ke QRIS ini lewat link gift khusus. Wallet/bank di atas bukan pengganti QRIS tujuan gift.</div></section>
       <section class="card"><h2>Tampilan dan bahasa</h2>
@@ -5659,7 +5866,7 @@ const pages = {
           <option value="terang" ${store.account.theme==='terang'?'selected':''}>Terang</option>
           <option value="gelap" ${store.account.theme==='gelap'?'selected':''}>Gelap</option>
         </select></label>
-        <p class="hint">Tema langsung berubah di semua halaman dan pilihan tersimpan. Warna aksen tetap orange.</p>
+        <p class="hint">Tema langsung terlihat. Tekan Simpan tampilan dan bahasa untuk menyimpannya. Warna aksen tetap orange.</p>
         <label>Bahasa tampilan<select name="language">
           <option value="id" ${store.account.language==='id'?'selected':''}>Indonesia</option>
           <option value="en" ${store.account.language==='en'?'selected':''}>English</option>
@@ -5972,8 +6179,8 @@ pages.pendukung=function(contoh=false){
   return `${contoh?`<div class="label">${T('data contoh','example data')}</div>`:''}
   <section class="card"><h1 class="page-title">${T('Pendukung','Supporters')}</h1>
     <p>${T('Gift, pengirim, nominal, pesan, dan status video/pesan/lagu. Email yang disembunyikan penonton tidak ditampilkan.','Gifts, senders, amounts, messages, and video/message/song status. Viewer-hidden emails are not shown.')}</p>
-    ${rows.length?rows.map(r=>`<div class="row pendukung-row"><span><b>${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(r.name)}</b>${r.nameNote?` <span class="hint">(${esc(en?'name not readable':r.nameNote)})</span>`:r.anonymous&&r.name!=='Anonim'?` <span class="hint">(${T('tampil Anonim','shown as Anonymous')})</span>`:''} · ${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
-      ${r.title&&r.title.trim().toLowerCase()!==String(r.message||'').trim().toLowerCase()?`<span class="hint">${esc(r.title)}</span><br>`:''}<span class="hint">${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span></span><b class="pendukung-nominal">${rp(r.amount)}</b></div>`).join('')
+    ${rows.length?rows.map(r=>`<div class="row pendukung-row"><span><b>${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(r.name)}</b>${r.nameNote?` <span class="hint">(${esc(en?(r.nameNote.includes('emoji')?'old name contains emoji, not valid':'name not readable'):r.nameNote)})</span>`:r.anonymous&&r.name!=='Anonim'?` <span class="hint">(${T('tampil Anonim','shown as Anonymous')})</span>`:''} · ${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
+      ${r.title&&r.title.trim().toLowerCase()!==String(r.message||'').trim().toLowerCase()?`<span class="hint">${esc(r.title)}</span><br>`:''}<span class="hint">${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span>${r.messageNote||r.titleNote?`<br><span class="error">${esc(en?'Old data contains emoji, not valid':[r.messageNote,r.titleNote].filter(Boolean).join(' · '))}</span>`:''}</span><b class="pendukung-nominal">${rp(r.amount)}</b></div>`).join('')
     :`<p>${T('Belum ada gift tercatat.','No gifts recorded yet.')}</p>`}
   </section>
   <section class="card"><h2>${T('Laporan bukti palsu','Fake proof reports')}</h2>
@@ -6322,8 +6529,13 @@ function persenMilestone(pct){ return angkaRibuan(pct)+'%'; }
 function milestoneProgress(store){
   ensureState(store);
   if(!store.milestone.target) return 0;
-  const rasio=store.milestone.collected
-    /store.milestone.target*100;
+  // v242 Rasio tepat dibersihkan dari galat floating
+  // point dulu: 550.000/500.000*100 terbaca
+  // 110,00000000000001 (ceil jadi 111%) dan
+  // 145.000/500.000*100 terbaca 28,999... (floor jadi
+  // 28%). Persen tepat tampil tepat, 110% dan 29%.
+  const rasio=Math.round(store.milestone.collected
+    /store.milestone.target*100*1e9)/1e9;
   // v229 Di bawah target tidak tampil 100% dini; lewat
   // target sedikit pun persenan melewati 100% (100,9% jadi
   // 101%), sesuai keputusan persen ikut bertambah.
@@ -6701,7 +6913,8 @@ function perbaruiJedaLagu(store,now=Date.now()){
   return berubah;
 }
 function songTitle(item,language){
-  if(namaBisaDibacakan(item.title)) return String(item.title).trim();
+  if(namaBisaDibacakan(item.title)||adaEmoji(item.title))
+    return String(item.title).trim();
   const en=language==='en';
   const media=parseMediaLink(item.mediaLink);
   if(media) return media.kind==='youtube'?(en?'Song from a YouTube link':'Lagu dari link YouTube'):media.kind==='tiktok-pendek'?(en?'Song from a TikTok short link':'Lagu dari link TikTok pendek'):(en?'Song from a TikTok link':'Lagu dari link TikTok');
@@ -6712,7 +6925,7 @@ function songTitle(item,language){
 function songArtist(item,language){
   const title=songTitle(item,language).trim();
   const artist=String(item.artist||'').trim();
-  return namaBisaDibacakan(artist)
+  return (namaBisaDibacakan(artist)||adaEmoji(artist))
     && !title.toLowerCase().includes(artist.toLowerCase()) ? artist : '';
 }
 function songTitleArtist(item,language){
@@ -8134,7 +8347,12 @@ function overlayTestHtml(store,step){
     // v221 Tes sama pratinjau: judul apa adanya (kosong
     // disebut kosong), target tidak sah dan angka contoh
     // disebut di kartu, tidak diganti diam-diam.
-    const judulTes=draft.titleMentah!==undefined
+    // v243 Draft judul ber-emoji ditolak: Tes jujur memakai
+    // judul tersimpan, sama pratinjau. Judul lama tersimpan
+    // ber-emoji tampil utuh dan disebut tidak sah.
+    const judulTes=draft.titleEmoji&&draft.titleBerubah
+      ?(draft.titleTersimpan||DEFAULTS.milestoneTitle)
+      :draft.titleMentah!==undefined
       ?(draft.titleMentah||(store.account?.language==='en'?'(Empty title)':'(Judul kosong)')):draft.title;
     contoh.milestone.title=judulTes;
     contoh.milestone.target=draft.target;
@@ -8174,7 +8392,14 @@ function overlayTestHtml(store,step){
       else catatanTes.push(enTes
         ?`This title is over ${MAKS_JUDUL_MILESTONE} characters. Shorten it before saving.`
         :`Judul ini lebih dari ${MAKS_JUDUL_MILESTONE} huruf. Pendekkan sebelum menyimpan.`);
-    }else if(!draft.titleSah)
+    }else if(draft.titleEmoji)
+      catatanTes.push(draft.titleBerubah?(enTes
+        ?`Emoji are not allowed in the Milestone title. Save will reject the title you typed; this test and viewers ${draft.milestoneOnTersimpan?'still see the saved title':'do not see this card yet'}.`
+        :`Emoji tidak boleh di judul Milestone. Simpan akan menolak judul yang kamu ketik; Tes ini dan penonton ${draft.milestoneOnTersimpan?'masih melihat judul tersimpan':'belum melihat kartu ini'}.`)
+        :(enTes
+        ?'This saved title contains emoji and is not valid. It is shown in full, not cut. Remove the emoji in Overlay Milestone, then save.'
+        :'Judul tersimpan ini berisi emoji dan tidak sah. Judul tampil utuh, tidak dipotong. Hapus emoji di Overlay Milestone, lalu simpan.'));
+    else if(!draft.titleSah)
       catatanTes.push(enTes
         ?'Title is not valid yet; the test shows it as typed and Save will reject it.'
         :'Judul belum sah, Tes menampilkannya apa adanya dan Simpan akan menolaknya.');
@@ -8620,6 +8845,20 @@ function kontrolManualLinkHtml(q,language){
   const aman=q&&q.manualLinkOnSnapshot!==false?linkManualAman(sumber):'';
   return aman?`<div class="kontrol-qmedia kontrol-manual-link">${en?'Special link':'Link khusus'}: <a href="${esc(aman)}" target="_blank" rel="noopener noreferrer" aria-label="${en?'Open special link from':'Buka link khusus dari'} ${esc(q.name)}">${en?'Open':'Buka'}</a></div>`:'';
 }
+// v243 Gift lama ber-emoji tampil utuh di Kontrol Live
+// dan ditandai tidak sah; overlay penonton tetap hanya
+// isi gift tanpa teks teknis.
+function catatanEmojiLamaHtml(q,language='id'){
+  const en=language==='en'; const bagian=[];
+  if(adaEmoji(q?.name)||adaEmoji(q?.realName))
+    bagian.push(en?'old name contains emoji':'nama lama berisi emoji');
+  if(adaEmoji(q?.message))
+    bagian.push(en?'old message contains emoji':'pesan lama berisi emoji');
+  if(adaEmoji(q?.title)||adaEmoji(q?.artist))
+    bagian.push(en?'old title contains emoji':'judul lama berisi emoji');
+  return bagian.length
+    ?`<div class="error field-error">${bagian.join(' · ')} — ${en?'not valid, emoji are not allowed':'tidak sah, emoji tidak boleh'}</div>`:'';
+}
 function kontrolQueueItemHtml(q,i,opts={}){
   const en=opts.language==='en';
   const type=q.tab==='video'?'Video':en?'Message':'Pesan';
@@ -8636,7 +8875,7 @@ function kontrolQueueItemHtml(q,i,opts={}){
   return `<div class="kontrol-qitem"><span class="kontrol-qnum">${i+1}</span><div class="kontrol-qmain">
     <div class="kontrol-qtop"><span class="kontrol-qwho">${who}</span>
     <span class="kontrol-qamount">${rp(q.amount)}<span>${dur}</span></span></div>
-    ${q.message?`<div class="kontrol-qmsg">“${esc(q.message)}”</div>`:''}${media}${kontrolManualLinkHtml(q,opts.language)}${lewati}</div></div>`;
+    ${q.message?`<div class="kontrol-qmsg">“${esc(q.message)}”</div>`:''}${catatanEmojiLamaHtml(q,opts.language)}${media}${kontrolManualLinkHtml(q,opts.language)}${lewati}</div></div>`;
 }
 pages.kontrol=function(contoh=false){
   const store=storeUntukHalaman(contoh);
@@ -8771,6 +9010,7 @@ pages.kontrol=function(contoh=false){
           ${q.tab!=='teks'&&linkManualAman(q.mediaLink)?`<div class="kontrol-gift-detail">${esc(mediaPlatformLabel(q.mediaLink))} · <a href="${esc(linkManualAman(q.mediaLink)||'#')}" target="_blank" rel="noopener noreferrer" aria-label="${T('Buka','Open')} ${q.tab==='lagu'?T('link lagu','song link'):T('link video','video link')} ${T('dari','from')} ${esc(q.name)}">${q.tab==='lagu'?T('Buka link lagu','Open song link'):T('Buka link video','Open video link')}</a></div>`:''}
           ${kontrolManualLinkHtml(q,store.account.language)}
           ${kontrolMessageHtml(q.message,true,store.account.language)}
+          ${catatanEmojiLamaHtml(q,store.account.language)}
           <p class="kontrol-gift-note">${jenis} ${q.tab==='teks'?T('belum tampil','not shown yet'):T('belum diputar','not played yet')}. ${T('Periksa uang masuk dulu.','Check the money arrived first.')} ${efekSetujui(q)}</p>
           <label class="kontrol-gift-check check"><input type="checkbox" data-approve-check="${esc(q.id)}"><span>${T('Sudah kuperiksa, uangnya masuk','I checked, the money arrived')}</span></label>
           <div class="kontrol-gift-btns">
@@ -8893,6 +9133,7 @@ pages.kontrol=function(contoh=false){
       <section class="kontrol-section kontrol-first">
         <div class="kontrol-goal-card">
           <div class="kontrol-goal-title">${esc(store.milestone.title)}</div>
+          ${adaEmoji(store.milestone.title)?`<p class="error field-error">${T('Judul lama berisi emoji, tidak sah. Hapus emoji di Overlay Milestone, lalu simpan.','Old title contains emoji, not valid. Remove the emoji in Overlay Milestone, then save.')}</p>`:''}
           <div class="kontrol-goal-amount"><span class="milestone-terkumpul">${rp(store.milestone.collected)}</span>${store.milestone.target?` <span>${T('dari','of')} ${rp(store.milestone.target)}</span>`:''}</div>
           ${store.milestone.target?`<div class="kontrol-goal-progress" role="progressbar" aria-label="Milestone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,milestoneProgress(store))}" aria-valuetext="${persenMilestone(milestoneProgress(store))}, ${rp(store.milestone.collected)} ${T('dari','of')} ${rp(store.milestone.target||0)}"><span style="width:${Math.min(100,milestoneProgress(store))}%"></span></div>
           <div class="kontrol-goal-scale"><span>${persenMilestone(milestoneProgress(store))} ${T('terkumpul','collected')}</span><span>${kurang?T('kurang','remaining')+' '+rp(kurang):T('target tercapai','target reached')}</span></div>`:''}
@@ -10624,8 +10865,9 @@ function perbaruiPanelPesan(form){
   // v171 Nama panggilan emoji ditandai langsung; Cek suara
   // tidak diam-diam kembali nama profil seolah sah.
   const nicknameEl=form.querySelector('[name=ttsNickname]');
-  const nicknameTidakSah=!!draft.ttsNickname.trim()
-    &&!namaBisaDibacakan(draft.ttsNickname);
+  const nicknameTidakSah=adaEmoji(draft.ttsNickname)
+    ||(!!draft.ttsNickname.trim()
+    &&!namaBisaDibacakan(draft.ttsNickname));
   if(nicknameEl){
     nicknameEl.setAttribute('aria-invalid',String(nicknameTidakSah));
     nicknameEl.classList.toggle('input-tidak-sah',nicknameTidakSah);
@@ -10879,8 +11121,137 @@ function perbaruiInfoSuaraPesan(form){
           :(en?`Selected voice: ${info.name} (${info.lang}). No Indonesian ${labelJenisEn} voice in this browser.`
             :`Suara pilihan: ${info.name} (${info.lang}). Tidak ada suara ${labelJenis} bahasa Indonesia di browser ini.`)+teksNada;
 }
+// v243 Penanda emoji langsung di semua kolom teks yang
+// bisa diisi user: merah rapat di bawah kolomnya saat
+// mengetik dan untuk data lama berisi emoji. Kata sandi,
+// pencarian, dan teks OCR bukti bukan kolom nama/judul/
+// pesan, jadi tidak ditandai di sini; validator masing-
+// masing tetap berlaku.
+function labelKolomEmoji(input,en=false){
+  const nama=input.name||'';
+  const peta={
+    streamerName:['Nama streamer','Streamer name'],
+    profileName:['Nama streamer','Streamer name'],
+    profileSlug:['Nama halaman','Page name'],
+    slug:['Nama halaman','Page name'],
+    walletOwner:['Nama pemilik','Owner name'],
+    walletNumber:['Nomor wallet / bank','Wallet / bank number'],
+    walletProvider:['Penyedia wallet / bank','Wallet / bank provider'],
+    ttsNickname:['Nama panggilan TTS','TTS nickname'],
+    title:['Judul Milestone','Milestone title'],
+    name:['Nama pengirim','Sender name'],
+    message:['Pesan','Message'],
+    words:['Kata tambahan','Extra word'],
+    email:['Email','Email'],newEmail:['Email baru','New email'],
+    custom:['Nominal','Amount'],amount:['Nominal','Amount'],
+    link:['Link','Link'],mediaLink:['Link media','Media link'],
+    manualLink:['Link khusus','Special link'],
+    code:['Kode unik media','Unique media code'],
+    emailCode:['Kode verifikasi','Verification code']};
+  if(input.hasAttribute('data-banned-test-input'))
+    return en?'Example name or message':'Contoh nama atau pesan';
+  if(peta[nama]) return peta[nama][en?1:0];
+  const aria=input.getAttribute('aria-label');
+  if(aria) return aria.replace(/\s*[○*]\s*$/,'').trim();
+  const label=input.closest('label');
+  const teks=label?[...label.childNodes]
+    .filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ')
+    .replace(/\s+/g,' ').replace(/\s*[○*]\s*$/,'').trim():'';
+  return teks||(en?'This field':'Kolom ini');
+}
+function tandaiEmojiKolom(input){
+  if(!input||input.tagName==='SELECT') return;
+  const tipe=(input.type||'text').toLowerCase();
+  if(['password','file','checkbox','radio','range','color',
+      'hidden','search','submit','button'].includes(tipe)) return;
+  if(['password','confirmPassword','oldPassword','newPassword',
+      'repeatPassword','proofText'].includes(input.name)) return;
+  if(input.hasAttribute('data-banned-search')
+      ||input.closest('.dropdown-search')) return;
+  const wadah=input.closest('.item-col')||input.closest('label')
+    ||input.parentElement;
+  if(!wadah) return;
+  const en=loadStore().account?.language==='en';
+  const berEmoji=adaEmoji(input.value);
+  const statis=wadah.querySelector('[data-static-error]');
+  let errorEl=wadah.querySelector('[data-emoji-error]');
+  if(berEmoji){
+    const alasanAwal=alasanEmoji(labelKolomEmoji(input,en),en?'en':'id');
+    if(!errorEl) errorEl=[...wadah.querySelectorAll('.field-error')]
+      .find(el=>el.textContent===alasanAwal);
+    if(errorEl) errorEl.dataset.emojiError='1';
+    input.setAttribute('aria-invalid','true');
+    input.classList.add('input-tidak-sah');
+    const alasan=alasanEmoji(labelKolomEmoji(input,en),en?'en':'id');
+    if(statis){
+      if(statis.textContent!==alasan) statis.textContent=alasan;
+      statis.hidden=false;
+      const petunjuk=wadah.querySelector('.field-hint');
+      if(petunjuk) petunjuk.hidden=true;
+      return;
+    }
+    if(!errorEl){
+      errorEl=document.createElement('p');
+      errorEl.className='error field-error';
+      errorEl.dataset.emojiError='1';
+      errorEl.dataset.fieldError=input.name
+        ||(input.hasAttribute('data-banned-test-input')
+          ?'bannedTest':'');
+      errorEl.setAttribute('role','alert');
+      errorEl.id='error-emoji-'+Math.random().toString(36).slice(2,8);
+      if(wadah.classList.contains('item-col')
+          ||wadah.classList.contains('check')
+          ||input.parentElement!==wadah)
+        wadah.appendChild(errorEl);
+      else input.after(errorEl);
+      if(input.dataset.describedbyAwal===undefined)
+        input.dataset.describedbyAwal=
+          input.getAttribute('aria-describedby')||'';
+      const awal=input.dataset.describedbyAwal.split(/\s+/)
+        .filter(id=>id&&id!==errorEl.id).join(' ');
+      input.dataset.describedbyAwal=awal;
+      input.setAttribute('aria-describedby',
+        (awal?awal+' ':'')+errorEl.id);
+    }
+    if(errorEl.textContent!==alasan) errorEl.textContent=alasan;
+    errorEl.hidden=false;
+    return;
+  }
+  if(errorEl){
+    errorEl.remove();
+    const errorLain=wadah.querySelector(
+      '.field-error:not([data-static-error])');
+    if(!errorLain&&!(statis&&!statis.hidden
+        &&statis.textContent.trim())){
+      input.removeAttribute('aria-invalid');
+      input.classList.remove('input-tidak-sah');
+      if(input.dataset.describedbyAwal!==undefined){
+        if(input.dataset.describedbyAwal)
+          input.setAttribute('aria-describedby',
+            input.dataset.describedbyAwal);
+        else input.removeAttribute('aria-describedby');
+        delete input.dataset.describedbyAwal;
+      }
+    }
+  }else if(statis&&/emoji/i.test(statis.textContent)){
+    statis.textContent=''; statis.hidden=true;
+    const petunjuk=wadah.querySelector('.field-hint');
+    if(petunjuk) petunjuk.hidden=false;
+  }
+}
+function pasangPenandaEmoji(){
+  document.querySelectorAll('input,textarea').forEach(input=>{
+    tandaiEmojiKolom(input);
+    if(input.dataset.penandaEmoji==='1') return;
+    input.dataset.penandaEmoji='1';
+    const tandai=()=>setTimeout(()=>tandaiEmojiKolom(input),0);
+    input.addEventListener('input',tandai);
+    input.addEventListener('change',tandai);
+  });
+}
 function bind(){
   pasangListenerPlayer();
+  pasangPenandaEmoji();
   enhanceDropdowns();
   // v123 Timer contoh alert dibersihkan tiap halaman digambar
   // ulang supaya tidak menumpuk dan contoh tidak melompat.
@@ -12072,10 +12443,13 @@ function bind(){
       const btn=event.currentTarget, draft=draftPengaturanPesan(form);
       const status=form.querySelector('[data-tts-status]');
       const en=loadStore().account.language==='en';
-      if(draft.ttsNickname.trim()&&!namaBisaDibacakan(draft.ttsNickname)){
-        if(status) status.textContent=en
-          ?'TTS nickname must contain letters or numbers, not only emoji/symbols. Save will reject it.'
-          :'Nama panggilan TTS harus berisi huruf atau angka, bukan emoji/simbol saja. Simpan akan menolaknya.';
+      if(adaEmoji(draft.ttsNickname)
+          ||(draft.ttsNickname.trim()&&!namaBisaDibacakan(draft.ttsNickname))){
+        if(status) status.textContent=adaEmoji(draft.ttsNickname)
+          ?(en?'TTS nickname must not contain emoji. Remove the emoji first; Save will reject it.'
+            :'Nama panggilan TTS tidak boleh berisi emoji. Hapus emojinya dulu; Simpan akan menolaknya.')
+          :(en?'TTS nickname must contain letters or numbers, not only emoji/symbols. Save will reject it.'
+          :'Nama panggilan TTS harus berisi huruf atau angka, bukan emoji/simbol saja. Simpan akan menolaknya.');
         form.querySelector('[name=ttsNickname]')?.focus();
         return;
       }
@@ -12167,6 +12541,12 @@ function bind(){
         hasil.textContent=en
           ?`Extra words are not valid yet: ${bersihKata.reason} Fix them first; this test cannot be trusted yet.`
           :`Kata tambahan belum sah: ${bersihKata.reason} Perbaiki dulu, hasil coba kata belum bisa dipercaya.`;
+        return;
+      }
+      if(adaEmoji(contoh)){
+        hasil.textContent=en
+          ?'Rejected: emoji are not allowed in a name or message. Remove the emoji first.'
+          :'Ditolak: emoji tidak boleh di nama atau pesan. Hapus emojinya dulu.';
         return;
       }
       const kenaTambahan=bersihKata.words.find(w=>
@@ -12653,8 +13033,10 @@ function bind(){
     }
   }));
   document.querySelectorAll('[name=theme]').forEach(select=>select.addEventListener('change',()=>{
-    const store=loadStore(); store.account.theme=applyTheme(select.value); saveStore(store);
-    beriTahuTersimpan('.display-form','Berhasil disimpan.',false,false,select);
+    // v243 Tema hanya pratinjau sampai tombol Simpan
+    // ditekan, sama pola Simpan lain; tidak menyimpan
+    // sendiri di luar tombol Simpan.
+    applyTheme(select.value);
   }));
   document.querySelectorAll('[data-photo-delete]').forEach(btn=>btn.addEventListener('click',()=>{
     mintaKonfirmasiMengambang(btn,{
@@ -12992,7 +13374,9 @@ function bind(){
     }
     if(form.classList.contains('wallet-form')){
       const store=loadStore(); const data=new FormData(form);
-      const valid=validateWalletSettings({walletOwner:data.get('walletOwner')});
+      const valid=validateWalletSettings({walletOwner:data.get('walletOwner'),
+        walletNumber:data.get('walletNumber'),
+        walletProvider:data.get('walletProvider')});
       if(!valid.ok){ tampilkanErrorKolom(form,valid); return; }
       store.profile.wallet={provider:String(data.get('walletProvider')),number:String(data.get('walletNumber')).trim(),owner:valid.walletOwner};
       saveStore(store);
@@ -14123,4 +14507,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
