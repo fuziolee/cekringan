@@ -3543,12 +3543,11 @@ button.kontrol-stat{font:inherit;text-align:left;cursor:pointer;
   .overlay-stage .song-notice.alert-size-sedang{font-size:13.5px}
   .overlay-stage .song-notice.alert-size-besar{font-size:15.5px}
   .contoh-notice{padding:10px 14px}
-  /* Kotak contoh HP selebar layar supaya kartu contoh sama
-     lebar kartu asli (366px di HP390), bukan menyempit di
-     dalam panel. */
+  /* v236 Contoh alert HP rapi di dalam kolom form,
+     tidak full-bleed selebar layar. */
   .appearance-form .contoh-stage{
-    margin-inline:calc(50% - 50vw);padding-inline:12px;
-    border-radius:0}
+    width:100%;max-width:100%;margin-inline:0;
+    padding-inline:12px;border-radius:14px}
   .contoh-card,.contoh-notice,.contoh-held{
     width:100%;margin-inline:0}
 }
@@ -3632,8 +3631,8 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
       0 0 0 3px rgba(100,116,139,.18)}
 }
 
-/* Contoh HP benar-benar selebar asli: stage full-bleed
-   tepi kartu 12px, 366px di HP390. */
+/* Contoh HP di dalam kolom: kartu mengisi panggung
+   contoh, panggung mengisi kolom form. */
 @media(max-width:700px){
   .appearance-form .contoh-stage{padding-inline:12px}
   .appearance-form .contoh-stage{grid-template-columns:minmax(0,1fr)}
@@ -3916,9 +3915,8 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   color:color-mix(in srgb,var(--alert-accent,var(--accent)) 55%,#fff)}
 
 /* v221 Milestone audit cek3 yang penting: jumlah Tulisan
-   saja tanpa target ikut aksen sama bertarget, lebar kartu
-   satu token 320px pratinjau = overlay asli = Tes (HP
-   tidak melebar 366px, 701-999px tidak menyempit 224px),
+   saja tanpa target ikut aksen sama bertarget, lebar contoh
+   Milestone maks 320px di dalam kolom form,
    judul Kontrol satu kata membungkus, catatan Tes terbaca. */
 .milestone-card.alert-bentuk-tulisan .milestone-jumlah,
 .milestone-card.alert-bentuk-tulisan .milestone-terkumpul{
@@ -3940,79 +3938,9 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   font-weight:700;color:#fde68a}
 .milestone-card.alert-bentuk-tulisan .milestone-catatan{color:#fff}
 
-/* v222 Pratinjau Milestone HP kecil selebar kartu overlay
-   asli pada lebar layar yang sama (HP320 296px, HP360/390
-   320px), bukan menyempit mengikuti padding form. Kepala
-   dan catatan pratinjau sejajar lebar kartu itu. */
-@media(max-width:700px){
-  .milestone-preview-head,.milestone-preview-note,
-  .milestone-preview-language-note,.milestone-preview-stage{
-    width:min(320px,calc(100vw - 24px));max-width:none;
-    margin-left:50%;transform:translateX(-50%)}
-  .milestone-preview-stage-tulisan{
-    width:min(348px,calc(100vw + 4px));max-width:none}
-  .milestone-preview-stage-tulisan .milestone-preview-card{
-    width:min(320px,calc(100vw - 24px));margin-inline:auto}
-  .milestone-preview-card{
-    width:min(320px,calc(100vw - 24px));max-width:320px}
-}
-
-/* v223 Milestone audit cek5: catatan pratinjau sejajar
-   kartu/kepala (aturan .overlay-panel p tidak menimpanya),
-   kartu Tulisan saja sejajar kepala, pratinjau HP320 di
-   dalam kotak form, padding kartu pratinjau HP sama
-   overlay asli. */
-.overlay-panel p.milestone-preview-note,
-.overlay-panel p.milestone-preview-language-note{
-  max-width:320px}
-.milestone-preview-stage{width:min(320px,100%)}
-.milestone-preview-stage-tulisan{width:min(348px,100%);
-  margin-left:-14px}
-.milestone-preview-stage-tulisan .milestone-preview-card{
-  width:min(320px,calc(100% - 28px));margin-inline:auto}
-@media(max-width:700px){
-  #overlay-panel-milestone{margin-inline:-6px}
-  .overlay-panel .milestone-form{padding-inline:22px}
-  .milestone-preview-head,.milestone-preview-note,
-  .milestone-preview-language-note,.milestone-preview-stage{
-    width:min(320px,calc(100vw - 24px));max-width:none;
-    margin-left:50%;transform:translateX(-50%)}
-  .milestone-preview-stage-tulisan{
-    width:min(320px,calc(100vw - 24px));max-width:none;
-    padding:14px 0}
-  .milestone-preview-stage-tulisan .milestone-preview-card{
-    width:100%;margin-inline:auto}
-  .milestone-preview-card{padding:8px 14px}
-}
-@media(max-width:700px){
-  .milestone-preview-head,.milestone-preview-note,
-  .milestone-preview-language-note{
-    padding-inline:min(22px,max(0px,calc(194px - 50vw)))}
-}
-
-/* v224 Pratinjau Tulisan saja web selebar overlay asli/Tes
-   320px: panggung 348px termasuk padding 14px kiri-kanan,
-   kartu mengisi ruang isi panggung (320px), bukan dikurangi
-   padding lagi menjadi 292px. Kepala/catatan sejajar kartu. */
-.milestone-preview-stage-tulisan{
-  width:min(348px,calc(100% + 28px));margin-left:-14px}
-.milestone-preview-stage-tulisan .milestone-preview-card{
-  width:min(320px,100%);margin-inline:auto}
-@media(max-width:700px){
-  .milestone-preview-stage-tulisan{
-    width:min(320px,calc(100vw - 24px));max-width:none;
-    padding:14px 0}
-  .milestone-preview-stage-tulisan .milestone-preview-card{
-    width:100%;margin-inline:auto}
-}
-
-/* v225 Pratinjau Tulisan saja HP tetap di tengah kotak form:
-   margin web -14px tidak menimpa pemusatan HP, kartu tidak
-   bergeser keluar layar. Lebar tetap sama overlay asli/Tes. */
-@media(max-width:700px){
-  .milestone-preview-stage-tulisan{
-    margin-left:50%;transform:translateX(-50%)}
-}
+/* v222-v225 aturan pratinjau selebar overlay asli
+   (100vw, margin negatif, translateX) dicabut v236:
+   contoh adalah contoh, rapi di dalam kolom form. */
 .milestone-preview-head h2{flex:0 0 auto;white-space:nowrap}
 .milestone-preview-head span{min-width:0}
 
@@ -4109,112 +4037,84 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
 
 /* v233 Kartu lagu dan Milestone panjang mendatar seperti
    screenshot streamer lain (keputusan user 2026-12-30):
-   480px di layar lebar (seperempat 1920), tinggi pendek,
-   HP selebar layar dikurangi tepi. Pratinjau = overlay
-   asli = Tes. Judul Milestone tetap membungkus. */
+   overlay asli/Tes 480px di layar lebar (seperempat 1920),
+   tinggi pendek, HP selebar layar dikurangi tepi. Judul
+   Milestone tetap membungkus.
+   v236 Keputusan user: Contoh adalah contoh, asli adalah
+   asli. Contoh/pratinjau panel TIDAK dipaksa selebar
+   overlay asli; contoh rapi di dalam kolom form seperti
+   sebelum v233 (lagu maks 340px, Milestone maks 320px,
+   kepala/catatan sejajar kartunya), tanpa 100vw, tanpa
+   margin negatif/geser keluar kolom, tanpa rail ikon.
+   Overlay asli penonton tetap 480px. */
 .overlay-stage .milestone-card{width:min(480px,calc(100% - 36px))}
 .overlay-stage .song-stack{width:min(480px,calc(100% - 36px))}
 .milestone-card{width:min(480px,calc(100% - 44px))}
 .song-stack{width:min(480px,calc(100% - 44px))}
-.milestone-preview-card{width:min(480px,100%);max-width:480px}
-.milestone-preview-head,.milestone-preview-note,
-.milestone-preview-language-note{max-width:480px}
-.overlay-panel p.milestone-preview-note,
-.overlay-panel p.milestone-preview-language-note{max-width:480px}
-.milestone-preview-stage{width:min(480px,100%)}
-.milestone-preview-stage-tulisan{width:min(508px,calc(100% + 28px))}
-.milestone-preview-stage-tulisan .milestone-preview-card{
-  width:min(480px,100%)}
-#overlay-panel-lagu .song-preview-card,
-#overlay-panel-lagu .song-preview-empty{
-  width:min(480px,100%);max-width:480px}
-#overlay-panel-lagu .song-preview-head,
-#overlay-panel-lagu .song-preview-note,
-#overlay-panel-lagu .song-preview-state-label,
-#overlay-panel-lagu .song-preview-empty-note,
-#overlay-panel-lagu .song-preview-language-note{max-width:480px}
 @media(max-width:700px){
   .overlay-stage .milestone-card{
     width:min(480px,calc(100% - 24px))}
+  .overlay-stage .song-stack{
+    width:min(480px,calc(100% - 24px))}
   .milestone-card{width:min(480px,calc(100% - 24px))}
-  .milestone-preview-head,.milestone-preview-note,
-  .milestone-preview-language-note,.milestone-preview-stage{
-    width:min(480px,calc(100vw - 24px))}
-  .milestone-preview-stage-tulisan{
-    width:min(480px,calc(100vw - 24px))}
-  .milestone-preview-card{
-    width:min(480px,calc(100vw - 24px));max-width:480px}
 }
-
-
-/* v234 Audit Milestone cek13: pratinjau lagu/Milestone
-   selebar overlay asli/Tes 480px (HP selebar layar
-   dikurangi tepi 24px). Panel sempit 701-835px pratinjau
-   digeser di kotaknya sendiri, halaman tidak meluber dan
-   kartu tidak menyempit diam-diam. Tulisan saja panggung
-   508px termasuk padding, kartunya tetap 480px. */
-.milestone-preview-stage-tulisan{max-width:508px}
+/* Contoh panel: satu aturan final di dalam kolom form,
+   menimpa lapisan lama 320/340/348/480/508px + 100vw. */
 [data-song-preview],[data-milestone-preview]{
-  overflow-x:hidden;overflow-y:hidden;max-width:100%}
+  width:100%;max-width:100%;margin-inline:0;
+  overflow:visible;transform:none}
 #overlay-panel-lagu .song-preview-head,
 #overlay-panel-lagu .song-preview-note,
 #overlay-panel-lagu .song-preview-state-label,
 #overlay-panel-lagu .song-preview-empty-note,
-#overlay-panel-lagu .song-preview-language-note{
-  width:min(480px,calc(100vw - 24px));max-width:480px}
+#overlay-panel-lagu .song-preview-language-note,
 #overlay-panel-lagu .song-preview-card,
 #overlay-panel-lagu .song-preview-empty{
-  width:min(480px,calc(100vw - 24px));max-width:480px}
+  width:100%;max-width:min(340px,100%);margin-inline:0;
+  transform:none}
 .milestone-preview-head,.milestone-preview-note,
-.milestone-preview-language-note,.milestone-preview-stage{
-  width:min(480px,calc(100vw - 24px));max-width:480px}
+.milestone-preview-language-note,.milestone-preview-stage,
+.milestone-preview-card{
+  width:100%;max-width:min(320px,100%);margin-inline:0;
+  transform:none;padding-inline:0}
+.overlay-panel p.milestone-preview-note,
+.overlay-panel p.milestone-preview-language-note{
+  max-width:min(320px,100%)}
+.milestone-preview-card{padding:12px 14px}
 .milestone-preview-stage-tulisan{
-  width:min(508px,calc(100vw + 4px));max-width:508px}
+  width:100%;max-width:min(348px,100%);margin-inline:0;
+  transform:none;padding:14px}
+.milestone-preview-stage-tulisan .milestone-preview-card{
+  width:100%;max-width:100%;margin-inline:0}
 @media(max-width:700px){
-  .overlay-stage .song-stack{
-    width:min(480px,calc(100% - 24px))}
-  [data-song-preview],[data-milestone-preview]{
-    width:min(480px,calc(100vw - 24px));max-width:none;
-    margin-inline:calc((100% - min(480px,calc(100vw - 24px)))/2)}
-  #overlay-panel-lagu .song-preview-card,
-  #overlay-panel-lagu .song-preview-empty{
-    width:min(480px,calc(100vw - 24px));max-width:480px}
-  .milestone-preview-stage-tulisan{
-    width:min(480px,calc(100vw - 24px));max-width:480px}
+  #overlay-panel-milestone{margin-inline:0}
+  .overlay-panel .milestone-form{padding-inline:16px}
+  .milestone-preview-head,.milestone-preview-note,
+  .milestone-preview-language-note{padding-inline:0}
+  .milestone-preview-card{padding:10px 14px}
 }
-
-
-/* v235 Audit Milestone cek14 tampilan:
-   1) Lebar 701-900px halaman Overlay memakai rail ikon
-      84px, jadi form cukup lebar untuk pratinjau kartu
-      480px dan panggung Tulisan saja 508px utuh tanpa
-      geser mendatar/scrollbar; kartu asli tetap 480px,
-      halaman tidak meluber, nav terpilih tetap oranye.
-   2) Timer Subathon utuh: kartu 270px di web, isi timer
-      sekitar 215px tidak terpotong 701-785px.
-   4) Milestone-Subathon rapat dari tinggi asli (JS),
-      lagu layar pendek tetap 480px di kiri bila ruang
-      sesudah Subathon naik cukup. */
-@media(min-width:701px) and (max-width:900px){
-  body.overlay-settings-mode .shell{
-    grid-template-columns:84px minmax(0,1fr)}
-  body.overlay-settings-mode .sidebar{padding:28px 10px}
-  body.overlay-settings-mode .brand{
-    font-size:0;justify-content:center;margin:2px 0 30px}
-  body.overlay-settings-mode .sidebar nav a,
-  body.overlay-settings-mode .sidebar nav button{
-    flex-direction:column;justify-content:center;gap:4px;
-    padding:9px 2px;text-align:center}
-  body.overlay-settings-mode .sidebar nav a span,
-  body.overlay-settings-mode .sidebar nav button span{
-    display:none}
-  body.overlay-settings-mode .sidebar nav a::after,
-  body.overlay-settings-mode .sidebar nav button::after{
-    content:attr(data-short);display:block;max-width:100%;
-    font-size:10.5px;font-weight:750;line-height:1.1;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-}
+/* v235 Timer Subathon utuh di overlay asli: kartu 270px
+   di web, isi timer sekitar 215px tidak terpotong. */
 @media(min-width:701px){
   .overlay-stage .subathon-card{
     width:min(270px,calc(100% - 36px))}
+}
+/* v236 lanjutan audit kolom: permukaan sekelas lain
+   tidak keluar tombol/kolom di lebar menengah/HP. */
+.profile-head>div{min-width:0}
+.profile-head h1,.profile-head h2,.profile-head .hint{
+  overflow-wrap:anywhere}
+@media(min-width:701px) and (max-width:900px){
+  .overlay-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .activation-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #overlay-panel-teks .text-catalog-preview .gift,
+  #overlay-panel-video .video-catalog-preview .gift{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:700px){
+  #overlay-panel-teks .text-catalog-preview .gift button b,
+  #overlay-panel-video .video-catalog-preview .catalog b{
+    font-size:clamp(11px,3.6vw,14px);letter-spacing:-.02em}
+  .milestone-stats .kontrol-detail b{
+    font-size:clamp(13px,4.2vw,15px)}
 }
