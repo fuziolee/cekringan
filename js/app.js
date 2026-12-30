@@ -3422,12 +3422,33 @@ function ensureState(store){
       .map(q=>String(q.email).trim().toLowerCase())]
     .filter(e=>typeof e==='string')
     .map(e=>e.trim().toLowerCase()).filter(Boolean))];
-  // v253 Kode lama masa 24 jam dipendekkan ke sisa
-  // paling lama 1 jam dari sekarang, tidak diperpanjang.
+  // v254 Link terbayar pra-v253 belum punya snapshot
+  // Milestone: dikunci sekali saat pertama dimuat versi
+  // ini dari keadaan/periode saat itu, sesudahnya Reset/
+  // nyala-mati sebelum redeem tidak memindahkannya lagi.
+  // Kode lama 1 jam dihitung dari kode terbit (atau bukti
+  // cocok/link dibuat), bukan dari halaman dimuat, jadi
+  // tidak hidup 90 menit dan tidak diperpanjang.
+  for(const link of Object.values(store.links||{})){
+    if(!link||typeof link!=='object'||link.status!=='terbayar')
+      continue;
+    if(typeof link.milestoneSnapshotEligible!=='boolean'){
+      link.milestoneSnapshotEligible=
+        !!store.settings.milestoneOn;
+      link.milestoneEntryPeriodId=
+        store.milestone.periodId||1;
+    }
+  }
   for(const entry of Object.values(store.codes||{})){
-    if(entry&&typeof entry==='object'&&!entry.used
-        &&typeof entry.expiresAt==='number'
-        &&entry.expiresAt>Date.now()+CODE_TTL)
+    if(!entry||typeof entry!=='object'||entry.used
+        ||typeof entry.expiresAt!=='number') continue;
+    const link=store.links?.[entry.linkId];
+    const terbit=waktuMsSah(entry.issuedAt)
+      ||waktuMsSah(link?.proofVerifiedAt)
+      ||waktuMsSah(link?.createdAt);
+    if(terbit) entry.expiresAt=Math.min(entry.expiresAt,
+      terbit+CODE_TTL);
+    else if(entry.expiresAt>Date.now()+CODE_TTL)
       entry.expiresAt=Date.now()+CODE_TTL;
   }
   if(!Array.isArray(store.proofs)) store.proofs=[];
@@ -3844,7 +3865,15 @@ function redeemCode(store, code, media, now=Date.now()){
     return {ok:false,field:'name',reason:'Link tidak boleh di nama pengirim. Kode belum hangus, hapus link dari nama dulu.'};
   if(!namaBisaDibacakan(name))
     return {ok:false,field:'name',reason:'Nama pengirim harus berisi huruf atau angka yang bisa dibacakan, bukan emoji/simbol saja. Kode belum hangus, ubah dulu namanya.'};
-  const email=String(media.email??link.email).trim().toLowerCase()||link.email;
+  // v254 Email redeem dikunci ke email link bayar:
+  // menggantinya ditolak, kode belum hangus. Report
+  // hanya boleh memblokir pembayarnya, bukan email
+  // pengganti orang lain.
+  const emailPembayar=String(link.email||'').trim().toLowerCase();
+  const email=String(media.email??link.email).trim().toLowerCase()||emailPembayar;
+  if(email!==emailPembayar)
+    return {ok:false,field:'email',
+      reason:'Email harus sama dengan email saat bayar. Kode belum hangus.'};
   const messageMentah=bersihkanTakTerlihat(media.message??link.message).trim();
   if(messageMentah.length>150)
     return {ok:false,field:'message',reason:'Pesan maksimal 150 huruf. Kode belum hangus, pendekkan dulu pesannya.'};
@@ -3928,7 +3957,7 @@ function redeemCode(store, code, media, now=Date.now()){
     name,realName:(link.anonymous
       ||(namaBisaDibacakan(link.name)&&!adaEmoji(link.name)))
       ?link.name:name,
-    anonymous:!!link.anonymous,email,
+    anonymous:!!link.anonymous,email,payerEmail:emailPembayar,
     hideEmail:link.hideEmail,message,title:link.title||'',artist:link.artist||'',
     ttsEligible:link.ttsEligible,ttsSettings:link.ttsSettings||null,
     textDurationSeconds:link.textDurationSeconds,
@@ -6554,7 +6583,7 @@ const pages = {
       <div class="kontrol-head-row"><h1 class="page-title">Overlay</h1></div>
       <div class="overlay-tabs" role="tablist" aria-label="${TP('Sub menu Overlay','Overlay submenu')}">${tabBtn('umum',TP('Umum','General'))}${tabBtn('teks',TP('Pesan','Message'))}${tabBtn('video','Video')}${tabBtn('lagu',TP('Lagu','Song'))}${tabBtn('milestone','Milestone')}${tabBtn('subathon','Subathon')}</div>
       ${panel('umum',`<div class="overlay-grid">
-      <section class="card"><h2>Link</h2>
+      <section class="card">
       <div class="link-bagian"><h3>${TP('Link overlay OBS','OBS overlay link')}</h3>
       <p>${TP('Browser Source OBS/TikTok Live Studio','OBS/TikTok Live Studio Browser Source')} <b>1920×1080</b> ${TP('mendatar atau','landscape or')} <b>1080×1920</b> ${TP('tegak, sama dengan kanvas live. Jangan bagikan link ini; simbol mata hanya menyembunyikan dari layar.','portrait, same as the live canvas. Do not share this link; the eye symbol only hides it from the screen.')}</p>
       ${linkBoxHtml('overlay','link overlay OBS',base+'#/overlay')}
@@ -6849,7 +6878,7 @@ function formRedeemHtml(store,link){
   return `<form class="media-form" novalidate>
         <label>Kode unik media ${tandaWajib()}<input name="code" maxlength="8" data-batas-huruf="8" value="${esc(link.code)}" required></label>
         <label>Nama ${tandaWajib()}<input name="name" maxlength="30" data-batas-huruf="30" value="${esc(link.anonymous?'Anonim':link.name)}" required></label>
-        <label>Email ${tandaWajib()}<input name="email" type="email" maxlength="254" data-batas-huruf="254" value="${esc(link.email)}" required></label>
+        <label>Email ${tandaWajib()}<input name="email" type="email" maxlength="254" data-batas-huruf="254" value="${esc(link.email)}" required readonly aria-describedby="redeem-email-hint"><small class="field-hint" id="redeem-email-hint">Sama dengan email saat bayar, tidak bisa diganti.</small></label>
         ${messageFieldHtml(link.message,'Pesan '+tandaWajib())}
         ${link.tab!=='teks'||link.manualLinkOnSnapshot!==false||linkKhususAktif(store.settings,'teks')?`<label>Link media ${link.tab==='teks'?tandaOpsional():tandaWajib()}<input name="mediaLink" type="url" maxlength="2000" data-batas-huruf="2000" value="${esc(link.mediaLink)}"></label>`:''}
         ${(link.tab==='video'||link.tab==='lagu')&&(link.manualLinkOnSnapshot!==false||linkKhususAktif(store.settings,link.tab))?`<label>Link khusus untuk putar manual ${tandaOpsional()}<input name="manualLink" type="url" maxlength="2000" data-batas-huruf="2000" value="${esc(link.manualLink||'')}"><span class="field-hint">Tampil di overlay untuk putar manual.</span></label>`:''}
@@ -6986,6 +7015,8 @@ function enqueueGift(store, data, now=Date.now()){
     email:typeof data.email==='string'
       ?data.email.trim().toLowerCase():'',
     hideEmail:!!data.hideEmail, anonymous:!!data.anonymous,
+    payerEmail:typeof data.payerEmail==='string'
+      ?data.payerEmail.trim().toLowerCase():'',
     ttsEligible:typeof data.ttsEligible==='boolean'?data.ttsEligible:!!(store.settings.ttsOn&&data.amount>=store.settings.minTts),
     ttsSettings:data.ttsSettings||snapshotSuaraGift(store),
     textDurationSeconds:normalkanDurasiPesan(
@@ -7741,8 +7772,13 @@ function reportHeld(store,id){
   if(String(store.control.preparedForId)===String(id)){store.control.muted=false;store.control.blur=false;store.control.preparedForId=null;}
   if(String(store.control.song.preparedForId)===String(id)){store.control.song.muted=false;store.control.song.preparedForId=null;}
   hapusSongNotice(store,item.id);
-  const emailLapor=typeof item.email==='string'
-    ?item.email.trim().toLowerCase():'';
+  // v254 Yang diblokir email pembayar dari link bayar,
+  // bukan email yang mungkin diganti saat redeem.
+  const emailLapor=typeof item.payerEmail==='string'
+      &&item.payerEmail.trim()
+    ?item.payerEmail.trim().toLowerCase()
+    :typeof item.email==='string'
+      ?item.email.trim().toLowerCase():'';
   if(emailLapor && !store.blockedEmails.includes(emailLapor))
     store.blockedEmails.push(emailLapor);
   if(emailLapor&&item.hideEmail
