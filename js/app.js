@@ -2318,6 +2318,20 @@ function ensureState(store){
             amount:i===0?Math.max(0,ekstra):0});
       }
     }
+    // v237 Gabungan duplikat harus idempoten dalam satu
+    // muat: nominal terbesar yang dipertahankan bisa
+    // melewati batas gift besar walau status/approved
+    // datang dari salinan kecil yang selesai. Gift besar
+    // belum disetujui hasil gabungan langsung ditahan di
+    // muat yang sama (terhitungnya ditarik pembersihan
+    // Milestone di bawah), bukan tampak selesai+terhitung
+    // lalu berbalik ditahan pada muat berikutnya. Panel
+    // terkumpul/persen/kekurangan jadi satu hitungan.
+    for(const q of hasil){
+      if(q.status!=='dilaporkan'
+          &&giftBelumDisetujui(store,q))
+        q.status='ditahan';
+    }
     store.queue=hasil;
   }
   if(!Array.isArray(store.usedRefs)) store.usedRefs=[];
@@ -12775,11 +12789,12 @@ function bind(){
               :(efektif.target
                 ?`Milestone akan ${efektif.milestoneOn?'aktif':'mati'}, judul “${efektif.title}”, target ${rp(efektif.target)}. Terkumpul tetap ${terkumpulKini}.`
                 :`Milestone akan ${efektif.milestoneOn?'aktif':'mati'}, judul “${efektif.title}”, tanpa target (hanya jumlah gift masuk). Terkumpul tetap ${terkumpulKini}.`))
-            +(validSimpan.hanyaMematikan?(()=>{const kol=validSimpan.tidakSahKolom||[];
+            +(validSimpan.hanyaMematikan
+              &&(validSimpan.tidakSahKolom||[]).length?(()=>{const kol=validSimpan.tidakSahKolom||[];
               const nama=enSimpan?kol.map(k=>k==='title'?'title':'target').join(' and ')
                 :kol.map(k=>k==='title'?'judul':'target').join(' dan ');
               return enSimpan
-                ?` The invalid ${nama} in the form is not saved; fix it later before turning Milestone back on.`
+                ?` The invalid ${nama} in the form ${kol.length>1?'are':'is'} not saved; fix ${kol.length>1?'them':'it'} later before turning Milestone back on.`
                 :` ${nama.charAt(0).toUpperCase()+nama.slice(1)} tidak sah di form tidak ikut disimpan; perbaiki nanti sebelum Milestone dinyalakan lagi.`;})():'')
             +(konflik.length?(enSimpan
               ?' Another tab changed the same Milestone field after your draft started. Their value above will be kept; check your draft, then save again.'
@@ -13366,9 +13381,14 @@ function sinkronMilestoneAntarTab(store){
     if(!form) continue;
     const awal={};
     try{
+      // v237 Nilai awal dipertahankan tipenya (checkbox
+      // boolean), bukan diubah jadi teks "true": tanda
+      // tangan form memakai boolean, jadi menggeser awal
+      // sebagai teks membuat form lain (mis. Pesan) tampak
+      // berubah dan jadi draft palsu sesudah sinkron.
       for(const [nama,nilai] of JSON.parse(
           formSimpanAwal.get(kelas)||'[]'))
-        (awal[nama]??=[]).push(String(nilai));
+        (awal[nama]??=[]).push(nilai);
     }catch(e){}
     const berubah=[];
     const tersinkron=new Set();
@@ -13380,12 +13400,18 @@ function sinkronMilestoneAntarTab(store){
         ||el.type==='radio'?String(el.checked)
         :nama==='ttsVoice'?nilaiSuaraFormEl(el):el.value);
       const draftKolom=awal[nama]!==undefined
-        &&JSON.stringify(kini)!==JSON.stringify(awal[nama]);
+        &&JSON.stringify(kini)!==JSON.stringify(
+          awal[nama].map(String));
       if(draftKolom) continue;
       const isiDaftar=Array.isArray(isi)?isi.map(String)
         :[String(isi)];
       if(JSON.stringify(kini)===JSON.stringify(isiDaftar)
           &&els.length===isiDaftar.length) continue;
+      // v237 Daftar kosong tampil sebagai satu kolom kosong
+      // (kata terlarang tambahan): itu keadaan yang sama,
+      // bukan perubahan tab lain yang memicu sinkron palsu.
+      if(Array.isArray(isi)&&isiDaftar.length===0
+          &&kini.length===1&&kini[0]==='') continue;
       tersinkron.add(nama);
       const wadah=els[0].closest('[data-item-field]');
       if(wadah&&(Array.isArray(isi)||els.length>1)){
@@ -13470,6 +13496,11 @@ function sinkronMilestoneAntarTab(store){
     if(label) label.textContent=aktif
       ?(en?'On':'Aktif'):(en?'Off':'Belum aktif');
   }
+  // v237 Tulis ulang draft sesi dari keadaan akhir sinkron:
+  // peristiwa input sintetis selama sinkron sempat menulis
+  // sesi sebelum nilai awal digeser, jadi entri palsu yang
+  // terlanjur tertulis dibersihkan di sini.
+  simpanDrafOverlaySesi();
   document.querySelector('.milestone-form')
     ?._perbaruiMilestone?.();
 }
