@@ -1489,26 +1489,17 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0,cat
   if(!targetSah) bagianCatatan.push(en
     ?'Invalid target, cannot save; viewers do not see it yet.'
      :'Target belum sah, tidak bisa disimpan; penonton belum melihatnya.');
-  if(!on&&onTersimpan) bagianCatatan.push(en
-    ?'Not saved: viewers still see the saved card. After saving it disappears; gifts while off do not count.'
-     :'Belum disimpan: penonton masih melihat kartu tersimpan. Sesudah disimpan kartu hilang; gift saat mati tidak terhitung.');
-  else if(!on) bagianCatatan.push(adaDraft?(en
-    ?'Milestone off: viewers do not see the card; gifts while off do not count.'
-     :'Milestone mati: penonton tidak melihat kartu; gift saat mati tidak terhitung.')
-    :(en
-    ?'Milestone off: viewers do not see the card; gifts while off do not count.'
-     :'Milestone mati: penonton tidak melihat kartu; gift saat mati tidak terhitung.'));
-  else if(on&&!onTersimpan) bagianCatatan.push(en
-    ?'Not saved: viewers do not see this card yet.'
-     :'Belum disimpan: penonton belum melihat kartu ini.');
-  else if(titleSah&&targetSah&&draft.targetKosong) bagianCatatan.push(en
+  // v247 Keadaan mati/aktif draft cukup disebut sekali
+  // di catatan keadaan panel; pratinjau tidak mengulang
+  // kalimat yang sama di bawah kartu (teks inti saja).
+  if(on&&titleSah&&targetSah&&draft.targetKosong) bagianCatatan.push(en
     ?(adaDraft
       ?'No target: viewers only see the gift total.'
        :'No target: viewers only see the gift total.')
     :(adaDraft
       ?'Tanpa target: penonton hanya melihat jumlah gift masuk.'
        :'Tanpa target: penonton hanya melihat jumlah gift masuk.'));
-  else if(titleSah&&targetSah) bagianCatatan.push(en
+  else if(on&&titleSah&&targetSah) bagianCatatan.push(en
     ?(adaDraft
       ?'After saving, viewers see this card.'
       :'Viewers see this card on the overlay.')
@@ -2495,6 +2486,26 @@ function ensureState(store){
         :salinan.filter(q=>periodeEfektif(q)===periodeDipakai);
       const sumber=sumberPeriode.length?sumberPeriode
         :salinan.length?salinan:salinanSemua;
+      // v247 Salinan besar belum terhitung (ditahan/
+      // menunggu) tidak boleh ditelan salinan kecil yang
+      // terhitung: gift besarnya harus tetap diperiksa
+      // streamer, identitas/privasi/linknya utuh.
+      const nominalTerhitungDipakai=sumberPeriode.length
+        ?Math.max(...sumberPeriode.map(q=>
+          nominalSalinanSah(salinanAsli.get(q)||q))):0;
+      const salinanBesarBelumTerhitung=salinanSemua.filter(q=>{
+        const asli=salinanAsli.get(q)||q;
+        return !nilaiBool(asli.milestoneCounted)
+          &&(nominalSalinanSah(asli)>nominalTerhitungDipakai
+            ||(nominalSalinanSah(asli)===nominalTerhitungDipakai
+              &&keadaanAsliSalinan.get(q)?.status==='ditahan'
+              &&!keadaanAsliSalinan.get(q)?.approved
+              &&sumberPeriode.some(c=>
+                keadaanAsliSalinan.get(c)?.approved)))
+          &&keadaanAsliSalinan.get(q)?.status!=='dilaporkan';
+      });
+      const sumberKanonis=[...sumber,
+        ...salinanBesarBelumTerhitung];
       if(salinan.length){
         awal.milestoneCounted=true;
         awal.milestonePeriodId=periodeDipakai;
@@ -2515,9 +2526,14 @@ function ensureState(store){
       const lengkapIdentitas=q=>['name','realName','email',
         'message','title','artist','mediaLink','manualLink']
         .filter(k=>typeof q[k]==='string'&&q[k]).length;
-      const terbaik=[...sumber]
+      const terbaik=[...sumberKanonis]
         .map(q=>salinanAsli.get(q)||q)
         .sort((a,b)=>nominalSalinanSah(b)-nominalSalinanSah(a)
+          // Nominal sama: salinan ditahan belum disetujui
+          // menang atas salinan kecil/sama yang terhitung,
+          // gift besar tetap diperiksa streamer.
+          ||((b.status==='ditahan'&&!nilaiBool(b.approved))
+            -(a.status==='ditahan'&&!nilaiBool(a.approved)))
           // Nominal sama: privasi paling aman menang,
           // konflik identitas tidak membuka anonim/email.
           ||(nilaiBool(b.anonymous)-nilaiBool(a.anonymous))
@@ -2527,6 +2543,21 @@ function ensureState(store){
           ||lengkapIdentitas(b)-lengkapIdentitas(a)
           ||kunciStabil(a).localeCompare(kunciStabil(b)))[0];
       awal.amount=nominalSalinanSah(terbaik);
+      const dipertahankanBesarBelumTerhitung=
+        salinan.length>0&&!nilaiBool(terbaik.milestoneCounted)
+        &&(awal.amount>nominalTerhitungDipakai
+          ||terbaik.status==='ditahan');
+      if(dipertahankanBesarBelumTerhitung){
+        awal.milestoneCounted=false;
+        awal.milestonePeriodId=null;
+        awal.milestoneLewat=nilaiBool(terbaik.milestoneLewat);
+        awal.milestoneEntryPeriodId=
+          parseNominalKetat(terbaik.milestoneEntryPeriodId)
+          ??periodeDipakai;
+        awal.subathonAddedSeconds=
+          Number(terbaik.subathonAddedSeconds)||0;
+        awal.subathonPeriodId=terbaik.subathonPeriodId??null;
+      }
       const totalTerbaik=parseNominalKetat(terbaik.total);
       awal.total=totalTerbaik!==null&&totalTerbaik>=awal.amount
         ?totalTerbaik:awal.amount;
@@ -2568,13 +2599,17 @@ function ensureState(store){
       // Reset tidak terhitung ke periode baru); salinan
       // lewat seperiode dengan salinan terhitungnya kalah,
       // karena terhitungnya membuktikan gift itu sah.
+      if(!dipertahankanBesarBelumTerhitung){
       awal.milestoneLewat=salinan.length
         ?asliSemua.some(a=>a?.milestoneLewat
           &&(a.milestoneEntryPeriodId===null
             ||a.milestoneEntryPeriodId===undefined
             ||a.milestoneEntryPeriodId<periodeDipakai))
         :asliSemua.some(a=>a?.milestoneLewat);
-      if(salinan.length&&!awal.milestoneLewat)
+      }
+      if(dipertahankanBesarBelumTerhitung){
+        // Periode masuk/lewat salinan besar dipertahankan.
+      }else if(salinan.length&&!awal.milestoneLewat)
         awal.milestoneEntryPeriodId=periodeDipakai;
       else{
         const masukAsli=asliSemua
@@ -2587,6 +2622,10 @@ function ensureState(store){
         ?false:asliSemua.some(a=>a?.subathonLewat);
       if(asliSemua.some(a=>a?.status==='dilaporkan'))
         awal.status='dilaporkan';
+      else if(dipertahankanBesarBelumTerhitung)
+        awal.status=keadaanAsliSalinan.get(
+          salinanSemua.find(q=>(salinanAsli.get(q)||q)===terbaik))
+          ?.status||terbaik.status||'ditahan';
       else if(awal.approved
           ||!asliSemua.some(a=>a?.status==='ditahan')){
         const statusAkhir=['selesai','dilewati','dihentikan',
@@ -2631,7 +2670,42 @@ function ensureState(store){
           catch(e){ awal[kunci]=terbaik[kunci]; }
         }else delete awal[kunci];
       }
-      if(salinan.length<2) continue;
+      // v247 Privasi paling aman menang dari salinan mana
+      // pun: anonim/email tersembunyi/Link khusus mati
+      // tidak dibuka oleh salinan kanonis yang lebih besar.
+      const salinanMentah=salinanSemua
+        .map(q=>salinanAsli.get(q)||q);
+      if(salinanMentah.some(q=>nilaiBool(q.anonymous))){
+        if(!awal.realName) awal.realName=awal.name;
+        awal.anonymous=true; awal.name='Anonim';
+      }
+      if(salinanMentah.some(q=>nilaiBool(q.hideEmail)))
+        awal.hideEmail=true;
+      if(salinanMentah.some(q=>
+          q.manualLinkOnSnapshot===false))
+        awal.manualLinkOnSnapshot=false;
+      // v247 Kontribusi Subathon ekstra duplikat ditarik
+      // sekali: salinan kecil yang sudah menambah waktu
+      // tidak dobel saat gift besar disetujui belakangan.
+      {
+        const periodeSubKini=parseNominalKetat(
+          store.subathon?.periodId);
+        const kontribusi=salinanMentah
+          .filter(q=>!nilaiBool(q.subathonLewat)
+            &&(parseNominalKetat(q.subathonPeriodId)===null
+              ||periodeSubKini===null
+              ||parseNominalKetat(q.subathonPeriodId)
+                ===periodeSubKini))
+          .reduce((a,q)=>a+Math.max(0,
+            Number(q.subathonAddedSeconds)||0),0);
+        const ekstraSub=Math.max(0,kontribusi
+          -Math.max(0,Number(awal.subathonAddedSeconds)||0));
+        if(ekstraSub>0)
+          store._subathonDuplikatEkstra=
+            (store._subathonDuplikatEkstra||0)+ekstraSub;
+      }
+      if(salinan.length<2
+          &&!dipertahankanBesarBelumTerhitung) continue;
       store._duplikatGiftDihapus=
         store._duplikatGiftDihapus.filter(q=>q.id!==id);
       // Ekstra per periode: total salinan periode itu
@@ -2646,7 +2720,8 @@ function ensureState(store){
         grup.push(q); perPeriode.set(periode,grup);
       }
       for(const [periode,grup] of perPeriode){
-        const dipertahankan=periode===periodeDipakai?1:0;
+        const dipertahankan=periode===periodeDipakai
+          &&!dipertahankanBesarBelumTerhitung?1:0;
         // v245 Ekstra dibaca dari nominal asli salinan,
         // bukan objek pertama yang sudah ditimpa nominal
         // salinan terbaik: dulu urutan menunggu dulu
@@ -2968,6 +3043,20 @@ function ensureState(store){
       if(q.milestoneCounted&&!(q.amount>0)){
         q.milestoneCounted=false; q.milestonePeriodId=null;
       }
+    // v247 Gift layak periode kini yang flag terhitungnya
+    // hilang dari data rusak direkonsiliasi: masuk saat
+    // aktif (tidak lewat, periode masuk kini), sudah
+    // boleh tampil (bukan ditahan/dilaporkan), nominal
+    // positif. Terkumpul tidak lagi Rp0 bohong.
+    for(const q of store.queue){
+      if(!q.milestoneCounted&&q.amount>0&&!q.milestoneLewat
+          &&q.milestoneEntryPeriodId===m.periodId
+          &&!['ditahan','dilaporkan'].includes(q.status)
+          &&!giftBelumDisetujui(store,q)){
+        q.milestoneCounted=true;
+        q.milestonePeriodId=m.periodId;
+      }
+    }
     const giftTerhitung=store.queue.filter(q=>q.milestoneCounted
       &&q.milestonePeriodId===m.periodId&&q.amount>0
       &&!['ditahan','dilaporkan'].includes(q.status));
@@ -3097,6 +3186,15 @@ function ensureState(store){
     }
   }
   store.subathon=isiBawaan(objek(store.subathon),STATE_TEMPLATE.subathon);
+  if(store._subathonDuplikatEkstra>0){
+    store.subathon.addedSeconds=Math.max(0,
+      (Number(store.subathon.addedSeconds)||0)
+      -store._subathonDuplikatEkstra);
+    store.subathon.remainingSeconds=Math.max(0,
+      (Number(store.subathon.remainingSeconds)||0)
+      -store._subathonDuplikatEkstra);
+    delete store._subathonDuplikatEkstra;
+  }
   store.subscription=isiBawaan(objek(store.subscription),STATE_TEMPLATE.subscription);
   store.profile=isiBawaan(objek(store.profile),STATE_TEMPLATE.profile);
   store.profile.wallet=isiBawaan(objek(store.profile.wallet),STATE_TEMPLATE.profile.wallet);
@@ -3848,6 +3946,10 @@ function perbaruiTombolSimpan(form,awal=false){
   // bisa dipencet berkali-kali tanpa mengubah apa pun. Sesudah
   // simpan ke server gagal, Simpan aktif lagi untuk coba lagi
   // walau isian sudah dikembalikan seperti semula.
+  // v247 Draft dikembalikan persis nilai tersimpan
+  // sesudah gagal: tidak ada yang perlu disimpan lagi,
+  // tanda gagal lama tidak membuat Simpan tetap aktif.
+  if(!berubah) delete form.dataset.simpanGagal;
   const tombolSimpan=form.querySelector('button[type="submit"]');
   if(tombolSimpan&&form.dataset.menyimpan!=='1')
     tombolSimpan.disabled=!berubah&&form.dataset.simpanGagal!=='1';
@@ -5131,7 +5233,10 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
       // tetap draft di form dengan nilai awal = nilai tab
       // lain, jadi streamer bisa memeriksa lalu Simpan lagi.
       if(form){
-        const tanda=JSON.parse(tandaTanganForm(form))
+        // v247 tanda ditimpa di bawah untuk ketikan tidak
+        // sah; const membuat konflik tab crash diam dan
+        // pemberitahuan konflik tidak pernah tampil.
+        let tanda=JSON.parse(tandaTanganForm(form))
           .map(([nama,nilai])=>{
             if(!milestoneKonflik.includes(nama)) return [nama,nilai];
             if(nama==='milestoneOn')
@@ -5210,6 +5315,10 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
         }
         pemilikDraftOverlay=pemilikAkunKini();
         overlayDraftForms.add('milestone-form');
+        // v247 Ketikan tidak sah yang dipulihkan adalah
+        // draft hidup: jangan dipaksa nonaktif oleh hasil
+        // simpan panel tersembunyi di finally.
+        delete formBaru.dataset.tetapNonaktifSimpan;
         formBaru._perbaruiMilestone?.();
         perbaruiTombolSimpan(formBaru);
       }
@@ -6864,13 +6973,18 @@ function milestoneProgress(store){
   // 110,00000000000001 (ceil jadi 111%) dan
   // 145.000/500.000*100 terbaca 28,999... (floor jadi
   // 28%). Persen tepat tampil tepat, 110% dan 29%.
-  const rasio=Math.round(store.milestone.collected
-    /store.milestone.target*100*1e9)/1e9;
+  // v247 Hitung persen dengan bilangan bulat persis:
+  // pembersihan floating v242 masih meleset +1% pada
+  // persen tepat raksasa (3.276.830% tampil 3.276.831%).
+  const pembilang=BigInt(Math.max(0,
+    Math.trunc(store.milestone.collected)))*100n;
+  const penyebut=BigInt(Math.trunc(store.milestone.target));
   // v229 Di bawah target tidak tampil 100% dini; lewat
   // target sedikit pun persenan melewati 100% (100,9% jadi
   // 101%), sesuai keputusan persen ikut bertambah.
-  return Math.max(0,rasio<100?Math.floor(rasio)
-    :Math.ceil(rasio));
+  return Number(pembilang<penyebut*100n
+    ?pembilang/penyebut
+    :(pembilang+penyebut-1n)/penyebut);
 }
 function formatClock(totalSeconds){
   const s=Math.max(0,Math.round(totalSeconds));
@@ -7915,9 +8029,14 @@ function kelasAnimasiGiftBesar(store,kunci){
   heldAnimKeys.add(kunciAnim);
   return ' alert-anim-'+animasi;
 }
-function heldHtml(store,now=Date.now()){
+function heldHtml(store,now=Date.now(),contohTes=false){
   const held=heldGifts(store);
-  const contoh=heldGiftsAsli(store).length?null:heldExampleAktif(store,now);
+  // v247 Langkah gift-besar Tes menggambar dari clone:
+  // jangan jalankan heldExampleAktif pada clone, karena
+  // ia menyimpan clone (antrean kosong) menimpa store
+  // asli dan Tes menjeda dirinya sendiri selamanya.
+  const contoh=contohTes?store.heldExample
+    :heldGiftsAsli(store).length?null:heldExampleAktif(store,now);
   if(!held.length && !contoh) return '';
   const set=contoh?.appearanceDraft
     ? {...(store.settings||{}),...contoh.appearanceDraft}
@@ -8775,7 +8894,7 @@ function overlayTestHtml(store,step){
     contoh.heldExample={amount:set.autoplayLimit+50000,name:'Budi',
       message:'Gift besar contoh',requestedAt:mulaiLangkah,
       startedAt:mulaiLangkah,expiresAt:mulaiLangkah+stepMs};
-    return denganCatatan(`${heldHtml(contoh)}`);
+    return denganCatatan(`${heldHtml(contoh,Date.now(),true)}`);
   }
   const contoh=structuredClone(store);
   contoh.settings={...set};
