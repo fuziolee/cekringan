@@ -1,4 +1,6 @@
--- v230 Maksimal durasi video & lagu 15 menit (900 detik).
+-- v232 Maksimal durasi video & lagu dihitung dalam detik
+-- seperti durasi pesan: 1 detik sampai 15 menit (900 detik).
+-- Lagu mengikuti Video.
 -- Cekringan: pengaturan Overlay Video tersimpan di server:
 -- sumber YouTube/TikTok dan volume video, plus batas aman
 -- harga/minimal/durasi/katalog yang sama dengan validasi
@@ -49,8 +51,8 @@ alter table public.streamer_settings
 --   volume   0 sampai 100, kelipatan 5
 --   harga    Rp100 sampai Rp10.000/detik, kelipatan Rp50
 --   minimal  Rp2.000 sampai Rp10.000.000, kelipatan Rp500
---   durasi   menit bulat 1 sampai 15 (60 sampai 900 detik,
---            kelipatan 60, tanpa detik tambahan)
+--   durasi   1 sampai 900 detik (1 detik sampai 15 menit),
+--            diisi dalam detik seperti durasi pesan
 --   katalog  1 sampai 8 nominal, tiap nominal tidak di bawah
 --            nominal minimal, tidak di atas Rp10.000.000, dan
 --            kelipatan Rp500 (pola teks array: tiap nominal
@@ -75,9 +77,12 @@ alter table public.streamer_settings
 
 -- v231 Check lama sql/01 membatasi 600 detik. Lepas check
 -- lama itu (nama otomatis maupun buatan manual yang masih
--- menyebut 600) sebelum constraint 60-900 di bawah dibuat,
+-- menyebut 600) sebelum constraint 1-900 di bawah dibuat,
 -- supaya Simpan Video 11-15 menit tidak ditolak server.
--- Durasi gift juga dibuka sampai 900 detik.
+-- v232 Constraint durasi lama yang mengunci menit bulat
+-- (60-900 kelipatan 60) juga dilepas di bawah sebelum
+-- constraint detik dibuat ulang, supaya durasi seperti
+-- 30 detik tidak ditolak server. Durasi gift sampai 900.
 do $$
 declare
   batas record;
@@ -106,6 +111,9 @@ alter table public.gifts
 alter table public.streamer_settings
   drop constraint if exists
     streamer_settings_price_per_second_bounds_check;
+alter table public.streamer_settings
+  drop constraint if exists
+    streamer_settings_max_duration_seconds_bounds_check;
 
 do $$
 declare
@@ -123,7 +131,7 @@ begin
       ('streamer_settings_min_media_amount_bounds_check',
        'min_media_amount between 2000 and 10000000 and min_media_amount % 500 = 0'),
       ('streamer_settings_max_duration_seconds_bounds_check',
-       'max_duration_seconds between 60 and 900 and max_duration_seconds % 60 = 0'),
+       'max_duration_seconds between 1 and 900'),
       ('streamer_settings_catalog_amounts_bounds_check',
        'cardinality(catalog_amounts) between 1 and 8'
        || ' and min_media_amount <= all (catalog_amounts)'
