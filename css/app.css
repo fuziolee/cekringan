@@ -4255,3 +4255,21 @@ select[aria-invalid="true"]:focus{
   box-shadow:inset 0 0 0 1px rgba(17,24,39,.28)}
 .kontrol-goal-amount .milestone-terkumpul{
   text-shadow:0 1px 0 rgba(124,45,18,.22)}
+
+/* v239 Jarak nama pengirim ke link khusus dan link
+   khusus ke pesan sama-sama rapat 4px: gift pesan dan
+   gift video contoh Overlay Umum, Tes, dan overlay
+   asli. Akar jarak lama: margin atas link 14px, plus
+   margin bawah <p class="manual-link"> asli/Tes 12px
+   dari aturan umum p yang bertumpuk dengan margin atas
+   pesan 4px menjadi 16px. Margin link dinolkan di
+   bawah dan dirapatkan di atas, satu sumber jarak.
+   Urutan tetap nama mengirim nominal, link khusus,
+   pesan. Contoh tetap di kolom, asli tetap 480px untuk
+   kartu tetap, fokus tetap oranye desain. */
+.alert-card .manual-link,
+.overlay-stage .alert-card.alert-pendek-3 .manual-link{
+  margin:4px 0 0}
+.alert-card .manual-link + .alert-message{margin-top:4px}
+.contoh-card .manual-link{margin:4px 0 0}
+.contoh-card .manual-link + .contoh-pesan{margin-top:4px}
