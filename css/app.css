@@ -4557,3 +4557,45 @@ select[aria-invalid="true"]:focus{
     outline:2px solid var(--accent);outline-offset:-2px;
     box-shadow:inset 0 0 0 4px #fff}
 }
+
+/* v251 Overlay Milestone audit cek24 yang penting.
+   Fokus kolom tidak tertutup nav bawah HP di layar
+   pendek/keyboard terbuka: ruang gulir bawah sebesar
+   nav bawah. Mode kontras paksa Windows: keadaan
+   toggle/tab terpilih/nav terpilih/bar kemajuan tetap
+   terbaca dengan warna sistem, bukan hilang visual. */
+@media(max-width:700px){
+  html{scroll-padding-bottom:96px}
+  body{scroll-padding-bottom:96px}
+}
+@media(forced-colors:active){
+  .switch-track{border:1px solid ButtonText;
+    background:Canvas}
+  .switch-track::after{background:ButtonText;
+    border:1px solid ButtonText}
+  .switch input:checked+.switch-track{
+    background:Highlight;border-color:Highlight}
+  .switch input:checked+.switch-track::after{
+    background:HighlightText;border-color:HighlightText}
+  .switch input:focus-visible+.switch-track{
+    outline:2px solid Highlight;outline-offset:2px}
+  .overlay-tabs button.active,
+  .kontrol-tabs button.active,
+  .sidebar nav a[aria-current="page"],
+  .sidebar nav a.btn[aria-current="page"]{
+    background:Highlight;color:HighlightText;
+    border:1px solid Highlight;forced-color-adjust:none}
+  .overlay-tabs button.active *,
+  .kontrol-tabs button.active *,
+  .sidebar nav a[aria-current="page"] *,
+  .sidebar nav a.btn[aria-current="page"] *{
+    color:HighlightText}
+  .progress,.kontrol-goal-progress,.song-progress,
+  .kontrol-song-progress{
+    border:1px solid ButtonText;background:Canvas}
+  .progress span,.kontrol-goal-progress span,
+  .milestone-form .kontrol-goal-progress span,
+  .milestone-card .progress span,
+  .song-progress span,.kontrol-song-progress span{
+    background:Highlight;forced-color-adjust:none}
+}
