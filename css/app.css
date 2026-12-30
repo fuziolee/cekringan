@@ -4154,3 +4154,49 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   .milestone-preview-card{
     width:min(480px,calc(100vw - 24px));max-width:480px}
 }
+
+
+/* v234 Audit Milestone cek13: pratinjau lagu/Milestone
+   selebar overlay asli/Tes 480px (HP selebar layar
+   dikurangi tepi 24px). Panel sempit 701-835px pratinjau
+   digeser di kotaknya sendiri, halaman tidak meluber dan
+   kartu tidak menyempit diam-diam. Tulisan saja panggung
+   508px termasuk padding, kartunya tetap 480px. */
+.milestone-preview-stage-tulisan{max-width:508px}
+[data-song-preview],[data-milestone-preview]{
+  overflow-x:auto;overflow-y:hidden;max-width:100%;
+  scrollbar-width:thin}
+#overlay-panel-lagu .song-preview-head,
+#overlay-panel-lagu .song-preview-note,
+#overlay-panel-lagu .song-preview-state-label,
+#overlay-panel-lagu .song-preview-empty-note,
+#overlay-panel-lagu .song-preview-language-note{
+  width:min(480px,calc(100vw - 24px));max-width:480px}
+#overlay-panel-lagu .song-preview-card,
+#overlay-panel-lagu .song-preview-empty{
+  width:min(480px,calc(100vw - 24px));max-width:480px}
+.milestone-preview-head,.milestone-preview-note,
+.milestone-preview-language-note,.milestone-preview-stage{
+  width:min(480px,calc(100vw - 24px));max-width:480px}
+.milestone-preview-stage-tulisan{
+  width:min(508px,calc(100vw + 4px));max-width:508px}
+@media(max-width:700px){
+  .overlay-stage .song-stack{
+    width:min(480px,calc(100% - 24px))}
+  [data-song-preview],[data-milestone-preview]{
+    width:min(480px,calc(100vw - 24px));max-width:none;
+    margin-inline:calc((100% - min(480px,calc(100vw - 24px)))/2)}
+  #overlay-panel-lagu .song-preview-card,
+  #overlay-panel-lagu .song-preview-empty{
+    width:min(480px,calc(100vw - 24px));max-width:480px}
+  .milestone-preview-stage-tulisan{
+    width:min(480px,calc(100vw - 24px));max-width:480px}
+}
+[data-song-preview]::-webkit-scrollbar,
+[data-milestone-preview]::-webkit-scrollbar{height:8px}
+[data-song-preview]::-webkit-scrollbar-thumb,
+[data-milestone-preview]::-webkit-scrollbar-thumb{
+  background:#cbd5e1;border-radius:999px}
+@media(max-width:700px),(min-width:901px){
+  [data-song-preview],[data-milestone-preview]{overflow-x:hidden}
+}
