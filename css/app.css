@@ -4274,10 +4274,10 @@ select[aria-invalid="true"]:focus{
 .contoh-card .manual-link{margin:4px 0 0}
 .contoh-card .manual-link + .contoh-pesan{margin-top:4px}
 
-/* v241 Overlay Milestone audit cek16 yang penting.
+/* v241/v242 Overlay Milestone audit cek16/cek17 yang penting.
    Aksen custom ekstrem: warna isi tetap persis pilihan
    streamer (tidak digelapkan/diterangkan diam-diam),
-   hanya tepi berlawanan ditambah saat ekstrem supaya
+   hanya tepi berlawanan ditambah saat gelap/terang supaya
    persen/jumlah/bar tidak hilang di permukaan sewarna.
    Contoh Tulisan saja tepinya sejajar kepala/catatan di
    dalam kolom; overlay asli tetap 480px. Fokus kolom
