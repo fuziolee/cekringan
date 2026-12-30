@@ -909,6 +909,12 @@ function panjangJudulMilestone(value){
 // seperti sebelumnya, bukan diblokir diam-diam di sini.
 function hitungHurufKolom(teks,hitung){
   const nilai=String(teks??'');
+  // v248 Judul Milestone: batas keras memakai hitungan
+  // yang sama dengan yang tampil dan validator (spasi
+  // tepi dibuang, spasi dobel diringkas). Spasi ekstra
+  // tidak mengunci kolom sebelum hitungan mencapai 40.
+  if(hitung==='judul-milestone')
+    return panjangJudulMilestone(nilai);
   if(hitung!=='grapheme') return nilai.length;
   try{ return [...new Intl.Segmenter('id',
     {granularity:'grapheme'}).segment(nilai)].length; }
@@ -916,7 +922,7 @@ function hitungHurufKolom(teks,hitung){
 }
 function potonganHuruf(teks,hitung){
   const nilai=String(teks??'');
-  if(hitung==='grapheme'){
+  if(hitung==='grapheme'||hitung==='judul-milestone'){
     try{ return [...new Intl.Segmenter('id',
       {granularity:'grapheme'}).segment(nilai)]
       .map(bagian=>bagian.segment); }
@@ -928,8 +934,10 @@ function hasilSisipBatasHuruf(nilai,awal,akhir,sisip,batas,hitung){
   const teks=String(nilai??''), masuk=String(sisip??'');
   const a=Math.max(0,Math.min(teks.length,awal??teks.length));
   const b=Math.max(a,Math.min(teks.length,akhir??a));
-  const dasar=teks.slice(0,a)+teks.slice(b);
-  if(hitungHurufKolom(dasar,hitung)>=batas) return null;
+  // v248 Tanpa penolakan awal di batas persis: sisipan
+  // yang hitungannya tidak bertambah (tanda gabung, spasi
+  // tepi judul) tetap masuk; loop calon di bawah yang
+  // menjaga batasnya, termasuk data lama lewat batas.
   let diterima='';
   for(const potong of potonganHuruf(masuk,hitung)){
     const calon=teks.slice(0,a)+diterima+potong+teks.slice(b);
@@ -6540,7 +6548,7 @@ const pages = {
         <p>${TP('Target boleh dikosongkan. Tanpa target, kartu hanya menampilkan jumlah gift yang masuk. Kalau target diisi, persenan ikut bertambah melewati 100% dan terkumpul tetap sama saat target diubah.','The target can be left empty. Without a target, the card only shows the amount of gifts received. With a target, the percentage keeps rising past 100% and collected stays the same when the target changes.')}</p>
         <p class="overlay-mini-note milestone-state-note" data-milestone-state-note>${esc(teksKeadaanMilestonePanel(store,store.account.language,null,true))}</p>
         <div class="overlay-two">
-        <label>${TP('Judul Milestone','Milestone title')} ${tandaWajib(enPesan)}<input name="title" data-batas-huruf="40" data-batas-hitung="grapheme" aria-label="${TP('Judul Milestone','Milestone title')}" value="${esc(store.milestone.title)}" required aria-describedby="milestone-title-hint milestone-title-error"><small class="field-hint" id="milestone-title-hint"><span data-milestone-title-count>${panjangJudulMilestone(store.milestone.title)}/${MAKS_JUDUL_MILESTONE}</span> ${TP('huruf','characters')}</small><small class="error field-error" id="milestone-title-error" data-static-error data-milestone-title-error hidden></small></label>
+        <label>${TP('Judul Milestone','Milestone title')} ${tandaWajib(enPesan)}<input name="title" data-batas-huruf="40" data-batas-hitung="judul-milestone" aria-label="${TP('Judul Milestone','Milestone title')}" value="${esc(store.milestone.title)}" required aria-describedby="milestone-title-hint milestone-title-error"><small class="field-hint" id="milestone-title-hint"><span data-milestone-title-count>${panjangJudulMilestone(store.milestone.title)}/${MAKS_JUDUL_MILESTONE}</span> ${TP('huruf','characters')}</small><small class="error field-error" id="milestone-title-error" data-static-error data-milestone-title-error hidden></small></label>
         <label>${TP('Target nominal (Rp) ○','Target amount (Rp) ○')}<input name="target" aria-label="${TP('Target nominal (Rp)','Target amount (Rp)')}" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan value="${target?angkaRibuan(target):''}" data-batas-angka="100000000" placeholder="${TP('Tanpa target','No target')}" aria-describedby="milestone-target-hint milestone-target-error"><small class="field-hint" id="milestone-target-hint">${TP('Kosong = hanya jumlah gift masuk · Rp1.000–Rp100.000.000 · kelipatan Rp500','Empty = gift amount only · Rp1.000–Rp100.000.000 · multiples of Rp500')}</small><small class="error field-error" id="milestone-target-error" data-static-error data-milestone-target-error hidden></small></label>
         </div>
         <span class="sr-only" role="status" data-milestone-preview-live></span><div data-milestone-preview>${milestonePreviewHtml(normalkanDraftMilestone({milestoneOn:set.milestoneOn,title:store.milestone.title,target},store.milestone,set.milestoneOn),store.account.language,set,terkumpul,teksKeadaanGiftDitahan(store,store.account.language).join(' '))}</div>
@@ -14907,6 +14915,10 @@ function render(){
         ?.setAttribute('href','#/pengaturan-overlay?tab='+overlayTab);
       document.querySelector(`[data-overlay-tab="${overlayTab}"]`)
         ?.focus({preventScroll:true});
+      // v248 Hasil simpan yang selesai saat panel tersembunyi
+      // tampil saat kembali lewat Back/Forward juga, bukan
+      // hanya klik tab; kalau tidak, munculnya basi belakangan.
+      tampilkanPemberitahuanSimpanTertunda();
       return;
     }
   }
@@ -14996,6 +15008,10 @@ function render(){
     // tidak pernah ditulis ke penyimpanan sesi.
     overlayDraftForms.clear(); formSimpanAwal.clear();
     pemilikDraftOverlay=null; lepasHandlerSuaraPesan();
+    // v248 Hasil simpan tertunda tidak dibawa keluar
+    // Overlay: kembali lagi nanti tidak memunculkan
+    // pemberitahuan basi.
+    pemberitahuanSimpanTertunda.clear();
   }
   const drafOverlay=route==='pengaturan-overlay'?tangkapDrafOverlay():null;
   updateNav(store,route);
@@ -15041,6 +15057,11 @@ function render(){
   if(route.startsWith('overlay'))
     requestAnimationFrame(()=>aturTabrakanOverlay());
   requestAnimationFrame(()=>perbaruiPetunjukGeser());
+  // v248 Kembali ke Overlay lewat render penuh (mis. dari
+  // Profil) juga menampilkan hasil simpan tertunda yang
+  // panelnya kini tampil; yang masih tersembunyi ditahan.
+  if(route==='pengaturan-overlay')
+    tampilkanPemberitahuanSimpanTertunda();
   if(route==='overlay'){ startOverlayHeartbeat(); pasangHandshakePlayer(); startOverlayPlayback(); startSongPlayback(); startSongNoticePlayback(); startOverlayTestPlayback(); startHeldSoundPlayback(); } else if(route==='overlay-contoh'){ stopOverlayHeartbeat(); pasangHandshakePlayer(); }
   else stopOverlayHeartbeat();
   if(route==='kontrol') startKontrolHeartbeat(); else stopKontrolHeartbeat();
