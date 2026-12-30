@@ -136,7 +136,11 @@ let contohAlertIdx = 0;
 // PENTING: pemeriksaan bukti di sini hanya pengujian lokal di browser.
 // Di versi live, OCR dan anti-editan WAJIB berjalan di server, tidak boleh
 // dipercaya di browser penonton karena hasilnya bisa dipalsukan.
-const LINK_TTL = 5*60*1000, CODE_TTL = 24*60*60*1000, UPLOAD_GRACE = 2*60*1000;
+const LINK_TTL = 5*60*1000, UPLOAD_GRACE = 2*60*1000;
+// v253 Keputusan user 2026-12-31: kode media berlaku
+// 1 jam, bukan 24 jam. Email berisi kode + link redeem
+// langsung; link mati sesudah kode dipakai/lewat 1 jam.
+const CODE_TTL = 60*60*1000;
 const MERCHANT = {name:'RakaPlay Contoh', city:'Jakarta'};
 // v235 Link gift dan kode unik divalidasi ketat satu sumber
 // sejak muat, verify, dan redeem: nominal platform sah
@@ -1697,7 +1701,7 @@ function infoAntrean(store,tab,now=Date.now(),termasukContoh=false){
     if(antreanTujuan(l.tab)!==queue) return false;
     if(l.status==='menunggu-bayar') return l.expiresAt+UPLOAD_GRACE>now;
     // v193 Slot tetap terambil sesudah bukti cocok sampai
-    // kode dipakai atau kedaluwarsa (24 jam), bukan hilang
+    // kode dipakai atau kedaluwarsa (1 jam), bukan hilang
     // di antara bayar dan redeem.
     if(l.status==='terbayar'){
       const kode=l.code?store.codes?.[l.code]:null;
@@ -2224,7 +2228,7 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,son
     maxAddedMinutes:0,lastTickAt:null},
   // Ronde 5: langganan, admin promo, kata terlarang, blokir pemalsu, bukti.
   subscription:{plan:'gratis-14-hari',startedAt:null,endsAt:null,promoUntil:null,invoice:null},
-  adminStreamers:[],bannedWords:[],blockedEmails:[],proofs:[]};
+  adminStreamers:[],bannedWords:[],blockedEmails:[],blockedEmailsHidden:[],proofs:[]};
 const memoryStore=structuredClone(STATE_TEMPLATE);
 // Lengkapi state lama/uji dengan bawaan ronde 4 tanpa menghapus data yang ada.
 function giftBelumDisetujui(store,q){
@@ -3406,6 +3410,26 @@ function ensureState(store){
     (Array.isArray(store.blockedEmails)?store.blockedEmails:[])
       .filter(e=>typeof e==='string')
       .map(e=>e.trim().toLowerCase()).filter(Boolean))];
+  // v253 Email yang disembunyikan penonton tetap diblokir
+  // untuk penegakan, tetapi tidak pernah dicetak di
+  // Pendukung: penanda tersamar disimpan terpisah dan
+  // data lama yang sudah bocor ikut diturunkan dari
+  // gift hideEmail yang ada.
+  store.blockedEmailsHidden=[...new Set([
+    ...(Array.isArray(store.blockedEmailsHidden)
+      ?store.blockedEmailsHidden:[]),
+    ...store.queue.filter(q=>q.hideEmail&&q.email)
+      .map(q=>String(q.email).trim().toLowerCase())]
+    .filter(e=>typeof e==='string')
+    .map(e=>e.trim().toLowerCase()).filter(Boolean))];
+  // v253 Kode lama masa 24 jam dipendekkan ke sisa
+  // paling lama 1 jam dari sekarang, tidak diperpanjang.
+  for(const entry of Object.values(store.codes||{})){
+    if(entry&&typeof entry==='object'&&!entry.used
+        &&typeof entry.expiresAt==='number'
+        &&entry.expiresAt>Date.now()+CODE_TTL)
+      entry.expiresAt=Date.now()+CODE_TTL;
+  }
   if(!Array.isArray(store.proofs)) store.proofs=[];
   if(!store.subscription.startedAt) startTrial(store);
   return store;
@@ -3504,7 +3528,7 @@ function resetDataStreamerLokal(store){
   store.control=segar.control; store.settings=segar.settings;
   store.profile=segar.profile; store.milestone=segar.milestone;
   store.subathon=segar.subathon; store.subscription=segar.subscription;
-  store.adminStreamers=[]; store.bannedWords=[]; store.blockedEmails=[];
+  store.adminStreamers=[]; store.bannedWords=[]; store.blockedEmails=[]; store.blockedEmailsHidden=[];
   store.proofs=[];
   store.account={...segar.account,theme:tema,language:bahasa,
     passwordHash:hashLocal('contoh123')};
@@ -3710,8 +3734,18 @@ function verifyProof(store, link, proofText, now=Date.now()){
   // Link lama dibuat saat link khusus selalu menyala.
   if(typeof link.manualLinkOnSnapshot!=='boolean')
     link.manualLinkOnSnapshot=true;
+  // v253 Kelayakan + periode Milestone dikunci saat
+  // bukti cocok, saat uang masuk: redeem sesudah Reset
+  // tetap memutar gift, tidak menambah periode baru;
+  // dibayar saat aktif tetap terhitung walau dimatikan
+  // sebelum redeem, dibayar saat mati tidak terhitung
+  // walau dinyalakan sebelum redeem.
+  link.milestoneSnapshotEligible=!!store.settings.milestoneOn;
+  link.milestoneEntryPeriodId=store.milestone.periodId||1;
+  link.proofVerifiedAt=now;
   let code; do{ code=randomCode(8); }while(store.codes[code]);
-  store.codes[code]={code, linkId:link.id, expiresAt:now+CODE_TTL, used:false};
+  store.codes[code]={code, linkId:link.id, issuedAt:now,
+    expiresAt:now+CODE_TTL, used:false};
   link.status='terbayar'; link.code=code;
   if(!saveStore(store)){
     pulihkanStoreDariSnapshot(store,sebelumVerify);
@@ -3726,7 +3760,8 @@ function verifyProof(store, link, proofText, now=Date.now()){
     return {ok:false,
     reason:'Penyimpanan browser penuh; kode belum tersimpan. Jangan bayar lagi; kosongkan ruang, periksa bukti lagi.'};
   }
-  return {ok:true, code};
+  return {ok:true, code, redeemPath:'#/redeem/'+code,
+    expiresAt:now+CODE_TTL};
 }
 function redeemCode(store, code, media, now=Date.now()){
   const fail=reason=>({ok:false,reason});
@@ -3901,7 +3936,12 @@ function redeemCode(store, code, media, now=Date.now()){
     autoplayLimitSnapshot:link.autoplayLimitSnapshot,
     videoSettings:link.videoSettings||null,
     mediaLink:linkManualAman(mediaLink)||'',manualLink:linkManualAman(manualLink)||'',
-    manualLinkOnSnapshot:linkKhususBoleh},now);
+    manualLinkOnSnapshot:linkKhususBoleh,
+    milestoneSnapshotEligible:
+      typeof link.milestoneSnapshotEligible==='boolean'
+        ?link.milestoneSnapshotEligible:undefined,
+    milestoneEntryPeriodId:
+      link.milestoneEntryPeriodId??undefined},now);
   const position=store.queue.filter(q=>q.queue===item.queue).length;
   if(item.simpanLokal===false){
     pulihkanStoreDariSnapshot(store,sebelumRedeem);
@@ -6188,7 +6228,7 @@ async function saveStreamerToSupabase(store,bagian='semua',client=getSupabase())
 }
 function navItems(store,route=''){
   ensureState(store);
-  if(route==='masuk' || route==='daftar' || route==='lupa-kata-sandi' || route==='streamer') return [];
+  if(route==='masuk' || route==='daftar' || route==='lupa-kata-sandi' || route==='streamer' || route.startsWith('gift/') || route.startsWith('redeem/')) return [];
   // Rute contoh belum masuk: tanpa navigasi sama sekali, jangan
   // tampilkan Masuk/Daftar di sidebar/bawah seolah sudah masuk.
   if(!store.account.loggedIn && route.endsWith('-contoh')) return [];
@@ -6772,7 +6812,7 @@ pages.pendukung=function(contoh=false){
   </section>
   <section class="card"><h2>${T('Laporan bukti palsu','Fake proof reports')}</h2>
     <p>${T('Gift besar yang uangnya tidak masuk dilaporkan dari Kontrol Live. Pemalsu terbukti diblokir permanen berdasarkan email dan tidak bisa mengambil link gift lagi.','Large gifts whose money did not arrive are reported from Live Control. Proven fakers are permanently blocked by email and cannot take a gift link again.')}</p>
-    <p>${T('Email diblokir','Blocked emails')}: <b>${store.blockedEmails.length?store.blockedEmails.map(pendukungEmailHtml).join(', '):T('belum ada','none yet')}</b></p>
+    <p>${T('Email diblokir','Blocked emails')}: <b>${store.blockedEmails.length?store.blockedEmails.map(e=>store.blockedEmailsHidden.includes(e)?T('disembunyikan','hidden'):pendukungEmailHtml(e)).join(', '):T('belum ada','none yet')}</b></p>
     <p class="hint">${T('Gambar bukti cocok langsung dihapus, web menyimpan nomor referensi dan hasil pemeriksaan. Bukti ditolak atau dilaporkan palsu disimpan 30 hari untuk admin, lalu dihapus.','Matching proof images are deleted immediately; the web stores the reference number and check result. Rejected or reported fake proof is kept 30 days for admin, then deleted.')}</p>
   </section>`;
 };
@@ -6801,6 +6841,21 @@ function qrSvg(payload,label='QRIS dinamis contoh'){
     const qr=qrcode(0,'M'); qr.addData(payload); qr.make();
     return qr.createSvgTag(5,16,label,label);
   }catch(e){ return '<p class="error">Gambar QR gagal dibuat.</p>'; }
+}
+// v253 Satu form redeem untuk halaman bayar dan link
+// redeem langsung dari email: kode sudah terisi, tahap
+// bayar dan pembuktian sudah dilewati, tidak bayar lagi.
+function formRedeemHtml(store,link){
+  return `<form class="media-form" novalidate>
+        <label>Kode unik media ${tandaWajib()}<input name="code" maxlength="8" data-batas-huruf="8" value="${esc(link.code)}" required></label>
+        <label>Nama ${tandaWajib()}<input name="name" maxlength="30" data-batas-huruf="30" value="${esc(link.anonymous?'Anonim':link.name)}" required></label>
+        <label>Email ${tandaWajib()}<input name="email" type="email" maxlength="254" data-batas-huruf="254" value="${esc(link.email)}" required></label>
+        ${messageFieldHtml(link.message,'Pesan '+tandaWajib())}
+        ${link.tab!=='teks'||link.manualLinkOnSnapshot!==false||linkKhususAktif(store.settings,'teks')?`<label>Link media ${link.tab==='teks'?tandaOpsional():tandaWajib()}<input name="mediaLink" type="url" maxlength="2000" data-batas-huruf="2000" value="${esc(link.mediaLink)}"></label>`:''}
+        ${(link.tab==='video'||link.tab==='lagu')&&(link.manualLinkOnSnapshot!==false||linkKhususAktif(store.settings,link.tab))?`<label>Link khusus untuk putar manual ${tandaOpsional()}<input name="manualLink" type="url" maxlength="2000" data-batas-huruf="2000" value="${esc(link.manualLink||'')}"><span class="field-hint">Tampil di overlay untuk putar manual.</span></label>`:''}
+        <p><button class="btn" type="submit">Kirim gift ke antrean</button></p>
+        <div class="form-result"></div>
+      </form>`;
 }
 pages.giftLink=function(id){
   const store=loadStore();
@@ -6870,18 +6925,32 @@ pages.giftLink=function(id){
     : link.status==='terbayar' ? `
       <div class="notice"><b>Bukti cocok.</b> Kode unik media kamu:</div>
       <div class="unique-code">${esc(link.code)}</div>
-      <p>Kode berlaku 24 jam, sekali pakai, dan di versi live dikirim ke email penonton.</p>
-      <form class="media-form" novalidate>
-        <label>Kode unik media ${tandaWajib()}<input name="code" maxlength="8" data-batas-huruf="8" value="${esc(link.code)}" required></label>
-        <label>Nama ${tandaWajib()}<input name="name" maxlength="30" data-batas-huruf="30" value="${esc(link.anonymous?'Anonim':link.name)}" required></label>
-        <label>Email ${tandaWajib()}<input name="email" type="email" maxlength="254" data-batas-huruf="254" value="${esc(link.email)}" required></label>
-        ${messageFieldHtml(link.message,'Pesan '+tandaWajib())}
-        ${link.tab!=='teks'||link.manualLinkOnSnapshot!==false||linkKhususAktif(store.settings,'teks')?`<label>Link media ${link.tab==='teks'?tandaOpsional():tandaWajib()}<input name="mediaLink" type="url" maxlength="2000" data-batas-huruf="2000" value="${esc(link.mediaLink)}"></label>`:''}
-        ${(link.tab==='video'||link.tab==='lagu')&&(link.manualLinkOnSnapshot!==false||linkKhususAktif(store.settings,link.tab))?`<label>Link khusus untuk putar manual ${tandaOpsional()}<input name="manualLink" type="url" maxlength="2000" data-batas-huruf="2000" value="${esc(link.manualLink||'')}"><span class="field-hint">Tampil di overlay untuk putar manual.</span></label>`:''}
-        <p><button class="btn" type="submit">Kirim gift ke antrean</button></p>
-        <div class="form-result"></div>
-      </form>`
+      <p>Kode berlaku 1 jam, sekali pakai. Di versi live email berisi kode ini plus link redeem langsung; email sungguhan ronde server.</p><p><a class="btn ghost" href="#/redeem/${esc(link.code)}">Buka link redeem</a></p>
+${formRedeemHtml(store,link)}`
     : `<div class="notice"><b>${giftSendiri?.status==='ditahan'?'Gift besar ditahan, menunggu streamer memeriksa uang masuk dan menyetujui.':giftSendiri?.status==='diputar'?'Gift kamu sedang diputar.':'Gift sudah masuk antrean.'}</b> Kode unik sudah hangus dan tidak bisa dipakai lagi.${giftSendiri?` Posisi antrean ${posisiSendiri||'-'}, perkiraan tunggu ${infoSendiri?.pausedByVideo?'belum bisa diperkirakan (video diputar)':infoSendiri?.paused?'belum bisa diperkirakan (antrean dijeda)':formatPerkiraanTunggu(infoSendiri?.estimatedWaitSeconds||0)}. ${giftSendiri.tab==='lagu'?'':`Suara pesan: ${giftSendiri.ttsEligible?'dibacakan':'tidak dibacakan'}.`} Volume: ${volumeMediaGift(giftSendiri)}%.${mediaLink?.startSeconds?' Mulai detik '+mediaLink.startSeconds+'.':''}`:''}</div>`}
+  </section>`;
+};
+
+// v253 Link redeem langsung dari email: melewati tahap
+// bayar dan pembuktian, kode terisi. Link mati sesudah
+// kode dipakai atau lewat 1 jam. Email sungguhan dan
+// penegakan server dicatat ronde server; alur lokal ini
+// jujur pengujian browser.
+pages.redeem=function(codeMentah){
+  const store=loadStore();
+  const code=String(codeMentah||'').trim().toUpperCase();
+  const entry=store.codes?.[code];
+  const link=entry?store.links?.[entry.linkId]:null;
+  if(!entry||!link||entry.used||Date.now()>entry.expiresAt
+      ||link.status!=='terbayar')
+    return `<section class="card gift-link"><h1 class="page-title">Link redeem tidak berlaku</h1><div class="notice">Kode sudah dipakai, lewat 1 jam, atau tidak dikenal. Gift tidak bisa dikirim dari link ini.</div><p><a class="btn" href="#/streamer">Kembali ke halaman streamer</a></p></section>`;
+  return `<div class="label">Redeem gift · sudah bayar dan bukti cocok</div>
+  <section class="card gift-link" data-link-id="${esc(link.id)}">
+    <h1 class="page-title">Kirim gift ${rp(link.amount)}</h1>
+    <div class="notice"><b>Sudah bayar.</b> Tidak perlu bayar atau unggah bukti lagi.</div>
+    <div class="unique-code">${esc(code)}</div>
+    <p>Kode berlaku 1 jam sejak bukti cocok, sekali pakai. Sisa waktu <b class="countdown" data-expires="${entry.expiresAt}">60:00</b>.</p>
+    ${formRedeemHtml(store,link)}
   </section>`;
 };
 
@@ -6931,6 +7000,13 @@ function enqueueGift(store, data, now=Date.now()){
         ||data.autoplayLimitSnapshot!==undefined)
       ?normalkanSnapshotVideoGift(data,tabGift,data.amount)
       :snapshotVideoGift(store,tabGift,data.amount)),
+    milestoneSnapshotEligible:
+      typeof data.milestoneSnapshotEligible==='boolean'
+        ?data.milestoneSnapshotEligible:undefined,
+    milestoneEntryPeriodId:
+      data.milestoneEntryPeriodId??undefined,
+    milestoneLewat:data.milestoneSnapshotEligible===false
+      ?true:undefined,
     status:'menunggu',heldLimit:null,heldAt:null,
     createdAt:now,queueOrderAt:now};
   if(giftBelumDisetujui(store,item)){
@@ -6940,8 +7016,11 @@ function enqueueGift(store, data, now=Date.now()){
     item.heldAt=now;
     // v224 Tanda lewat dipasang saat gift besar masuk,
     // sebelum normalisasi mengubah kosong menjadi false.
-    item.milestoneLewat=!store.settings.milestoneOn;
-    item.milestoneEntryPeriodId=store.milestone.periodId||1;
+    if(item.milestoneLewat===undefined)
+      item.milestoneLewat=!store.settings.milestoneOn;
+    if(item.milestoneEntryPeriodId===undefined
+        ||item.milestoneEntryPeriodId===null)
+      item.milestoneEntryPeriodId=store.milestone.periodId||1;
   }
   const sebelumEnqueue=structuredClone(store);
   store.queue.push(item); applyGiftEffects(store,item,now);
@@ -6994,7 +7073,9 @@ function applyGiftEffects(store,item,now=Date.now()){
     // yang sudah disetujui dinilai dari tanda lewat saat ia
     // pertama ditahan, bukan keadaan saat persetujuan.
     if(item.amount>0&&(item.approved
-        ||store.settings.milestoneOn)){
+        ||item.milestoneSnapshotEligible===true
+        ||(item.milestoneSnapshotEligible===undefined
+          &&store.settings.milestoneOn))){
       store.milestone.collected=Math.min(999999999999,
         store.milestone.collected+item.amount);
       store.milestone.giftCount=Math.min(10000000,(store.milestone.giftCount||0)+1);
@@ -7251,11 +7332,31 @@ function giftDitahanAkanTerhitung(store){
 }
 function teksGiftDitahanReset(store,language='id'){
   const daftar=giftDitahanAkanTerhitung(store);
-  if(!daftar.length) return '';
-  const total=daftar.reduce((sum,q)=>sum+(q.amount||0),0);
-  return language==='en'
-    ?`${daftar.length} held large gift${daftar.length===1?'':'s'} (${rp(total)}) will not add to Milestone after Reset.`
-    :`${daftar.length} gift besar ditahan (${rp(total)}) tidak menambah Milestone sesudah Reset.`;
+  // v253 Kode terbayar belum redeem periode ini juga
+  // disebut: redeem sesudah Reset tetap memutar gift,
+  // tidak menambah periode baru.
+  const kodeTerbayar=Object.values(store.links||{})
+    .filter(l=>l.status==='terbayar'&&l.code
+      &&store.codes?.[l.code]&&!store.codes[l.code].used
+      &&store.codes[l.code].expiresAt>Date.now()
+      &&l.milestoneSnapshotEligible!==false
+      &&(l.milestoneEntryPeriodId??(store.milestone.periodId||1))
+        ===(store.milestone.periodId||1));
+  if(!daftar.length&&!kodeTerbayar.length) return '';
+  const bagian=[];
+  if(daftar.length){
+    const total=daftar.reduce((sum,q)=>sum+(q.amount||0),0);
+    bagian.push(language==='en'
+      ?`${daftar.length} held large gift${daftar.length===1?'':'s'} (${rp(total)}) will not add to Milestone after Reset.`
+      :`${daftar.length} gift besar ditahan (${rp(total)}) tidak menambah Milestone sesudah Reset.`);
+  }
+  if(kodeTerbayar.length){
+    const total=kodeTerbayar.reduce((sum,l)=>sum+(l.amount||0),0);
+    bagian.push(language==='en'
+      ?`${kodeTerbayar.length} paid gift${kodeTerbayar.length===1?'':'s'} not redeemed yet (${rp(total)}) will still play after Reset, without adding to the new period.`
+      :`${kodeTerbayar.length} gift terbayar belum redeem (${rp(total)}) tetap diputar sesudah Reset, tanpa menambah periode baru.`);
+  }
+  return bagian.join(' ');
 }
 // v227 Catatan gift ditahan per keadaan satu sumber untuk
 // panel Milestone dan Kontrol Live: yang masuk periode ini
@@ -7644,6 +7745,9 @@ function reportHeld(store,id){
     ?item.email.trim().toLowerCase():'';
   if(emailLapor && !store.blockedEmails.includes(emailLapor))
     store.blockedEmails.push(emailLapor);
+  if(emailLapor&&item.hideEmail
+      &&!store.blockedEmailsHidden.includes(emailLapor))
+    store.blockedEmailsHidden.push(emailLapor);
   recordProof(store,null,'dilaporkan');
   // v146 Laporan sesudah Reset tidak mengurangi periode baru:
   // hanya tambahan periode yang sama yang ditarik kembali.
@@ -15177,7 +15281,7 @@ function render(){
   const ruteSah=['masuk','daftar','lupa-kata-sandi','streamer','profil',
     'pengaturan','pengaturan-overlay','overlay','overlay-contoh','kontrol',
     'kontrol-contoh','pendukung','pendukung-contoh','admin','admin-contoh'];
-  if(!ruteSah.includes(route)&&!route.startsWith('gift/'))
+  if(!ruteSah.includes(route)&&!route.startsWith('gift/')&&!route.startsWith('redeem/'))
     route=store.account.loggedIn?'profil':'masuk';
   if(store.account.loggedIn && (route==='masuk' || route==='daftar' || route==='lupa-kata-sandi')) route='profil';
   else if(!store.account.loggedIn && streamerRoutes.includes(route)) route='masuk';
@@ -15256,7 +15360,7 @@ function render(){
     route==='kontrol' ? pages.kontrol(false) : route==='kontrol-contoh' ? pages.kontrol(true) :
     route==='pendukung' ? pages.pendukung(false) : route==='pendukung-contoh' ? pages.pendukung(true) :
     route==='admin' || route==='admin-contoh' ? pages.admin(true) :
-    route.startsWith('gift/') ? pages.giftLink(route.slice(5)) : pages.auth('masuk');
+    route.startsWith('gift/') ? pages.giftLink(route.slice(5)) : route.startsWith('redeem/') ? pages.redeem(route.slice(7)) : pages.auth('masuk');
   clearInterval(countdownTimer);
   const cd=document.querySelector('.countdown');
   if(cd){ const tick=()=>{ const left=Math.max(0,Number(cd.dataset.expires)-Date.now());
