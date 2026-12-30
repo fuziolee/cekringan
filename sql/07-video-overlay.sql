@@ -1,3 +1,4 @@
+-- v230 Maksimal durasi video & lagu 15 menit (900 detik).
 -- Cekringan: pengaturan Overlay Video tersimpan di server:
 -- sumber YouTube/TikTok dan volume video, plus batas aman
 -- harga/minimal/durasi/katalog yang sama dengan validasi
@@ -91,7 +92,7 @@ begin
       ('streamer_settings_min_media_amount_bounds_check',
        'min_media_amount between 2000 and 10000000 and min_media_amount % 500 = 0'),
       ('streamer_settings_max_duration_seconds_bounds_check',
-       'max_duration_seconds between 60 and 600 and max_duration_seconds % 60 = 0'),
+       'max_duration_seconds between 60 and 900 and max_duration_seconds % 60 = 0'),
       ('streamer_settings_catalog_amounts_bounds_check',
        'cardinality(catalog_amounts) between 1 and 8'
        || ' and min_media_amount <= all (catalog_amounts)'

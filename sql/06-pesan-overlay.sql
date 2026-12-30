@@ -1,3 +1,5 @@
+-- v230 Durasi tampil pesan diatur streamer 10-60 detik;
+-- bila TTS lebih lama, pesan tetap sampai TTS selesai +2.
 -- v147 Pengaturan suara pesan Overlay Pesan.
 -- v150 Nama panggilan TTS ikut disimpan di kolom yang sama.
 -- v157 Dua kolom suara yang berbeda:
@@ -17,7 +19,10 @@ alter table public.streamer_settings
   add column if not exists tts_volume integer not null default 100
     check (tts_volume >= 0 and tts_volume <= 100),
   add column if not exists tts_nickname text
-    check (tts_nickname is null or char_length(tts_nickname) <= 30);
+    check (tts_nickname is null or char_length(tts_nickname) <= 30),
+  add column if not exists text_duration_seconds integer
+    not null default 10
+    check (text_duration_seconds between 10 and 60);
 
 -- Bila v155 sempat dijalankan, Wanita/Pria sempat tersimpan
 -- di tts_voice dan bahasa suara ada di tts_language.
