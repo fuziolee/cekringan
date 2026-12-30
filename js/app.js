@@ -961,13 +961,13 @@ function hasilSisipBatasAngka(nilai,awal,akhir,sisip,maks){
   const dasar=teks.slice(0,a)+teks.slice(b);
   const angkaDasar=Number(dasar.replace(/[^0-9]/g,''));
   if(Number.isFinite(angkaDasar)&&angkaDasar>maks) return null;
-  let diterima='';
-  for(const potong of [...masuk]){
-    const calon=teks.slice(0,a)+diterima+potong+teks.slice(b);
-    const angka=Number(calon.replace(/[^0-9]/g,''));
-    if(Number.isFinite(angka)&&angka>maks) break;
-    diterima+=potong;
-  }
+  // v252 Sisipan angka yang melewati maks ditolak utuh,
+  // tidak dipotong diam-diam jadi nominal sah lain
+  // (tempel 200.000.000 tidak boleh jadi 20.000.000).
+  const calonUtuh=teks.slice(0,a)+masuk+teks.slice(b);
+  const angkaUtuh=Number(calonUtuh.replace(/[^0-9]/g,''));
+  if(Number.isFinite(angkaUtuh)&&angkaUtuh>maks) return null;
+  const diterima=masuk;
   if(!diterima) return null;
   return {value:teks.slice(0,a)+diterima+teks.slice(b),
     caret:a+diterima.length,penuh:diterima.length<masuk.length};
@@ -1456,6 +1456,11 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0,cat
   const adaDraft=draft.adaDraft!==undefined?!!draft.adaDraft
     :(on!==onTersimpan||!!draft.titleBerubah
       ||!!draft.targetBerubah);
+  // v252 Pratinjau ikut draft Tampilan Umum: label/catatan
+  // tidak boleh mengklaim tersimpan/penonton melihatnya
+  // padahal bentuk/aksen/ukuran draft belum disimpan.
+  const tampilanBerubah=!!draft.tampilanBerubah;
+  const adaDraftTotal=adaDraft||tampilanBerubah;
   const status=!targetSah&&!titleSah?(en
       ?'Title and target are not valid yet'
       :'Judul dan target belum sah')
@@ -1467,9 +1472,11 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0,cat
       :'Draft mati, tersimpan tampil')
     :on&&!onTersimpan?(en?'Draft on, not shown yet'
       :'Draft aktif, belum tampil')
-    :!on&&adaDraft?(en?'Draft changes, still off'
+    :!on&&adaDraftTotal?(en?'Draft changes, still off'
       :'Draft berubah, tetap mati')
     :!on?(en?'Off, not shown':'Mati, tidak tampil')
+    :tampilanBerubah&&!adaDraft
+      ?(en?'Follows Appearance draft':'Ikut draft Tampilan')
     :adaDraft?(en?'Follows draft above':'Ikut draft di atas')
     :(en?'Saved card shown':'Tersimpan tampil');
   // v228 Catatan disusun dari semua keadaan sekaligus:
@@ -1511,7 +1518,7 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0,cat
     // disimpan: penonton belum melihat keadaan tanpa
     // target itu, catatan tidak boleh mengklaim sudah.
     const belumBerlaku=!!draft.targetBerubah
-      ||on!==onTersimpan;
+      ||on!==onTersimpan||tampilanBerubah;
     bagianCatatan.push(en
       ?(belumBerlaku
         ?'After saving, viewers only see the gift total.'
@@ -1521,10 +1528,10 @@ function milestonePreviewHtml(draft={},language='id',settings={},collected=0,cat
          :'Tanpa target: penonton hanya melihat jumlah gift masuk.'));
   }
   else if(on&&titleSah&&targetSah) bagianCatatan.push(en
-    ?(adaDraft
+    ?(adaDraftTotal
       ?'After saving, viewers see this card.'
       :'Viewers see this card on the overlay.')
-    :(adaDraft
+    :(adaDraftTotal
       ?'Sesudah disimpan, penonton melihat kartu ini.'
       :'Penonton melihat kartu ini di overlay.'));
   if(catatanDitahan) bagianCatatan.push(catatanDitahan);
@@ -3981,6 +3988,11 @@ function tandaTanganForm(form){
     .filter(el=>el.type!=='file'&&!el.hasAttribute('data-subathon-calc'))
     .map(el=>[el.name,el.type==='checkbox'||el.type==='radio'?el.checked
       :el.name==='ttsVoice'?nilaiSuaraFormEl(el)
+      // v252 Judul Milestone dinilai bersihnya: spasi ekor/
+      // dobel yang bersihnya sama tersimpan bukan draft
+      // hantu (Simpan aktif + keluar ditahan).
+      :el.name==='title'&&form.classList.contains('milestone-form')
+        ?judulMilestoneBersih(el.value)
       :el.name==='songListMax'&&/^\d+$/.test(el.value.trim())
         ?String(Number(el.value)):el.value]));
 }
@@ -4096,6 +4108,7 @@ function linkBoxHtml(jenis,label,url){
 }
 let timerPemberitahuanMengambang=null;
 let bersihkanPemberitahuanMengambang=null;
+let pemilikPemberitahuanMengambang=null;
 // Jangkar pemberitahuan adalah tombol/kontrol penyebabnya.
 // Posisinya ditangkap sebelum render ulang: sesudah render,
 // tombol lama bisa sudah lepas dari halaman, tetapi letak
@@ -4149,6 +4162,13 @@ function tampilkanPemberitahuanMengambang(pesan,kelas='',ms=5000,jangkar=null){
   bersihkanPemberitahuanMengambang?.();
   bersihkanPemberitahuanMengambang=null;
   const tertangkap=tangkapJangkarPemberitahuan(jangkar);
+  // v252 Pemberitahuan yang sedang tampil terikat akun/
+  // bahasa saat dibuat, sama seperti hasil tertunda dan
+  // konfirmasi: ganti akun/bahasa di tab lain menutupnya,
+  // tidak tertinggal basi di panel akun baru.
+  pemilikPemberitahuanMengambang={
+    pemilik:pemilikAkunKini(),
+    bahasa:loadStore().account.language||'id'};
   const el=document.createElement('div');
   el.className='pemberitahuan-mengambang'+(kelas?' '+kelas:'');
   el.setAttribute('role',kelas==='gagal'?'alert':'status');
@@ -4199,6 +4219,7 @@ function tampilkanPemberitahuanMengambang(pesan,kelas='',ms=5000,jangkar=null){
     window.removeEventListener('scroll',posisikan,true);
     if(bersihkanPemberitahuanMengambang===tutup)
       bersihkanPemberitahuanMengambang=null;
+    pemilikPemberitahuanMengambang=null;
     el.remove();
     // v210 Jangkar bisa sudah nonaktif (Simpan/Reset sesudah
     // berhasil): focus() ke tombol disabled adalah no-op dan
@@ -4228,9 +4249,20 @@ function tampilkanPemberitahuanMengambang(pesan,kelas='',ms=5000,jangkar=null){
 function tutupPemberitahuanMengambang(){
   bersihkanPemberitahuanMengambang?.();
   bersihkanPemberitahuanMengambang=null;
+  pemilikPemberitahuanMengambang=null;
   if(typeof document!=='undefined')
     document.querySelectorAll('.pemberitahuan-mengambang')
       .forEach(el=>el.remove());
+}
+function tutupPemberitahuanBasi(){
+  const o=pemilikPemberitahuanMengambang;
+  if(!o) return false;
+  if(o.pemilik!==pemilikAkunKini()
+      ||o.bahasa!==(loadStore().account.language||'id')){
+    tutupPemberitahuanMengambang();
+    return true;
+  }
+  return false;
 }
 // v227 Simpan yang sedang menunggu server tidak boleh
 // ditinggal keluar/sign-out dengan janji perubahan hilang,
@@ -4790,7 +4822,9 @@ function nilaiMilestoneUntukSimpan(form,store){
   const diubah={
     milestoneOn:awal.milestoneOn===undefined
       ||onForm!==!!awal.milestoneOn,
-    title:awal.title===undefined||judulForm!==String(awal.title),
+    title:awal.title===undefined
+      ||judulMilestoneBersih(judulForm)
+        !==judulMilestoneBersih(String(awal.title)),
     target:awal.target===undefined||targetForm!==String(awal.target)};
   // v225 Nilai awal draft adalah potret tersimpan saat draft
   // dimulai. Kolom sama yang diubah tab lain sesudah itu,
@@ -5982,8 +6016,17 @@ async function initSupabaseAuth(){
     // v123 Sinkron sesi tidak menggambar ulang halaman Overlay
     // yang isianya belum disimpan.
     const route=(location.hash.replace('#/','')||'').split('?')[0];
-    if(route==='pengaturan-overlay'&&overlayDraftForms.size){
+    // v252 Keluar di tab lain: panel Overlay + draft akun
+    // lama tidak tertinggal; render ke Masuk.
+    if(route==='pengaturan-overlay'&&overlayDraftForms.size
+        &&loadStore().account.loggedIn){
       updateNav(loadStore(),route); return;
+    }
+    if(!loadStore().account.loggedIn){
+      overlayDraftForms.clear(); formSimpanAwal.clear();
+      pemilikDraftOverlay=null;
+      tutupKonfirmasiMengambang(false);
+      tutupPemberitahuanMengambang();
     }
     render();
   });
@@ -11864,9 +11907,9 @@ function pasangPenandaEmoji(){
     input.addEventListener('change',tandai);
   });
 }
-function tandaiLewatBatas(input){
+function tandaiLewatBatas(input,paksa=null){
   if(!input?.dataset) return;
-  const lewat=kolomLewatBatas(input);
+  const lewat=paksa||kolomLewatBatas(input);
   const wadah=input.closest('.item-col')||input.closest('label')
     ||input.parentElement;
   let errorEl=wadah?.querySelector('[data-batas-error]');
@@ -11874,6 +11917,22 @@ function tandaiLewatBatas(input){
     input.setAttribute('aria-invalid','true');
     input.classList.add('input-tidak-sah');
     input.dataset.lewatBatas='1';
+    // v252 Sisipan ditolak utuh karena melewati maks:
+    // alasannya tetap tampil di slot statis kolomnya,
+    // nilai lama tidak berubah diam-diam jadi nominal lain.
+    if(paksa){
+      input.dataset.batasPaksa='1';
+      const statis=wadah?.querySelector('[data-static-error]');
+      if(statis){
+        const enP=loadStore().account?.language==='en';
+        statis.textContent=enP
+          ?`Max ${angkaRibuan(paksa.batas)}.`
+          :`Maksimal ${angkaRibuan(paksa.batas)}.`;
+        statis.hidden=false;
+        const petunjuk=wadah.querySelector('.field-hint');
+        if(petunjuk) petunjuk.hidden=true;
+      }
+    }
     // Slot error statis (judul/target Milestone, maksimal
     // lagu) sudah memberi alasan di tempatnya; jangan dobel.
     if(wadah&&!wadah.querySelector('[data-static-error]')){
@@ -11899,6 +11958,15 @@ function tandaiLewatBatas(input){
   }
   if(input.dataset.lewatBatas==='1'){
     delete input.dataset.lewatBatas;
+    if(input.dataset.batasPaksa==='1'){
+      delete input.dataset.batasPaksa;
+      const statis=wadah?.querySelector('[data-static-error]');
+      if(statis&&/^Maksimal |^Max /.test(statis.textContent)){
+        statis.textContent=''; statis.hidden=true;
+        const petunjuk=wadah.querySelector('.field-hint');
+        if(petunjuk) petunjuk.hidden=false;
+      }
+    }
     errorEl?.remove();
     if(!adaEmoji(input.value)){
       input.removeAttribute('aria-invalid');
@@ -11941,7 +12009,13 @@ function pasangBatasKerasKolom(){
           Number(input.dataset.batasAngka));
     if(hasil&&!hasil.penuh) return;
     event.preventDefault();
-    if(!hasil) return;
+    if(!hasil){
+      // v252 Ditolak utuh: beri tahu batasnya di kolomnya.
+      if(input.dataset.batasAngka)
+        tandaiLewatBatas(input,{jenis:'angka',
+          batas:Number(input.dataset.batasAngka)});
+      return;
+    }
     input.value=hasil.value;
     try{ input.setSelectionRange(hasil.caret,hasil.caret); }
     catch(e){}
@@ -11981,12 +12055,14 @@ function pasangBatasKerasKolom(){
         }
         input.value=hasil;
       }else{
+        // v252 Jalan cadangan juga menolak utuh: kembali
+        // ke nilai sebelum sisipan, bukan potong ekornya
+        // jadi nominal sah lain, dan batasnya diberi tahu.
         const maks=Number(input.dataset.batasAngka);
-        let hasil=input.value;
-        while(hasil&&Number(hasil.replace(/[^0-9]/g,''))
-            >maks)
-          hasil=hasil.slice(0,-1);
-        input.value=hasil;
+        input.value=sebelum!==undefined?sebelum:'';
+        tandaiLewatBatas(input,{jenis:'angka',batas:maks});
+        input._nilaiSebelumBatas=input.value;
+        return;
       }
     }
     input._nilaiSebelumBatas=input.value;
@@ -12514,7 +12590,15 @@ function bind(){
       const input=event.target.closest?.('[data-format-ribuan]');
       if(!input) return;
       const mentah=input.value;
-      if(!/^[0-9.]*$/.test(mentah)||(mentah.includes('.')&&!/^\d{1,3}(\.\d{3})+$/.test(mentah))){
+      // v252 Ketik digit-per-digit tanpa titik: sesudah
+      // format otomatis 1.000, digit berikutnya membuat
+      // mentah 1.0000. Itu bukan format salah, digitnya
+      // sama: format ulang dari digitnya jadi 10.000.
+      // Huruf/koma tetap ditandai, tidak jadi nominal lain.
+      if(!/^[0-9.]*$/.test(mentah)
+          ||(mentah.includes('.')
+            &&!/^\d[0-9.]*\d$/.test(mentah)
+            &&!/^\d\.$/.test(mentah))){
         input.setAttribute('aria-invalid','true');
         input.classList.add('input-tidak-sah');
         return;
@@ -13526,6 +13610,14 @@ function bind(){
       const tampilanDraft=draftTampilanDariForm();
       const pengaturanPratinjau=tampilanDraft
         ?{...store.settings,...tampilanDraft}:store.settings;
+      // v252 Bandingkan draft Tampilan dengan tersimpan
+      // (bentuk/aksen/ukuran yang mengubah kartu) supaya
+      // label pratinjau jujur, bukan "Tersimpan tampil".
+      const tampilanTersimpan=validateAppearanceSettings(
+        store.settings);
+      draft.tampilanBerubah=!!tampilanDraft
+        &&['alertShape','alertAccent','alertTextSize']
+          .some(k=>tampilanDraft[k]!==tampilanTersimpan[k]);
       form.style.setProperty('--alert-accent',
         pengaturanPratinjau.alertAccent);
       form.classList.toggle('aksen-ekstrem-gelap',
@@ -15093,6 +15185,7 @@ function render(){
   // v131 Meninggalkan Overlay dengan isian belum disimpan harus
   // diperingatkan dulu, jangan hilang diam-diam.
   if(ruteTerakhir==='pengaturan-overlay'&&route!=='pengaturan-overlay'
+      &&store.account.loggedIn
       &&(overlayDraftForms.size||formSedangMenyimpan.size)
       &&!izinkanKeluarDraft){
     // v212 Keluar dengan draft: konfirmasi mengambang seperti
@@ -15284,9 +15377,21 @@ if(typeof document!=='undefined'){
     }
     if(e.key!=='cekringan-ronde2') return;
     tutupKonfirmasiBasi();
+    tutupPemberitahuanBasi();
     const route=(location.hash.replace('#/','')||'').split('?')[0];
     applyTheme(loadStore().account.theme);
     if(route.startsWith('overlay')){ updateNav(loadStore(),route); syncOverlay(); }
+    else if(route==='pengaturan-overlay'
+        &&!loadStore().account.loggedIn){
+      // v252 Logout tab lain saat draft: jangan tertinggal
+      // di panel dengan nav Masuk/Daftar dan konfirmasi
+      // keluar yang Batalnya tetap di panel.
+      overlayDraftForms.clear(); formSimpanAwal.clear();
+      pemilikDraftOverlay=null;
+      tutupKonfirmasiMengambang(false);
+      tutupPemberitahuanMengambang();
+      render();
+    }
     else if(route==='pengaturan-overlay'){
       // v123 Perubahan tab lain tidak menggambar ulang halaman
       // pengaturan yang isianya belum disimpan; status Tes dan
