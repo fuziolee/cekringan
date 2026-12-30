@@ -4005,5 +4005,13 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
   .milestone-preview-stage-tulisan .milestone-preview-card{
     width:100%;margin-inline:auto}
 }
+
+/* v225 Pratinjau Tulisan saja HP tetap di tengah kotak form:
+   margin web -14px tidak menimpa pemusatan HP, kartu tidak
+   bergeser keluar layar. Lebar tetap sama overlay asli/Tes. */
+@media(max-width:700px){
+  .milestone-preview-stage-tulisan{
+    margin-left:50%;transform:translateX(-50%)}
+}
 .milestone-preview-head h2{flex:0 0 auto;white-space:nowrap}
 .milestone-preview-head span{min-width:0}
