@@ -4654,3 +4654,31 @@ select[aria-invalid="true"]:focus{
     background:Highlight;box-shadow:none;
     forced-color-adjust:none}
 }
+
+/* v254 Overlay Milestone audit cek27 yang penting.
+   Bar Kontrol Live dan bar form Milestone di mode
+   kontras paksa tema gelap memakai Highlight sistem:
+   aturan gelap beraksen murni tidak lagi mengalahkan
+   warna sistem. Ruang di atas Suara pesan (Text to
+   speech) dirapatkan sama standar: catatan Link khusus
+   Pesan margin-bawah 1px (keputusan user 2026-12-31:
+   jarak atas Suara pesan 1px sama bawahnya 1px),
+   bukan 4px ekstra dan bukan 0. */
+@media(forced-colors:active){
+  .kontrol-goal-progress,
+  .milestone-form .kontrol-goal-progress,
+  :root[data-theme="gelap"] .kontrol-goal-progress,
+  :root[data-theme="gelap"]
+    .milestone-form .kontrol-goal-progress{
+    background:Canvas;border:1px solid ButtonText;
+    box-shadow:none;forced-color-adjust:none}
+  .kontrol-goal-progress span,
+  .milestone-form .kontrol-goal-progress span,
+  :root[data-theme="gelap"] .kontrol-goal-progress span,
+  :root[data-theme="gelap"]
+    .milestone-form .kontrol-goal-progress span{
+    background:Highlight;box-shadow:none;
+    forced-color-adjust:none}
+}
+#overlay-panel-teks .text-settings-form>.manual-link-note{
+  margin:1px 0 1px}
