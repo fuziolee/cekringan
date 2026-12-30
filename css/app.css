@@ -4015,3 +4015,25 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
 }
 .milestone-preview-head h2{flex:0 0 auto;white-space:nowrap}
 .milestone-preview-head span{min-width:0}
+
+/* v226 Milestone audit cek8: kartu tetap Milestone dan
+   Subathon tidak saling menutup di overlay 701-935px
+   (Subathon turun ke bawah Milestone di kolom kiri,
+   lebar kartu Milestone tetap 320px), dan bar panel/
+   Kontrol memakai aksen terbaca yang sama seperti
+   jumlah terkumpul, bukan aksen mentah/oranye tetap. */
+@media(min-width:701px) and (max-width:935px){
+  .overlay-stage:has(.milestone-card) .subathon-card{
+    top:182px;left:18px;transform:none}
+  .overlay-stage.contoh-latar:has(.milestone-card)
+    .subathon-card{top:216px}
+}
+.kontrol-goal-progress span,
+.milestone-form .kontrol-goal-progress span{
+  background:color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 55%,#111827)}
+:root[data-theme="gelap"] .kontrol-goal-progress span,
+:root[data-theme="gelap"]
+  .milestone-form .kontrol-goal-progress span{
+  background:color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 55%,#fff)}
