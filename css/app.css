@@ -4373,3 +4373,101 @@ select[aria-invalid="true"]:focus{
   padding:3px 10px}
 .overlay-stage.overlay-sangat-pendek-2 .song-card{
   padding:5px 9px}
+
+/* v249 Overlay Milestone audit cek22 + standar jarak
+   semua halaman Overlay (user 2026-12-31): satu standar
+   jarak kolom dan teks penjelasan rapat ke kolom yang
+   menjadi tujuan penjelasan, sama di Umum/Pesan/Video/
+   Lagu/Milestone/Subathon, tidak beda halaman satu dan
+   lain. Standarnya mengikuti yang sudah rapat di
+   Pesan/Video/Lagu: kartu padding tegak 14px, toggle
+   40px padding 5px, teks penjelasan toggle rapat 1px
+   di bawah toggle-nya (lebar berhenti sebelum switch,
+   garis pemisah di bawah teks), antar kolom 10px,
+   label ke kolom 5px, kolom ke petunjuk/error 4px,
+   pratinjau/statistik/baris Simpan 10px. Tampilan yang
+   tidak perlu tidak diubah selain jarak ini. */
+.overlay-panel .card{padding-top:14px;padding-bottom:14px}
+.overlay-panel .toggle-row{min-height:40px;padding:5px 0}
+.overlay-panel form>.toggle-row:first-child,
+.overlay-panel .card>h2+.toggle-row{padding-top:0}
+.overlay-panel .manual-link-toggle,
+.overlay-panel .song-activate-toggle,
+.overlay-panel .milestone-activate-toggle,
+.overlay-panel .gift-closed-toggle{
+  border-bottom:0;padding-bottom:2px}
+.overlay-panel .manual-link-note,
+.overlay-panel .song-price-note,
+.overlay-panel .milestone-activate-note,
+.overlay-panel .gift-closed-note{
+  margin:1px 0 4px;padding:0 64px 6px 0;
+  border-bottom:1px solid var(--line);
+  font-size:13.5px;line-height:1.4;text-wrap:balance}
+.overlay-panel .milestone-state-note,
+.overlay-panel .subathon-rule-note,
+.overlay-panel .subathon-calc-note{
+  margin:4px 0 0;font-size:13.5px;line-height:1.4;
+  text-wrap:balance}
+.overlay-panel .overlay-note,
+.overlay-panel .pesan-duration-note,
+.overlay-panel .banned-note,
+.overlay-panel .queue-summary,
+.overlay-panel .gift-terakhir{
+  margin:4px 0 0;font-size:13.5px;line-height:1.4;
+  text-wrap:balance}
+.overlay-panel .overlay-two,
+.overlay-panel .overlay-three,
+.overlay-panel .overlay-five{
+  margin-top:10px;row-gap:10px;column-gap:12px;
+  align-items:start}
+.overlay-panel .overlay-two label,
+.overlay-panel .overlay-three label,
+.overlay-panel .overlay-five label,
+.overlay-panel .queue-limit-fields>label,
+.overlay-panel .queue-limit-fields>label:first-child{
+  margin-top:0}
+.overlay-panel label{margin-top:10px}
+.overlay-panel .toggle-row{margin-top:0}
+.overlay-panel label input:not([type="range"])
+  :not([type="checkbox"]):not([type="file"]),
+.overlay-panel label select,
+.overlay-panel label textarea,
+.overlay-panel label .dropdown,
+.overlay-panel .accent-color-input,
+.overlay-panel .song-list-max-field input{
+  margin-top:5px}
+.overlay-panel .item-col input{margin-top:0}
+.overlay-panel .field-hint,
+.overlay-panel .field-warning,
+.overlay-panel .field-error,
+.overlay-panel .alert-sound-note{
+  margin-top:4px;line-height:1.35}
+.overlay-panel .item-field{margin-top:10px}
+.overlay-panel .item-label{margin-top:0}
+.overlay-panel .text-catalog-preview,
+.overlay-panel .banned-tools,
+.overlay-panel .tts-controls{margin-top:10px}
+.overlay-panel .text-catalog-preview>b{margin-bottom:6px}
+.overlay-panel .tts-caption{margin-top:10px}
+.overlay-panel .song-preview-head,
+.overlay-panel .milestone-preview-head{margin-top:10px}
+.overlay-panel .song-preview-note,
+.overlay-panel .milestone-preview-note,
+.overlay-panel .milestone-preview-language-note{
+  margin-top:4px;line-height:1.4}
+.overlay-panel .milestone-preview-stage{margin-top:6px}
+.overlay-panel .kontrol-goal-progress,
+.overlay-panel .overlay-stats{margin-top:10px}
+.overlay-panel .overlay-save-row{margin-top:10px}
+.overlay-panel .form-result:empty{display:none}
+.overlay-panel .subathon-form h3{margin:10px 0 0}
+.overlay-panel .overlay-calc-result{
+  margin:4px 0 0;font-size:13.5px;line-height:1.4}
+.overlay-panel .overlay-mini-note:not(.manual-link-note)
+  :not(.song-price-note):not(.milestone-activate-note){
+  margin:4px 0 0;font-size:13.5px;line-height:1.4}
+.overlay-panel .link-bagian p,
+.overlay-panel .kontrol-qr p{
+  margin:4px 0;font-size:13.5px;line-height:1.4}
+.overlay-panel .overlay-actions,
+.overlay-panel .activation-summary{margin-top:10px}
