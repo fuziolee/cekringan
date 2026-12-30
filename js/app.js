@@ -886,11 +886,17 @@ function judulMilestoneBersih(value){
   // tidak pecah jadi beberapa dan hitungan 40 huruf
   // benar. Karakter tak terlihat lain tetap dibuang;
   // ZWJ lepas di tepi/dobel/di samping spasi dibuang.
+  // v250 Pembersihan harus idempoten: ZWJ lepas di antara
+  // spasi yang dibuang menyisakan spasi dobel, jadi spasi
+  // diringkas lagi sesudahnya. Tanpa ini hitungan tampil
+  // dan batas keras bilang 41/40, sedangkan validator
+  // yang membersihkan dua kali menerima 40/40.
   return (typeof value==='string'?value:'')
     .replace(/[\u200B-\u200C\u200E-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g,'')
     .replace(/\s+/g,' ')
     .replace(/\u200D{2,}/g,'\u200D')
     .replace(/(^| )\u200D|\u200D(?=$| )/g,'$1')
+    .replace(/\s+/g,' ')
     .trim();
 }
 function panjangJudulMilestone(value){
@@ -4143,7 +4149,12 @@ function tampilkanPemberitahuanMengambang(pesan,kelas='',ms=5000,jangkar=null){
            right:tertangkap.left-window.scrollX+tertangkap.width,
            bottom:tertangkap.top-window.scrollY+tertangkap.height};
       tengahX=r.left+r.width/2;
-      if(r.top>=batasBawahMengambang()){ tutup(); return; }
+      // v250 Jangkar di bawah lipatan layar HP (tombol
+      // Simpan panel panjang) tidak membuang pemberitahuan
+      // sebelum terlihat: pemberitahuan dijepit tetap di
+      // dalam layar di atas nav bawah, panah menunjuk ke
+      // arah tombolnya. Hasil simpan tertunda yang gagal
+      // paling merugikan bila hilang diam-diam.
       arah=r.top>=tinggi+16
         ||batasBawahMengambang()-r.bottom<r.top ? 'atas' : 'bawah';
       atas=arah==='atas' ? r.top-tinggi-10 : r.bottom+10;
