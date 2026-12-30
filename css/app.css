@@ -4068,3 +4068,26 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
 :root[data-theme="gelap"] .milestone-form .kontrol-goal-progress span,
 :root[data-theme="gelap"] .kontrol-goal-progress span{
   background:color-mix(in srgb,var(--alert-accent,var(--accent)) 35%,#fff)}
+
+
+/* v230 Durasi tampil pesan: nominal minimal pesan, minimal
+   TTS, dan durasi 10-60 detik sejajar rapi di web; HP satu
+   kolom penuh. Jarak sama pola rapat Overlay Pesan. */
+#overlay-panel-teks .text-settings-form .pesan-amount-duration{
+  margin-top:12px;row-gap:10px}
+#overlay-panel-teks .text-settings-form .pesan-amount-duration>*{
+  min-width:0}
+#overlay-panel-teks .text-settings-form .pesan-amount-duration label{
+  margin-top:0}
+@media(max-width:1024px){
+  #overlay-panel-teks .text-settings-form .pesan-amount-duration{
+    grid-template-columns:repeat(2,minmax(0,1fr))}
+  #overlay-panel-teks .text-settings-form .pesan-amount-duration label:last-child{
+    grid-column:1/-1}
+}
+@media(max-width:700px){
+  #overlay-panel-teks .text-settings-form .pesan-amount-duration{
+    grid-template-columns:minmax(0,1fr)}
+  #overlay-panel-teks .text-settings-form .pesan-amount-duration label:last-child{
+    grid-column:auto}
+}
