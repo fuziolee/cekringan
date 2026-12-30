@@ -4273,3 +4273,54 @@ select[aria-invalid="true"]:focus{
 .alert-card .manual-link + .alert-message{margin-top:4px}
 .contoh-card .manual-link{margin:4px 0 0}
 .contoh-card .manual-link + .contoh-pesan{margin-top:4px}
+
+/* v241 Overlay Milestone audit cek16 yang penting.
+   Aksen custom ekstrem: warna isi tetap persis pilihan
+   streamer (tidak digelapkan/diterangkan diam-diam),
+   hanya tepi berlawanan ditambah saat ekstrem supaya
+   persen/jumlah/bar tidak hilang di permukaan sewarna.
+   Contoh Tulisan saja tepinya sejajar kepala/catatan di
+   dalam kolom; overlay asli tetap 480px. Fokus kolom
+   tidak sah mode gelap merah, kolom sah oranye desain. */
+.milestone-preview-stage-tulisan{
+  width:100%;max-width:min(320px,100%);margin-inline:0;
+  transform:none;padding:14px 0;overflow:visible}
+.milestone-card.aksen-ekstrem-gelap .overlay-card-head span,
+.milestone-card.aksen-ekstrem-gelap .milestone-jumlah,
+.milestone-card.aksen-ekstrem-gelap .milestone-terkumpul,
+:root[data-theme="gelap"] .kontrol-card.aksen-ekstrem-gelap
+  .kontrol-goal-amount .milestone-terkumpul{
+  text-shadow:1px 0 0 rgba(255,255,255,.9),
+    -1px 0 0 rgba(255,255,255,.9),
+    0 1px 0 rgba(255,255,255,.9),
+    0 -1px 0 rgba(255,255,255,.9),
+    0 2px 10px rgba(255,255,255,.45)}
+.milestone-card.aksen-ekstrem-gelap .progress span,
+:root[data-theme="gelap"] .kontrol-card.aksen-ekstrem-gelap
+  .kontrol-goal-progress span,
+:root[data-theme="gelap"] .milestone-form.aksen-ekstrem-gelap
+  .kontrol-goal-progress span{
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.85)}
+.kontrol-card.aksen-ekstrem-terang
+  .kontrol-goal-amount .milestone-terkumpul{
+  text-shadow:1px 0 0 rgba(17,24,39,.75),
+    -1px 0 0 rgba(17,24,39,.75),
+    0 1px 0 rgba(17,24,39,.75),
+    0 -1px 0 rgba(17,24,39,.75),
+    0 2px 10px rgba(17,24,39,.35)}
+.kontrol-card.aksen-ekstrem-terang .kontrol-goal-progress span,
+.milestone-form.aksen-ekstrem-terang .kontrol-goal-progress span{
+  box-shadow:inset 0 0 0 1px rgba(17,24,39,.55)}
+:root[data-theme="gelap"] input[aria-invalid="true"]:focus,
+:root[data-theme="gelap"] textarea[aria-invalid="true"]:focus,
+:root[data-theme="gelap"] select[aria-invalid="true"]:focus,
+:root[data-theme="gelap"] input.input-tidak-sah:focus{
+  outline:2px solid #dc2626;outline-offset:1px;
+  border-color:#dc2626}
+
+.streamer-card .gift-form input[aria-invalid="true"]:focus,
+.streamer-card .gift-form textarea[aria-invalid="true"]:focus,
+.streamer-card .gift-form input[aria-invalid="true"]:focus-visible,
+.streamer-card .gift-form textarea[aria-invalid="true"]:focus-visible{
+  outline:2px solid #dc2626;outline-offset:1px;
+  border-color:#dc2626}
