@@ -5080,3 +5080,56 @@ select[aria-invalid="true"]:focus{
   #overlay-panel-subathon .subathon-stats
     .kontrol-detail:first-child{grid-column:auto}
 }
+
+/* v268 Overlay Subathon cek7: hint Maksimal rapat 4px
+   (kolom sebelah sama tinggi tombol Gaya jam yang
+   membungkus, teks tetap terbaca penuh), kepala/stage/
+   catatan pratinjau satu token selebar kartu web/HP
+   Kartu/Tulisan, fokus keyboard toggle Aktifkan oranye
+   di track (klik tidak meninggalkan cincin). */
+@media(min-width:701px){
+  #overlay-panel-subathon .subathon-form
+    .overlay-three>label:nth-child(3)>input{
+    height:auto;align-self:stretch}
+  #overlay-panel-subathon .subathon-form
+    .overlay-three>label:nth-child(4)>.dropdown{
+    align-self:stretch}
+  #overlay-panel-subathon .subathon-form
+    .overlay-three>label:nth-child(4) .dropdown-button{
+    height:100%}
+}
+#overlay-panel-subathon [data-subathon-preview]{
+  --subathon-preview-lebar:300px}
+#overlay-panel-subathon [data-subathon-preview]:has(
+  .subathon-preview-card.alert-size-kecil){
+  --subathon-preview-lebar:280px}
+#overlay-panel-subathon [data-subathon-preview]:has(
+  .subathon-preview-card.alert-size-besar){
+  --subathon-preview-lebar:320px}
+#overlay-panel-subathon .subathon-preview-head,
+#overlay-panel-subathon .subathon-preview-note,
+#overlay-panel-subathon .subathon-preview-stage{
+  width:min(var(--subathon-preview-lebar),100%);
+  max-width:100%}
+#overlay-panel-subathon .subathon-preview-card{
+  width:100%;max-width:100%}
+@media(max-width:700px){
+  #overlay-panel-subathon [data-subathon-preview]:has(
+    .subathon-preview-card.alert-size-kecil){
+    --subathon-preview-lebar:220px}
+  #overlay-panel-subathon [data-subathon-preview]:has(
+    .subathon-preview-card.alert-size-sedang){
+    --subathon-preview-lebar:240px}
+  #overlay-panel-subathon [data-subathon-preview]:has(
+    .subathon-preview-card.alert-size-besar){
+    --subathon-preview-lebar:260px}
+}
+#overlay-panel-subathon .subathon-activate-toggle
+  .switch input:focus-visible+.switch-track{
+  outline:2px solid var(--accent);outline-offset:2px;
+  box-shadow:none}
+@media(forced-colors:active){
+  #overlay-panel-subathon .subathon-activate-toggle
+    .switch input:focus-visible+.switch-track{
+    outline:2px solid Highlight;outline-offset:2px}
+}
