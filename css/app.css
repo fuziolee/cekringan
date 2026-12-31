@@ -4694,3 +4694,88 @@ select[aria-invalid="true"]:focus{
   .queue-limit-group>label{margin-top:10px}
 #overlay-panel-umum .gift-queue-form
   .queue-limit-group>label:first-child{margin-top:0}
+
+/* v258 Overlay Subathon audit cek1 yang penting.
+   Judul opsional: kosong kartu penonton hanya jam,
+   terisi judul di atas jam; keadaan hanya panel/Kontrol.
+   Contoh di dalam kolom, asli ikut ukuran teks alert,
+   judul aksen murni pilihan streamer. */
+#overlay-panel-subathon .subathon-form
+  >.subathon-activate-toggle{border-bottom:0;padding-bottom:2px}
+#overlay-panel-subathon .subathon-form
+  >.subathon-activate-note{margin:1px 0 4px;
+  padding:0 64px 6px 0}
+#overlay-panel-subathon .subathon-state-note{margin:0}
+#overlay-panel-subathon .subathon-conflict-note{margin:4px 0 0}
+#overlay-panel-subathon .subathon-form .overlay-two,
+#overlay-panel-subathon .subathon-form .overlay-three{
+  gap:10px}
+#overlay-panel-subathon .subathon-form .overlay-two label,
+#overlay-panel-subathon .subathon-form .overlay-three label{
+  margin-top:0;min-width:0}
+.subathon-preview-head,.subathon-preview-note{max-width:320px}
+.subathon-preview-stage{margin-top:6px}
+.subathon-preview-card{position:relative;top:auto;left:auto;
+  transform:none;width:min(320px,100%);max-width:320px;
+  margin:0}
+.subathon-preview-off{opacity:.78;filter:saturate(.55)}
+.subathon-preview-invalid{outline:2px solid #dc2626;
+  outline-offset:2px}
+.subathon-card .subathon-title{display:block;
+  color:var(--alert-accent,var(--accent));font-weight:800;
+  overflow-wrap:anywhere;text-wrap:balance}
+.subathon-card.alert-size-kecil{width:240px;padding:12px 16px}
+.subathon-card.alert-size-sedang{width:270px;padding:14px 20px}
+.subathon-card.alert-size-besar{width:300px;padding:16px 22px}
+.subathon-card.alert-size-kecil .subathon-title{font-size:15px}
+.subathon-card.alert-size-sedang .subathon-title{font-size:18px}
+.subathon-card.alert-size-besar .subathon-title{font-size:22px}
+.subathon-card.alert-size-kecil b{font-size:36px}
+.subathon-card.alert-size-sedang b{font-size:42px}
+.subathon-card.alert-size-besar b{font-size:48px}
+.overlay-stage .subathon-card.alert-size-kecil{
+  width:min(240px,calc(100% - 36px))}
+.overlay-stage .subathon-card.alert-size-sedang{
+  width:min(270px,calc(100% - 36px))}
+.overlay-stage .subathon-card.alert-size-besar{
+  width:min(300px,calc(100% - 36px))}
+.subathon-preview-card.alert-size-kecil{width:min(280px,100%)}
+.subathon-preview-card.alert-size-sedang{width:min(300px,100%)}
+.subathon-preview-card.alert-size-besar{width:min(320px,100%)}
+.subathon-card.aksen-ekstrem-gelap .subathon-title{
+  text-shadow:1px 0 0 rgba(255,255,255,.9),
+    -1px 0 0 rgba(255,255,255,.9),
+    0 1px 0 rgba(255,255,255,.9),
+    0 -1px 0 rgba(255,255,255,.9)}
+.subathon-card.aksen-ekstrem-terang .subathon-title{
+  text-shadow:1px 0 0 rgba(17,24,39,.65),
+    -1px 0 0 rgba(17,24,39,.65),
+    0 1px 0 rgba(17,24,39,.65),
+    0 -1px 0 rgba(17,24,39,.65)}
+.subathon-stats .kontrol-detail b{white-space:nowrap}
+.subathon-save-row [data-reset-subathon-settings]{
+  margin-right:auto}
+#overlay-panel-subathon .subathon-calc-note{margin:4px 0 0}
+@media(max-width:700px){
+  .subathon-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .subathon-stats .kontrol-detail:last-child{grid-column:1/-1}
+  .subathon-save-row [data-reset-subathon-settings]{
+    margin-right:0}
+  .subathon-card.alert-size-kecil{width:min(220px,calc(100% - 24px));
+    padding:10px 14px}
+  .subathon-card.alert-size-sedang{width:min(240px,calc(100% - 24px));
+    padding:12px 16px}
+  .subathon-card.alert-size-besar{width:min(260px,calc(100% - 24px));
+    padding:14px 18px}
+  .subathon-card.alert-size-kecil b{font-size:30px}
+  .subathon-card.alert-size-sedang b{font-size:34px}
+  .subathon-card.alert-size-besar b{font-size:38px}
+  .subathon-preview-card{width:min(320px,100%)}
+}
+@media(forced-colors:active){
+  .subathon-card{background:Canvas;color:CanvasText;
+    border:1px solid ButtonText;box-shadow:none;
+    forced-color-adjust:none}
+  .subathon-card .subathon-title,.subathon-card b{
+    color:CanvasText;text-shadow:none}
+}
