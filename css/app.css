@@ -5773,3 +5773,32 @@ select[aria-invalid="true"]:focus{
     var(--alert-accent,var(--accent)) 16%,#e5e7eb);
   border-color:color-mix(in srgb,
     var(--alert-accent,var(--accent)) 45%,#111827)}
+
+/* v279 Overlay Subathon cek19 tampilan.
+   2 Kartu gift besar selebar sama sebelum/sesudah isi
+   terbuka: nama+nominal tidak lompat, satu kartu sama.
+   3 Pil Tes tetap kapsul penuh, catatan di dalam aman;
+   jam Kontrol selebar/seukuran overlay asli. */
+.overlay-stage .held-stack{
+  width:min(520px,42vw)}
+.overlay-stage .alert-card.held-card-continuous,
+.overlay-stage .song-notice.held-card-continuous{
+  width:min(520px,42vw)}
+@media(max-width:700px){
+  .overlay-stage .held-stack,
+  .overlay-stage .alert-card.held-card-continuous,
+  .overlay-stage .song-notice.held-card-continuous{
+    width:auto}}
+.overlay-stage .subathon-card.subathon-gaya-pil:has(>.milestone-catatan){
+  border-radius:999px;padding-left:44px;padding-right:44px}
+.kontrol-timer-big.subathon-clock{font-size:42px}
+.kontrol-timer-big.subathon-gaya-neon,
+.kontrol-timer-big.subathon-gaya-pil,
+.kontrol-timer-big.subathon-gaya-bar,
+.kontrol-timer-big.subathon-kontrol-biasa{
+  width:min(260px,100%);box-sizing:border-box;
+  text-align:center}
+.kontrol-timer-big.subathon-gaya-buka-kartu{
+  width:min(340px,100%)}
+@media(max-width:700px){
+  .kontrol-timer-big.subathon-clock{font-size:34px}}
