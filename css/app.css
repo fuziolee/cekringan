@@ -1,3 +1,4 @@
+/* Cekringan v275 — Overlay Subathon cek14 tampilan. */
 /* Cekringan v274 — Overlay Subathon cek13. */
 /* Cekringan v273 — Overlay Subathon cek12. */
 /* Cekringan v272 — Overlay Subathon cek11. */
@@ -5586,3 +5587,11 @@ select[aria-invalid="true"]:focus{
     border:1px solid ButtonText;box-shadow:none;
     forced-color-adjust:none}
   .overlay-save-row:focus{outline-color:Highlight}}
+
+/* v275 Bar progress benar-benar tampil: span bar inline
+   membuat kotaknya 0x0 di contoh/Tes/asli/Kontrol.
+   Bar blok selebar jam, isi aksen mengikuti sisa. */
+.subathon-gaya-bar .subathon-clock-visual{
+  display:block;width:100%}
+.subathon-bar{display:block;width:100%;
+  box-sizing:border-box}
