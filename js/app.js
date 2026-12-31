@@ -1,6 +1,6 @@
 const $ = (s, el=document) => el.querySelector(s);
 const rp = (n,language='id') => 'Rp' + Number(n).toLocaleString(language==='en'?'en-US':'id-ID');
-// v270 Overlay Subathon cek9.
+// v271 Overlay Subathon cek10.
 const teksLaguLagiAntrean=(n,en)=>en?`+${n} more song${n===1?'':'s'} in queue`:`+${n} lagu lagi di antrean`;
 const angkaRibuan = n => Number(n||0).toLocaleString('id-ID');
 const parseAngkaRibuan = v => Number(String(v||'').replace(/[^0-9]/g,''))||0;
@@ -1500,7 +1500,7 @@ function subathonPreviewHtml(draft={},language='id',
   // v268 Kepala/stage/catatan pratinjau satu token lebar
   // CSS mengikuti kartu (web/HP, Kartu/Tulisan saja sama).
   return `<div class="milestone-preview-head subathon-preview-head"><h2>${en?'Subathon preview':'Pratinjau Subathon'}</h2><span title="${esc(status)}">${status}</span></div>
-  <div class="milestone-preview-stage subathon-preview-stage${kelasTampilan(settings).bentuk==='tulisan'?' milestone-preview-stage-tulisan':''}" role="img" aria-label="${esc((en?'Subathon preview: ':'Pratinjau Subathon: ')+(judulTampil?judulTampil+', ':'')+formatClock(contoh.subathon.remainingSeconds))}">${kartu}</div>
+  <div class="milestone-preview-stage subathon-preview-stage${kelasTampilan(settings).bentuk==='tulisan'||normalkanGayaJamSubathon(contoh.subathon.clockStyle)==='minimal'?' milestone-preview-stage-tulisan':''}" role="img" aria-label="${esc((en?'Subathon preview: ':'Pratinjau Subathon: ')+(judulTampil?judulTampil+', ':'')+formatClock(contoh.subathon.remainingSeconds))}">${kartu}</div>
   <p class="overlay-mini-note milestone-preview-note subathon-preview-note">${esc(catatan.join(' '))}</p>`;
 }
 
@@ -3997,6 +3997,9 @@ function ensureState(store){
       ?Math.min(Number.MAX_SAFE_INTEGER,periode):1;
     sub.periodStartedAt=waktuMsSah(sub.periodStartedAt);
     sub.lastTickAt=waktuMsSah(sub.lastTickAt);
+    // v271 Sebelum mulai penyebut Bar selalu awal kini,
+    // termasuk data legacy tanpa periodStartSeconds.
+    if(!sub.started) sub.periodStartSeconds=sub.startSeconds;
     if(!sub.enabled||sub.remainingSeconds<=0){
       sub.running=false; sub.lastTickAt=null;
     }
@@ -4012,6 +4015,20 @@ function ensureState(store){
           &&q.subathonSnapshot!==null&&!snapSah){
         delete q.subathonSnapshot;
         if(!q.subathonAddedSeconds) q.subathonLewat=true;
+      }else if(!snapSah&&q.subathonSnapshot==null
+          &&parseNominalKetat(q.subathonPeriodId)===null
+          &&sub.periodId>1
+          &&(!sub.periodStartedAt
+            ||!Number.isFinite(Number(q.createdAt))
+            ||Number(q.createdAt)<sub.periodStartedAt)){
+        // v271 Legacy tanpa snapshot/periode sesudah Reset
+        // tidak terbukti periode kini: tidak dikunci layak
+        // periode baru dan kontribusinya tidak menekan
+        // maksimal/Bar periode baru.
+        q.subathonLewat=true;
+        q.subathonPeriodId=0;
+        q.subathonSnapshot={...snapshotSubathonGift(store),
+          eligible:false,periodId:0};
       }else if(!snapSah&&!q.subathonAddedSeconds
           &&!q.subathonLewat
           &&['menunggu','diputar','ditahan'].includes(q.status))
@@ -4072,14 +4089,78 @@ function ensureState(store){
     delete store._subathonDuplikatEkstra;
   }
   {
-    const jumlahItem=store.queue
+    // v271 Rekonsiliasi tuntas: added item tunggal dibatasi
+    // hak snapshotnya (kelebihan rusak ditarik dari sisa),
+    // addedSeconds dihitung ulang dari kontribusi periode
+    // kini yang terbukti saja, lalu jatah maksimal yang
+    // bebas kembali ke gift layak tertua yang dulu 0
+    // karena maksimal penuh, bukan gift berikutnya.
+    const hakGift=q=>{
+      const snap=normalkanSnapshotSubathon(
+        q.subathonSnapshot);
+      if(!snap||!snap.eligible
+          ||snap.periodId!==store.subathon.periodId)
+        return null;
+      let hak=Math.round((parseNominalKetat(q.amount)||0)
+        /snap.ruleAmount*snap.ruleMinutes*60);
+      if(snap.maxAddedMinutes>0)
+        hak=Math.min(hak,snap.maxAddedMinutes*60);
+      return Math.max(0,hak);
+    };
+    for(const q of store.queue){
+      const hak=hakGift(q);
+      const ditambah=Math.max(0,
+        parseNominalKetat(q.subathonAddedSeconds)||0);
+      if(hak!==null&&ditambah>hak){
+        q.subathonAddedSeconds=hak;
+        // Tarik hanya kelebihan yang terbukti masih ada di
+        // total/sisa; agregat yang sudah terkoreksi tidak
+        // memakan waktu manual/awal.
+        const bukti=Math.max(store.subathon.addedSeconds||0,
+          store.subathon.remainingSeconds
+          -(store.subathon.periodStartSeconds||0)
+          -(store.subathon.manualAddedSeconds||0));
+        const tarik=Math.min(ditambah-hak,
+          Math.max(0,bukti-hak));
+        store.subathon.remainingSeconds=Math.max(0,
+          store.subathon.remainingSeconds-tarik);
+      }
+    }
+    const jumlahItem=()=>store.queue
       .filter(q=>kontribusiSubathonPeriodeKini(
         q,store.subathon.periodId)
         ||buktiKontribusiSubathon(q,store.subathon.periodId))
       .reduce((a,q)=>a+Math.max(0,
         parseNominalKetat(q.subathonAddedSeconds)||0),0);
-    if(jumlahItem>store.subathon.addedSeconds)
-      store.subathon.addedSeconds=jumlahItem;
+    // Tanpa item antrean, addedSeconds adalah keadaan
+    // kalkulator/legacy yang tidak bisa dibuktikan ulang;
+    // jangan dihapus. Ada item terkait: hitung ulang.
+    if(store.queue.some(q=>Number(q.subathonAddedSeconds)>0
+        ||q.subathonSnapshot||q.subathonPeriodId!=null))
+      store.subathon.addedSeconds=jumlahItem();
+    for(const q of store.queue){
+      if(q._subathonSedangDitambah
+          ||nilaiBool(q.subathonLewat)
+          ||['ditahan','dilaporkan'].includes(q.status))
+        continue;
+      const snap=normalkanSnapshotSubathon(
+        q.subathonSnapshot);
+      const hak=hakGift(q);
+      const sudah=Math.max(0,
+        parseNominalKetat(q.subathonAddedSeconds)||0);
+      if(!snap||hak===null||hak<=sudah
+          ||snap.maxAddedMinutes<=0) continue;
+      const jatah=snap.maxAddedMinutes*60
+        -store.subathon.addedSeconds;
+      if(jatah<=0) continue;
+      const beri=Math.min(hak-sudah,jatah);
+      q.subathonAddedSeconds=sudah+beri;
+      q.subathonPeriodId=store.subathon.periodId;
+      store.subathon.addedSeconds+=beri;
+      store.subathon.remainingSeconds+=beri;
+      // Retroaktif tidak menyalakan timer: Pause tetap
+      // dijeda, selesai tetap menunggu Mulai/Lanjut.
+    }
   }
   store.subscription=isiBawaan(objek(store.subscription),STATE_TEMPLATE.subscription);
   store.profile=isiBawaan(objek(store.profile),STATE_TEMPLATE.profile);
@@ -4262,6 +4343,16 @@ function ensureState(store){
       delete link.subathonSnapshot;
       link.subathonLewat=true;
     }else if(!normalkanSnapshotSubathon(
+        link.subathonSnapshot)&&!link.subathonLewat
+        &&store.subathon.periodId>1
+        &&(!store.subathon.periodStartedAt
+          ||!Number.isFinite(Number(link.createdAt))
+          ||Number(link.createdAt)
+            <store.subathon.periodStartedAt))
+      // v271 Link legacy terbayar sebelum Reset tanpa
+      // snapshot tidak hidup di periode baru.
+      link.subathonLewat=true;
+    else if(!normalkanSnapshotSubathon(
         link.subathonSnapshot)&&!link.subathonLewat)
       link.subathonSnapshot=snapshotSubathonGift(store);
     const snapLink=normalkanSnapshotSubathon(
@@ -4286,7 +4377,12 @@ function ensureState(store){
     const terbit=waktuMsSah(link?.proofVerifiedAt)
       ||waktuMsSah(entry.issuedAt)
       ||waktuMsSah(link?.createdAt);
-    if(terbit) entry.expiresAt=Math.min(entry.expiresAt,
+    // v271 Jangkar bukti/terbit jauh di masa depan tidak
+    // memberi umur baru: kode 1 jam tidak jadi 25 jam.
+    // Toleransi jam perangkat 5 menit saja.
+    if(terbit&&terbit>Date.now()+5*60*1000)
+      entry.expiresAt=Math.min(entry.expiresAt,Date.now()-1);
+    else if(terbit) entry.expiresAt=Math.min(entry.expiresAt,
       terbit+CODE_TTL);
     else if(entry.expiresAt>Date.now()+CODE_TTL)
       entry.expiresAt=Date.now()+CODE_TTL;
@@ -4657,7 +4753,8 @@ function redeemCode(store, code, media, now=Date.now()){
   const buktiCocok=waktuMsSah(store.links?.[entry.linkId]
     ?.proofVerifiedAt);
   if(now>entry.expiresAt
-      ||(buktiCocok&&now>buktiCocok+CODE_TTL))
+      ||(buktiCocok&&(buktiCocok>now+5*60*1000
+        ||now>buktiCocok+CODE_TTL)))
     return fail('Kode unik sudah kedaluwarsa.');
   const link=store.links[entry.linkId];
   if(!link||typeof link!=='object')
@@ -6273,6 +6370,10 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
       ?localStorage.getItem('cekringan-ronde2'):null;
     let milestoneKonflik=[];
     let subathonKonflik=[...(store._subathonKonflikAwal||[])];
+    // v271 Timer berubah selama menunggu server (tab lain
+    // Reset+Mulai/Pause/gift/manual): konfirmasi lama basi,
+    // jangan klaim Berhasil disimpan tanpa konfirmasi ulang.
+    let subathonTimerBerubah=false;
     const bagianKolom=['pesan','video'].includes(
       {'.text-settings-form':'pesan',
        '.video-settings-form':'video'}[selector])
@@ -6360,12 +6461,28 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
           }
         }
         if(bagian==='subathon'){
+          try{
+            const awalTimer=JSON.parse(mentahAwal||'null')
+              ?.subathon;
+            if(awalTimer){
+              const kunciTimer=['periodId','started','running',
+                'addedSeconds','manualAddedSeconds',
+                'manualGrossAddedSeconds'];
+              subathonTimerBerubah=kunciTimer.some(k=>
+                (terbaru.subathon[k]||0)!==(awalTimer[k]||0));
+            }
+          }catch(e){}
           const diubah=store._subathonKolomDiubah
             ||Object.fromEntries(KOLOM_SUBATHON.map(k=>[k,true]));
           const awal=store._subathonNilaiAwal||{};
           const nilaiTerbaru=nilaiSubathonTersimpan(terbaru);
           const nilaiKita=nilaiSubathonTersimpan(store);
           for(const kolom of KOLOM_SUBATHON){
+            // v271 Timer berubah saat menunggu: draft lama
+            // tidak diterapkan ke periode/keadaan baru dan
+            // tidak mematikan timer tab lain; konfirmasi
+            // terbaru yang menentukan.
+            if(subathonTimerBerubah) break;
             if(!diubah[kolom]) continue;
             if(kolom in awal
                 &&bandingSubathon(kolom,nilaiTerbaru[kolom])
@@ -6385,7 +6502,8 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
             terbaru.subathon.running=false;
             terbaru.subathon.lastTickAt=null;
           }
-          if(!terbaru.subathon.started&&diubah.startMinutes
+          if(!subathonTimerBerubah
+              &&!terbaru.subathon.started&&diubah.startMinutes
               &&!subathonKonflik.includes('startMinutes'))
             // v267 Delta dari nilai terbaru tab lain, bukan
             // nilai awal: perubahan sama yang sudah
@@ -6394,6 +6512,14 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
               terbaru.subathon.remainingSeconds
               +(nilaiKita.startMinutes
                 -nilaiTerbaru.startMinutes)*60);
+          // v271 Awal periode ikut awal baru sebelum mulai:
+          // merge antar-tab tidak meninggalkan penyebut Bar
+          // lama (sisa 7.500 tampil 100%, seharusnya 56%).
+          if(!terbaru.subathon.started
+              &&diubah.startMinutes
+              &&!subathonKonflik.includes('startMinutes'))
+            terbaru.subathon.periodStartSeconds=
+              terbaru.subathon.startSeconds;
         }
         if(bagian==='profil'){
           terbaru.profile.name=store.profile.name;
@@ -6407,8 +6533,9 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
     // supaya server tidak menyimpan nilai yang ditolak.
     let kirimUlangSubathonGagal=false;
     if(bagian==='subathon'&&store.account.id
-        &&subathonKonflik.some(k=>['enabled','ruleAmount',
-          'ruleMinutes','startMinutes'].includes(k))){
+        &&(subathonTimerBerubah
+          ||subathonKonflik.some(k=>['enabled','ruleAmount',
+          'ruleMinutes','startMinutes'].includes(k)))){
       const kolomSebelum=store._subathonKolomDiubah;
       const konflikSebelum=store._subathonKonflikAwal;
       store._subathonKolomDiubah=Object.fromEntries(
@@ -6534,7 +6661,7 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
           }else if(bagian==='subathon'&&tersimpan.subathon){
             for(const kunci of ['enabled','title','ruleAmount',
                 'ruleMinutes','maxAddedMinutes','clockStyle',
-                'startSeconds',
+                'startSeconds','periodStartSeconds',
                 'remainingSeconds','running','started',
                 'lastTickAt','addedSeconds','manualAddedSeconds',
                 'manualGrossAddedSeconds'])
@@ -6576,6 +6703,20 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
       form?._perbaruiMilestone?.();
       form?._perbaruiSubathon?.();
       if(form) perbaruiTombolSimpan(form);
+      return false;
+    }
+    if(subathonTimerBerubah&&!subathonKonflik.length){
+      const enTimer=store.account.language==='en';
+      beriTahuGagal(selector,enTimer
+        ?'Subathon state changed while saving; check the latest confirmation.'
+        :'Keadaan Subathon berubah saat menyimpan; periksa konfirmasi terbaru.',
+        tombol);
+      if(form&&tombol) setTimeout(()=>{
+        if(!form.isConnected) return;
+        form.dataset.simpanBerubah='1';
+        tombol.disabled=false;
+        form.requestSubmit(tombol);
+      },0);
       return false;
     }
     if(kolomKonflik.length||kirimUlangKolomGagal){
@@ -7194,11 +7335,18 @@ function applyStreamerRows(store,user,streamer,settings){
     const selisihSub=(Number(store.subathon.remainingSeconds)||0)
       -awalLamaSub;
     if(Number(settings.subathon_start_seconds)>0)
-      store.subathon.startSeconds=Math.round(
-        Number(settings.subathon_start_seconds));
-    if(!store.subathon.started)
+      // v271 Awal server dijepit batas sah 1-1.440 menit:
+      // nilai ekstrem tidak membuat sisa 1.000.000.000.
+      store.subathon.startSeconds=Math.min(1440,Math.max(1,
+        Math.round(Number(settings.subathon_start_seconds)
+          /60)))*60;
+    if(!store.subathon.started){
       store.subathon.remainingSeconds=Math.max(0,
         (store.subathon.startSeconds||3600)+selisihSub);
+      // v271 Penyebut Bar ikut awal server sebelum mulai.
+      store.subathon.periodStartSeconds=
+        store.subathon.startSeconds||3600;
+    }
     if(!store.subathon.enabled){
       store.subathon.running=false; store.subathon.lastTickAt=null;
     }
@@ -7939,7 +8087,7 @@ const pages = {
           ${[['muncul',TP('Muncul','Pop in')],['geser',TP('Geser','Slide')],['pudar',TP('Memudar','Fade')]].map(([v,l])=>opt(v,l,set.alertAnimation)).join('')}
         </select></label>
       </div>
-      <p class="overlay-note">${TP('Berlaku untuk gift, gift besar ditahan, Milestone, dan Subathon. Kotak video dan kartu lagu tetap tampil.','Applies to gifts, held large gifts, Milestone, and Subathon. The video box and song card still show.')}</p>
+      <p class="overlay-note">${TP('Berlaku untuk gift, gift besar ditahan, Milestone, dan Subathon gaya Biasa; gaya jam Subathon lain bentuknya sendiri. Kotak video dan kartu lagu tetap tampil.','Applies to gifts, held large gifts, Milestone, and Normal-style Subathon; other Subathon clock styles keep their own shape. The video box and song card still show.')}</p>
       ${toggleHtml('alertSound',TP('Suara alert','Alert sound'),set.alertSound)}
       <div class="alert-sound-controls">
         <div class="alert-sound-head"><label for="alert-sound-volume">${TP('Volume suara alert','Alert sound volume')} <span data-alert-volume-count>${set.alertSoundVolume}%</span></label>
@@ -8464,14 +8612,19 @@ function applyGiftEffects(store,item,now=Date.now()){
       item.subathonSnapshot=snap;
       item.subathonPeriodId=snap.periodId;
       if(snap.eligible
-          &&snap.periodId===(store.subathon.periodId||1))
-        item.subathonAddedSeconds=addSubathonGift(
-          store,item.amount,now,snap);
+          &&snap.periodId===(store.subathon.periodId||1)){
+        item._subathonSedangDitambah=true;
+        try{ item.subathonAddedSeconds=addSubathonGift(
+          store,item.amount,now,snap); }
+        finally{ delete item._subathonSedangDitambah; }
+      }
       else item.subathonLewat=true;
     }else if(store.subathon.enabled){
       item.subathonSnapshot=snapshotSubathonGift(store);
-      item.subathonAddedSeconds=addSubathonGift(
-        store,item.amount,now,item.subathonSnapshot);
+      item._subathonSedangDitambah=true;
+      try{ item.subathonAddedSeconds=addSubathonGift(
+        store,item.amount,now,item.subathonSnapshot); }
+      finally{ delete item._subathonSedangDitambah; }
       item.subathonPeriodId=store.subathon.periodId||1;
     }else item.subathonLewat=true;
   }
@@ -9256,6 +9409,9 @@ function reportHeld(store,id){
     }
   }
   item.subathonAddedSeconds=0; item.subathonPeriodId=null;
+  // v271 Jatah yang bebas karena laporan langsung kembali
+  // ke gift layak yang dulu 0 karena maksimal penuh.
+  ensureState(store);
   if(!saveStore(store)){
     pulihkanStoreDariSnapshot(store,sebelumLapor);
     return {ok:false,simpanLokal:false,emailDiblokir:false,
@@ -17704,7 +17860,26 @@ function pasangCountdownTimer(){
   const tick=()=>{ const store=loadStore();
     const sisaSebelum=store.subathon.remainingSeconds;
     const jalanSebelum=store.subathon.running;
+    const jangkarHilang=jalanSebelum
+      &&(!store.subathon.lastTickAt
+        ||store.subathon.lastTickAt>Date.now());
     tickSubathon(store);
+    // v271 Running tanpa lastTickAt (data lama/rusak):
+    // jangkar yang baru dipasang disimpan sekali secara
+    // gabung-aman, bukan hilang tiap muat ulang store
+    // sehingga timer beku mengaku Berjalan.
+    if(jangkarHilang&&store.subathon.running
+        &&store.subathon.lastTickAt){
+      const segar=loadStore();
+      if(segar.subathon.periodId
+            ===store.subathon.periodId
+          &&segar.subathon.running
+          &&(!segar.subathon.lastTickAt
+            ||segar.subathon.lastTickAt>Date.now())){
+        segar.subathon.lastTickAt=store.subathon.lastTickAt;
+        saveStore(segar);
+      }
+    }
     // v266 Detak tidak menyimpan store utuh tiap detik:
     // sisa dihitung dari lastTickAt saat dimuat, dan
     // simpan utuh bisa menimpa judul/gaya/aktif-mati
