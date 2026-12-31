@@ -1,3 +1,4 @@
+/* Cekringan v272 — Overlay Subathon cek11. */
 /* Cekringan v271 — Overlay Subathon cek10. */
 /* Cekringan v270 — Overlay Subathon cek9. */
 :root{
@@ -5496,3 +5497,12 @@ select[aria-invalid="true"]:focus{
     .subathon-clock-text,
   .kontrol-timer-big .subathon-flip-face{
     color:CanvasText;text-shadow:none}}
+
+/* v272 Pil + catatan Tes panjang: radius kapsul 999px
+   pada kartu tinggi jadi elips tegak, baris bawah
+   catatan kuning keluar latar gelap ke putih. Catatan
+   hanya ada di Tes, jadi Pil asli/contoh/Kontrol tanpa
+   catatan tetap kapsul penuh; Pil Tes radius 32px,
+   seluruh judul/jam/catatan di atas latar gelap. */
+.overlay-stage .subathon-card.subathon-gaya-pil:has(>.milestone-catatan){
+  border-radius:32px}
