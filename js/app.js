@@ -1,6 +1,6 @@
 const $ = (s, el=document) => el.querySelector(s);
 const rp = (n,language='id') => 'Rp' + Number(n).toLocaleString(language==='en'?'en-US':'id-ID');
-// v268 Penanda lagu lagi satu sumber ID/EN.
+// v269 Overlay Subathon cek8 + gaya tampilan jam seleksi 6.
 const teksLaguLagiAntrean=(n,en)=>en?`+${n} more song${n===1?'':'s'} in queue`:`+${n} lagu lagi di antrean`;
 const angkaRibuan = n => Number(n||0).toLocaleString('id-ID');
 const parseAngkaRibuan = v => Number(String(v||'').replace(/[^0-9]/g,''))||0;
@@ -1040,37 +1040,158 @@ function judulSubathonBersih(value){
 function panjangJudulSubathon(value){
   return panjangJudulMilestone(judulSubathonBersih(value));
 }
-// v264 Gaya jam Subathon (user 2026-12-31): pilihan
-// sederhana Biasa / Berdenyut pelan / Berkedip saat
-// 1 menit terakhir. Tersimpan lokal dulu, belum server.
-const GAYA_JAM_SUBATHON=['biasa','denyut','kedip-akhir'];
+// v269 Gaya tampilan jam Subathon (user 2026-12-31):
+// daftar gaya streamer yang pilih menggantikan animasi
+// lama Berdenyut/Berkedip. Yang bulat, Kotak digital,
+// Kaca blur, dan Garis aksen tidak dipakai. Pilihan
+// lama denyut/kedip-akhir kembali Biasa.
+const GAYA_JAM_SUBATHON=['biasa','neon','minimal','pil',
+  'bar','buka-kartu'];
 function normalkanGayaJamSubathon(v){
   return GAYA_JAM_SUBATHON.includes(v)?v:'biasa';}
-function kelasGayaJamSubathon(gaya,sisaDetik,berjalan=true){
+function labelGayaJamSubathon(gaya,language='id'){
+  const en=language==='en';
+  return {biasa:en?'Normal':'Biasa',
+    neon:en?'Neon accent':'Neon aksen',
+    minimal:'Minimal',
+    pil:en?'Capsule pill':'Pil kapsul',
+    bar:en?'Progress bar':'Bar progress',
+    'buka-kartu':en?'Flip card':'Buka kartu'}
+    [normalkanGayaJamSubathon(gaya)];}
+function kelasGayaJamSubathon(gaya){
+  return 'subathon-gaya-'+normalkanGayaJamSubathon(gaya);}
+// v269 Penyebut Bar progress pilihan aman sementara:
+// sisa dibagi total waktu awal + tambahan gift/manual
+// yang pernah masuk periode ini. Gift/manual menambah
+// sisa dan totalnya, jadi bar ikut membesar lagi.
+function totalWaktuSubathon(sub={}){
+  const awal=Math.max(0,Number(sub.startSeconds)||3600);
+  const gift=Math.max(0,Number(sub.addedSeconds)||0);
+  const manualGross=sub.manualGrossAddedSeconds===undefined
+    ?Math.max(0,Number(sub.manualAddedSeconds)||0)
+    :Math.max(0,Number(sub.manualGrossAddedSeconds)||0);
+  return Math.max(awal+gift+manualGross,
+    Math.max(0,Number(sub.remainingSeconds)||0),1);}
+function persenBarSubathon(sub={},sisaDetik,totalDetik){
+  const sisa=sisaDetik===undefined
+    ?Math.max(0,Number(sub.remainingSeconds)||0)
+    :Math.max(0,Number(sisaDetik)||0);
+  const total=totalDetik===undefined
+    ?totalWaktuSubathon({...sub,remainingSeconds:sisa})
+    :Math.max(1,Number(totalDetik)||1,sisa);
+  return Math.min(100,Math.max(0,sisa/total*100));}
+function isiJamSubathonHtml(sisaDetik,gaya,totalDetik){
   const g=normalkanGayaJamSubathon(gaya);
-  if(g==='denyut') return 'subathon-jam-denyut';
-  // v266 Berkedip hanya saat timer benar-benar berjalan:
-  // belum mulai/dijeda/selesai jam diam, tidak berkedip.
-  if(g==='kedip-akhir'&&berjalan&&Number(sisaDetik)>0
-      &&Number(sisaDetik)<=60)
-    return 'subathon-jam-kedip-akhir';
-  return '';}
-function perbaruiKelasGayaJam(el,sisaDetik,berjalan=true){
+  const jam=formatClock(sisaDetik);
+  if(g==='bar'){
+    const persen=persenBarSubathon({},sisaDetik,totalDetik);
+    return `<b class="subathon-clock-text">${jam}</b><div class="subathon-bar" role="progressbar" aria-label="Subathon" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(persen)}"><span style="width:${persen.toFixed(2)}%"></span></div>`;
+  }
+  if(g==='buka-kartu'){
+    return jam.split(':').map((grup,gi)=>
+      (gi?'<span class="subathon-flip-colon" aria-hidden="true">:</span>':'')
+      +`<span class="subathon-flip-group">${[...grup].map(d=>
+        `<span class="subathon-flip-digit" data-digit="${d}"><span class="subathon-flip-leaf"><span class="subathon-flip-face subathon-flip-front">${d}</span><span class="subathon-flip-face subathon-flip-back" aria-hidden="true">${d}</span></span></span>`).join('')}</span>`
+    ).join('');
+  }
+  return `<b class="subathon-clock-text">${jam}</b>`;
+}
+function jamSubathonHtml(sub={},opsi={}){
+  const gaya=normalkanGayaJamSubathon(sub.clockStyle);
+  const sisa=Math.max(0,Number(sub.remainingSeconds)||0);
+  const total=opsi.totalDetik===undefined
+    ?totalWaktuSubathon(sub):opsi.totalDetik;
+  const kelas=opsi.kelas||'subathon-clock';
+  return `<div class="${kelas} ${kelasGayaJamSubathon(gaya)}" role="timer" aria-label="${formatClock(sisa)}" data-clock-style="${gaya}" data-seconds="${sisa}" data-total-seconds="${total}" ${opsi.timerAttr||'data-subathon-timer'}>${isiJamSubathonHtml(sisa,gaya,total)}</div>`;
+}
+function perbaruiJamSubathon(el,sisaDetik,opsi={}){
   if(!el||!el.classList) return;
-  const kelas=kelasGayaJamSubathon(
-    el.dataset?.clockStyle,sisaDetik,berjalan);
-  el.classList.toggle('subathon-jam-denyut',
-    kelas==='subathon-jam-denyut');
-  el.classList.toggle('subathon-jam-kedip-akhir',
-    kelas==='subathon-jam-kedip-akhir');}
+  const gaya=normalkanGayaJamSubathon(
+    opsi.gaya||el.dataset?.clockStyle);
+  const sisa=Math.max(0,Number(sisaDetik)||0);
+  const total=opsi.totalDetik===undefined
+    ?Math.max(1,Number(el.dataset?.totalSeconds)||1,sisa)
+    :Math.max(1,Number(opsi.totalDetik)||1,sisa);
+  const gayaLama=el.dataset?.clockStyle;
+  el.dataset.clockStyle=gaya;
+  el.dataset.seconds=String(sisa);
+  el.dataset.totalSeconds=String(total);
+  el.setAttribute?.('aria-label',formatClock(sisa));
+  for(const g of GAYA_JAM_SUBATHON)
+    el.classList.toggle('subathon-gaya-'+g,g===gaya);
+  const jam=formatClock(sisa);
+  if(gaya==='buka-kartu'){
+    const digitBaru=jam.replace(/:/g,'');
+    const digitEl=[...el.querySelectorAll(
+      '.subathon-flip-digit')];
+    if(gayaLama!=='buka-kartu'
+        ||digitEl.length!==digitBaru.length){
+      el.innerHTML=isiJamSubathonHtml(sisa,gaya,total);
+      return;
+    }
+    const kurangiGerak=typeof window!=='undefined'
+      &&window.matchMedia?.(
+        '(prefers-reduced-motion: reduce)').matches;
+    digitEl.forEach((kotak,i)=>{
+      const lama=kotak.dataset.digit;
+      const baru=digitBaru[i];
+      if(lama===baru) return;
+      kotak.dataset.digit=baru;
+      const leaf=kotak.querySelector('.subathon-flip-leaf');
+      const depan=kotak.querySelector('.subathon-flip-front');
+      const belakang=kotak.querySelector('.subathon-flip-back');
+      if(!leaf||!depan||!belakang||kurangiGerak){
+        if(depan) depan.textContent=baru;
+        if(belakang) belakang.textContent=baru;
+        leaf?.classList.remove('subathon-flip-jalan');
+        return;
+      }
+      depan.textContent=lama;
+      belakang.textContent=baru;
+      leaf.classList.remove('subathon-flip-jalan');
+      void leaf.offsetWidth;
+      leaf.classList.add('subathon-flip-jalan');
+      leaf.onanimationend=()=>{
+        depan.textContent=baru;
+        leaf.classList.remove('subathon-flip-jalan');
+        leaf.onanimationend=null;
+      };
+    });
+    return;
+  }
+  if(gayaLama==='buka-kartu'
+      ||!el.querySelector('.subathon-clock-text')){
+    el.innerHTML=isiJamSubathonHtml(sisa,gaya,total);
+    return;
+  }
+  const teks=el.querySelector('.subathon-clock-text');
+  if(teks) teks.textContent=jam;
+  if(gaya==='bar'){
+    let bar=el.querySelector('.subathon-bar');
+    if(!bar){
+      el.innerHTML=isiJamSubathonHtml(sisa,gaya,total);
+      return;
+    }
+    const persen=persenBarSubathon({},sisa,total);
+    bar.setAttribute('aria-valuenow',String(Math.round(persen)));
+    const isi=bar.querySelector('span');
+    if(isi) isi.style.width=persen.toFixed(2)+'%';
+  }else el.querySelector('.subathon-bar')?.remove();
+}
+function perbaruiKelasGayaJam(el,sisaDetik,berjalan=true){
+  // Nama lama dipertahankan untuk pemanggil tick; kini
+  // memperbarui isi jam sesuai gaya tampilan, bukan
+  // animasi denyut/kedip.
+  perbaruiJamSubathon(el,sisaDetik);
+}
 // v268 Fase animasi jam ditangkap sebelum elemen
-// dilepas render dan dipulihkan sesudah terpasang lagi:
-// Berdenyut/Berkedip tidak mulai ulang saat gift masuk,
-// render Kontrol, sinkron antar-tab, atau ketik judul.
-// Gaya berubah nama animasi beda: mulai baru wajar.
+// dilepas render dan dipulihkan sesudah terpasang lagi.
+// v269 Hanya daun Buka kartu yang beranimasi; fase
+// daun yang sedang membalik dipertahankan antar-render.
 function tangkapAnimasiJam(el){
   try{
-    const animasi=el?.getAnimations?.()
+    const animasi=el?.querySelector?.(
+      '.subathon-flip-jalan')?.getAnimations?.()
       .find(a=>a.animationName);
     if(!animasi) return null;
     return {nama:animasi.animationName,
@@ -1081,7 +1202,8 @@ function tangkapAnimasiJam(el){
 function pulihkanAnimasiJam(el,fase){
   if(!el||!fase) return;
   try{
-    const animasi=el.getAnimations?.()
+    const animasi=el.querySelector?.(
+      '.subathon-flip-jalan')?.getAnimations?.()
       .find(a=>a.animationName===fase.nama);
     if(animasi) animasi.currentTime=fase.currentTime
       +Math.max(0,Date.now()-fase.at);
@@ -1177,8 +1299,10 @@ function lewatkanSnapshotSubathon(pemilik,antrean=false){
 // tanda lewat hanya menggugurkan periode tak diketahui.
 function kontribusiSubathonPeriodeKini(q,periodeKini){
   const p=parseNominalKetat(q.subathonPeriodId);
-  return p!==null?p===periodeKini
-    :!nilaiBool(q.subathonLewat);
+  const snap=normalkanSnapshotSubathon(
+    q.subathonSnapshot);
+  return p===periodeKini||snap?.periodId===periodeKini
+    ||(p===null&&!snap&&!nilaiBool(q.subathonLewat));
 }
 function kesalahanSubathon(data={}){
   const hasil=[];
@@ -1295,6 +1419,8 @@ function subathonPreviewHtml(draft={},language='id',
     :Math.max(0,awalDraft+selisihTambah);
   const contoh={settings:{...settings},
     subathon:{...sub,enabled:true,title:judulTampil,
+      startSeconds:(!on&&onTersimpan)||sub.started
+        ?awalTersimpan:awalDraft,
       clockStyle:(!on&&onTersimpan)
         ?normalkanGayaJamSubathon(draft.tersimpan?.clockStyle)
         :normalkanGayaJamSubathon(draft.clockStyle),
@@ -1331,6 +1457,10 @@ function subathonPreviewHtml(draft={},language='id',
       :'Sesudah disimpan, penonton melihat kartu ini.')
     :(en?'Viewers see this card on the overlay.'
       :'Penonton melihat kartu ini di overlay.'));
+  if(normalkanGayaJamSubathon(contoh.subathon.clockStyle)
+      ==='bar') catatan.push(en
+    ?'Progress bar: remaining divided by starting time plus gift/manual time added this period; added time grows the bar again.'
+    :'Bar progress: sisa dibagi waktu awal + tambahan gift/manual yang pernah masuk periode ini; gift menambah, bar ikut membesar.');
   const kartu=subathonHtml(contoh,
     {timerAttr:'data-subathon-preview-timer'})
     .replace('class="subathon-card',
@@ -1339,7 +1469,7 @@ function subathonPreviewHtml(draft={},language='id',
       +(!sah?' subathon-preview-invalid':''));
   // v268 Kepala/stage/catatan pratinjau satu token lebar
   // CSS mengikuti kartu (web/HP, Kartu/Tulisan saja sama).
-  return `<div class="milestone-preview-head subathon-preview-head"><h2>${en?'Subathon preview':'Pratinjau Subathon'}</h2><span>${status}</span></div>
+  return `<div class="milestone-preview-head subathon-preview-head"><h2>${en?'Subathon preview':'Pratinjau Subathon'}</h2><span title="${esc(status)}">${status}</span></div>
   <div class="milestone-preview-stage subathon-preview-stage${kelasTampilan(settings).bentuk==='tulisan'?' milestone-preview-stage-tulisan':''}" role="img" aria-label="${esc((en?'Subathon preview: ':'Pratinjau Subathon: ')+(judulTampil?judulTampil+', ':'')+formatClock(contoh.subathon.remainingSeconds))}">${kartu}</div>
   <p class="overlay-mini-note milestone-preview-note subathon-preview-note">${esc(catatan.join(' '))}</p>`;
 }
@@ -2547,7 +2677,7 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,son
     wallet:{provider:'DANA',number:'0812-3456-7890',owner:'RakaPlay Contoh'},qrisName:'',qrisCity:'',qrisProvider:'',qrisMerchantId:''},
   account:{id:null,email:'raka@contoh.id',passwordHash:null,pendingEmail:null,emailCode:null,language:'id',theme:'terang',loggedIn:false,isAdmin:false},
   milestone:{title:DEFAULTS.milestoneTitle,target:DEFAULTS.milestoneTarget,collected:0,giftCount:0,lastGiftAmount:null,lastGiftName:null,lastGiftId:null,periodId:1,periodStartedAt:null},
-  subathon:{enabled:false,running:false,started:false,title:DEFAULTS.subathonTitle,startSeconds:3600,remainingSeconds:3600,addedSeconds:0,manualAddedSeconds:0,periodId:1,periodStartedAt:null,
+  subathon:{enabled:false,running:false,started:false,title:DEFAULTS.subathonTitle,startSeconds:3600,remainingSeconds:3600,addedSeconds:0,manualAddedSeconds:0,manualGrossAddedSeconds:0,periodId:1,periodStartedAt:null,
     ruleAmount:DEFAULTS.subathonRuleAmount,ruleMinutes:DEFAULTS.subathonRuleMinutes,
     maxAddedMinutes:0,clockStyle:DEFAULTS.subathonClockStyle,lastTickAt:null},
   // Ronde 5: langganan, admin promo, kata terlarang, blokir pemalsu, bukti.
@@ -3009,74 +3139,83 @@ function ensureState(store){
           rusak:q.subathonSnapshot!==undefined
             &&q.subathonSnapshot!==null
             &&!normalkanSnapshotSubathon(q.subathonSnapshot)}));
-        const urutKetat=(x,y)=>
-          (x.snap.periodId-y.snap.periodId)
-          ||((x.snap.maxAddedMinutes||Infinity)
-            -(y.snap.maxAddedMinutes||Infinity))
-          ||(x.snap.ruleMinutes-y.snap.ruleMinutes)
-          ||(y.snap.ruleAmount-x.snap.ruleAmount)
-          ||kunciStabil(x.snap).localeCompare(
-            kunciStabil(y.snap));
-        const terbukti=kandidat.filter(x=>x.snap
-          &&Number(x.q.subathonAddedSeconds)>0
-          &&x.snap.eligible);
         const periodeSubKiniDup=parseNominalKetat(
           store.subathon?.periodId)??1;
         const tidakLayak=kandidat.some(x=>x.rusak
           ||nilaiBool(x.q.subathonLewat)
           ||(x.snap&&(!x.snap.eligible
             ||x.snap.periodId>periodeSubKiniDup)));
-        const layak=kandidat.filter(x=>x.snap
-          &&x.snap.eligible);
-        // v268 Salinan kanonis ditahan belum disetujui:
-        // snapshotnya sendiri yang berlaku satu sumber
-        // dengan nominal/identitas, bukan snapshot longgar
-        // salinan kecil yang terbukti menambah. Snapshot
-        // kanonis hilang/rusak/lewat/periode depan berarti
-        // tidak menambah, tidak pinjam salinan lain.
+        // v269 Salinan kanonis ditahan tidak meminjam
+        // snapshot longgar salinan lain, dan salinan lain
+        // hanya bisa membatasi: snapshot gabungan paling
+        // ketat per komponen (tidak layak menang, periode
+        // tertua/depan, nominal terbesar, menit terkecil,
+        // maksimal terkecil), bukan satu snapshot utuh
+        // yang longgar di dimensi lain.
+        const snapSemua=kandidat.map(x=>x.snap)
+          .filter(Boolean);
+        const snapKanonis=normalkanSnapshotSubathon(
+          terbaik.subathonSnapshot);
         const kanonisDitahan=terbaik.status==='ditahan'
           &&!nilaiBool(terbaik.approved);
-        if(kanonisDitahan){
-          awal.subathonAddedSeconds=
-            Number(terbaik.subathonAddedSeconds)||0;
-          awal.subathonPeriodId=
-            terbaik.subathonPeriodId??null;
-        }
-        const snapKanonis=kanonisDitahan
-          ?normalkanSnapshotSubathon(terbaik.subathonSnapshot)
-          :null;
-        const terpilihKanonis=kanonisDitahan
-          ?(snapKanonis&&!nilaiBool(terbaik.subathonLewat)
-              &&snapKanonis.periodId<=periodeSubKiniDup
-            ?snapKanonis
-            :{eligible:false,
-              periodId:snapKanonis?snapKanonis.periodId
-                :periodeSubKiniDup,
-              ruleAmount:snapKanonis?snapKanonis.ruleAmount
-                :DEFAULTS.subathonRuleAmount,
-              ruleMinutes:snapKanonis?snapKanonis.ruleMinutes
-                :DEFAULTS.subathonRuleMinutes,
-              maxAddedMinutes:snapKanonis
-                ?snapKanonis.maxAddedMinutes:0})
-          :null;
-        const terpilih=terpilihKanonis?terpilihKanonis
-          :terbukti.length&&!tidakLayak
-          ?[...terbukti].sort(urutKetat)[0].snap
-          :tidakLayak
-          ?(kandidat.filter(x=>x.snap&&(!x.snap.eligible
-                ||x.snap.periodId>periodeSubKiniDup))
-              .sort((x,y)=>(y.snap.periodId-x.snap.periodId)
-                ||urutKetat(x,y))[0]?.snap
-            ||{eligible:false,
-              periodId:Math.max(...mentahSemua.map(q=>
+        const kanonisVeto=kanonisDitahan&&(!snapKanonis
+          ||nilaiBool(terbaik.subathonLewat)
+          ||snapKanonis.periodId>periodeSubKiniDup);
+        const adaDepan=snapSemua.some(
+          snap=>snap.periodId>periodeSubKiniDup);
+        const maksKetat=snapSemua.length
+          ?Math.min(...snapSemua.map(
+            snap=>snap.maxAddedMinutes||Infinity))
+          :Infinity;
+        const terpilih=snapSemua.length||tidakLayak
+            ||kanonisVeto
+          ?{eligible:snapSemua.length>0&&!tidakLayak
+              &&!kanonisVeto,
+            periodId:snapSemua.length
+              ?(adaDepan
+                ?Math.max(...snapSemua.map(
+                  snap=>snap.periodId))
+                :Math.min(...snapSemua.map(
+                  snap=>snap.periodId)))
+              :Math.max(...mentahSemua.map(q=>
                 parseNominalKetat(q.subathonPeriodId)
-                ??parseNominalKetat(
-                  store.subathon?.periodId)??1)),
-              ruleAmount:DEFAULTS.subathonRuleAmount,
-              ruleMinutes:DEFAULTS.subathonRuleMinutes,
-              maxAddedMinutes:0})
-          :layak.length?[...layak].sort(urutKetat)[0].snap
+                ??periodeSubKiniDup)),
+            ruleAmount:snapSemua.length
+              ?Math.max(...snapSemua.map(
+                snap=>snap.ruleAmount))
+              :DEFAULTS.subathonRuleAmount,
+            ruleMinutes:snapSemua.length
+              ?Math.min(...snapSemua.map(
+                snap=>snap.ruleMinutes))
+              :DEFAULTS.subathonRuleMinutes,
+            maxAddedMinutes:maksKetat===Infinity
+              ?0:maksKetat}
           :null;
+        // v269 Kontribusi periode kini yang dipertahankan
+        // adalah terbesar dari salinan, dibatasi hak
+        // snapshot paling ketat untuk nominal hasil
+        // gabungan: urutan salinan tidak menentukan
+        // jatah maksimal, dan kontribusi longgar salinan
+        // kecil tidak tertinggal utuh.
+        const kontribusiKini=Math.max(0,...mentahSemua
+          .filter(q=>kontribusiSubathonPeriodeKini(
+            q,periodeSubKiniDup))
+          .map(q=>Math.max(0,
+            parseNominalKetat(q.subathonAddedSeconds)||0)));
+        let hakSub=0;
+        if(terpilih
+            &&terpilih.periodId===periodeSubKiniDup){
+          hakSub=Math.round(awal.amount
+            /terpilih.ruleAmount*terpilih.ruleMinutes*60);
+          if(terpilih.maxAddedMinutes>0)
+            hakSub=Math.min(hakSub,
+              terpilih.maxAddedMinutes*60);
+        }
+        awal.subathonAddedSeconds=Math.min(
+          kontribusiKini,Math.max(0,hakSub));
+        awal.subathonPeriodId=awal.subathonAddedSeconds>0
+          ?periodeSubKiniDup
+          :(terpilih?terpilih.periodId:null);
         if(terpilih){
           awal.subathonSnapshot=structuredClone(terpilih);
           if(awal.subathonSnapshot.periodId
@@ -3788,6 +3927,16 @@ function ensureState(store){
     const manual=parseNominalKetat(sub.manualAddedSeconds);
     sub.manualAddedSeconds=manual!==null
       ?Math.max(-1000000000,Math.min(1000000000,manual)):0;
+    // v269 Tambahan manual kotor periode ini untuk
+    // penyebut Bar: Kurang tidak mengecilkan total yang
+    // pernah masuk. Data lama mulai dari manual bersih
+    // positif yang sudah tercatat.
+    const manualGross=parseNominalKetat(
+      sub.manualGrossAddedSeconds);
+    sub.manualGrossAddedSeconds=manualGross!==null
+        &&manualGross>=0
+      ?Math.min(1000000000,manualGross)
+      :Math.max(0,sub.manualAddedSeconds);
     const periode=parseNominalKetat(sub.periodId);
     sub.periodId=periode!==null&&periode>=1
       ?Math.min(Number.MAX_SAFE_INTEGER,periode):1;
@@ -5612,6 +5761,21 @@ function nilaiSubathonTersimpan(store){
     startMinutes:Math.round((Number(sub.startSeconds)||0)/60)
       ||sub.startMinutes};
 }
+// v269 Potret keadaan timer untuk konfirmasi Reset/
+// Simpan: perubahan Pause/Mulai/Reset/manual/gift/
+// habis antar-tab membuka konfirmasi ulang. Sisa persis
+// tidak ikut supaya detak wajar tidak membuka ulang.
+function potretTimerSubathon(store){
+  const salinan=structuredClone(store);
+  tickSubathon(salinan);
+  const sub=salinan.subathon;
+  return JSON.stringify([!!sub.enabled,sub.periodId||1,
+    !!sub.started,!!sub.running,keadaanSubathon(sub),
+    sub.startSeconds||3600,sub.addedSeconds||0,
+    sub.manualAddedSeconds||0,
+    sub.manualGrossAddedSeconds||0,
+    teksSubathonReset(salinan,salinan.account?.language)]);
+}
 // v268 Sisa sesudah simpan dari sisa asli kini (tick
 // salinan), bukan sisa tersimpan basi saat timer jalan.
 function sisaSesudahSimpanSubathon(store,validSimpan,
@@ -6293,7 +6457,8 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
                 'ruleMinutes','maxAddedMinutes','clockStyle',
                 'startSeconds',
                 'remainingSeconds','running','started',
-                'lastTickAt','addedSeconds','manualAddedSeconds'])
+                'lastTickAt','addedSeconds','manualAddedSeconds',
+                'manualGrossAddedSeconds'])
               store.subathon[kunci]=tersimpan.subathon[kunci];
           }else if(tersimpan.settings){
             const kunciRollback={
@@ -7827,7 +7992,7 @@ const pages = {
         <label><span class="field-label-text">${TP('Setiap gift sebesar','Every gift of')} <span class="label-nobr">(Rp) ${tandaWajib(enPesan)}</span></span><input name="ruleAmount" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="10000000" value="${esc(nilaiSubathonTampil(store.subathon.ruleAmount))}" required aria-describedby="subathon-amount-hint subathon-amount-error"><small class="field-hint" id="subathon-amount-hint">${TP('Rp500–Rp10.000.000 · kelipatan Rp500','Rp500–Rp10.000.000 · multiples of Rp500')}</small><small class="error field-error" id="subathon-amount-error" data-static-error data-subathon-amount-error hidden></small></label>
         <label><span class="field-label-text">${TP('Waktu bertambah','Time added')} <span class="label-nobr">${TP('(menit)','(minutes)')} ${tandaWajib(enPesan)}</span></span><input name="ruleMinutes" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="1440" value="${esc(nilaiSubathonTampil(store.subathon.ruleMinutes))}" required aria-describedby="subathon-minutes-hint subathon-minutes-error"><small class="field-hint" id="subathon-minutes-hint">${TP('1–1.440','1–1.440')}</small><small class="error field-error" id="subathon-minutes-error" data-static-error data-subathon-minutes-error hidden></small></label>
         <label><span class="field-label-text">${TP('Maksimal tambah dari gift','Maximum added from gifts')} <span class="label-nobr">${TP('(menit)','(minutes)')} ${tandaWajib(enPesan)}</span></span><input name="maxAddedMinutes" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="10080" value="${esc(nilaiSubathonTampil(store.subathon.maxAddedMinutes))}" required aria-describedby="subathon-max-hint subathon-max-error"><small class="field-hint" id="subathon-max-hint">${TP('0 = tanpa batas · maks 10.080','0 = no limit · max 10.080')}</small><small class="error field-error" id="subathon-max-error" data-static-error data-subathon-max-error hidden></small></label>
-        <label><span class="field-label-text">${TP('Gaya jam','Clock style')}</span><select name="clockStyle" aria-label="${TP('Gaya jam','Clock style')}" aria-describedby="subathon-clock-style-hint">${[['biasa',TP('Biasa','Normal')],['denyut',TP('Berdenyut pelan','Gentle pulse')],['kedip-akhir',TP('Berkedip saat 1 menit terakhir','Blink in the last minute')]].map(([v,t])=>`<option value="${v}"${normalkanGayaJamSubathon(store.subathon.clockStyle)===v?' selected':''}>${t}</option>`).join('')}</select><small class="field-hint" id="subathon-clock-style-hint">${TP('Tersimpan lokal dulu, belum server','Saved locally for now, not on server yet')}</small></label>
+        <label><span class="field-label-text">${TP('Gaya jam','Clock style')}</span><select name="clockStyle" aria-label="${TP('Gaya jam','Clock style')}" aria-describedby="subathon-clock-style-hint">${GAYA_JAM_SUBATHON.map(v=>`<option value="${v}"${normalkanGayaJamSubathon(store.subathon.clockStyle)===v?' selected':''}>${labelGayaJamSubathon(v,store.account.language)}</option>`).join('')}</select><small class="field-hint" id="subathon-clock-style-hint">${TP('Bar: sisa dari waktu awal + tambahan gift/manual periode ini · tersimpan lokal dulu','Bar: remaining of starting + gift/manual added this period · saved locally for now')}</small></label>
         </div>
         <span class="sr-only" role="status" data-subathon-preview-live></span><div data-subathon-preview>${subathonPreviewHtml(subDraftAwal,store.account.language,set,store.subathon)}</div>
         <div class="overlay-stats subathon-stats">
@@ -8447,6 +8612,7 @@ function applySubathonControl(store,action,minutes=0,now=Date.now()){
     sub.running=false; sub.started=false;
     sub.remainingSeconds=sub.startSeconds||3600;
     sub.addedSeconds=0; sub.manualAddedSeconds=0;
+    sub.manualGrossAddedSeconds=0;
     // v268 Periode maksimum tidak overflow lalu dibatasi
     // kembali ke angka lama: nomor dipakai ulang, tetapi
     // semua snapshot periode itu dilewatkan permanen,
@@ -8476,6 +8642,8 @@ function applySubathonControl(store,action,minutes=0,now=Date.now()){
         sub._manualActualSeconds=valid.minutes*60;
         sub.manualAddedSeconds=(sub.manualAddedSeconds||0)
           +valid.minutes*60;
+        sub.manualGrossAddedSeconds=
+          (sub.manualGrossAddedSeconds||0)+valid.minutes*60;
         sub.remainingSeconds+=valid.minutes*60;
         if(sub.started&&!sub.running&&sebelumTambah<=0
             &&sub.remainingSeconds>0){
@@ -9799,16 +9967,15 @@ function subathonHtml(store,opsi={}){
   const judul=judulSubathonBersih(store.subathon.title);
   // v258 Judul kosong: hanya jam, tanpa teks pengganti
   // dan tanpa label keadaan di overlay penonton.
-  // Terisi: judul di atas jam. Catatan hanya Tes.
+  // Terisi: judul putih di atas jam aksen semua gaya.
+  // Catatan hanya Tes. v269 Gaya tampilan streamer yang
+  // pilih; Biasa mengikuti Bentuk alert, gaya lain
+  // membawa bentuknya sendiri.
   const jam=formatClock(store.subathon.remainingSeconds);
   const kelasJam=jam.length>12?' subathon-jam-sangat-panjang'
     :jam.length>9?' subathon-jam-panjang':'';
   const gayaJam=normalkanGayaJamSubathon(store.subathon.clockStyle);
-  const kelasGaya=kelasGayaJamSubathon(gayaJam,
-    store.subathon.remainingSeconds,
-    opsi.berjalan!==undefined?opsi.berjalan
-      :!!store.subathon.running);
-  return `<div class="subathon-card alert-bentuk-${kelas.bentuk} alert-size-${kelas.ukuran} ${kelasAksenEkstrem(store.settings)}${kelasJam}">${judul?`<span class="subathon-title">${esc(judul)}</span>`:''}<b class="subathon-clock${kelasGaya?' '+kelasGaya:''}" data-clock-style="${gayaJam}" ${opsi.timerAttr||'data-subathon-timer'}>${jam}</b>${opsi.catatan?`<p class="milestone-catatan">${esc(opsi.catatan)}</p>`:''}</div>`;
+  return `<div class="subathon-card alert-bentuk-${kelas.bentuk} alert-size-${kelas.ukuran} ${kelasAksenEkstrem(store.settings)}${kelasJam} ${kelasGayaJamSubathon(gayaJam)}">${judul?`<span class="subathon-title">${esc(judul)}</span>`:''}${jamSubathonHtml(store.subathon,{timerAttr:opsi.timerAttr,totalDetik:opsi.totalDetik})}${opsi.catatan?`<p class="milestone-catatan">${esc(opsi.catatan)}</p>`:''}</div>`;
 }
 // v117 user 2026-12-28: nama penyanyi lagu diputar di samping
 // judul (Judul - Penyanyi), dari + nama pengirim di bawahnya,
@@ -10006,6 +10173,8 @@ function normalkanDraftTesLain(draft,store){
       maxAddedMinutes:valid.maxAddedMinutes,
       clockStyle:valid.clockStyle,
       startSeconds:valid.startSeconds,
+      konflik:Array.isArray(draft.subathonKonflik)
+        ?draft.subathonKonflik:[],
       tersimpan:{enabled:!!sub.enabled,
         title:judulSubathonBersih(sub.title),
         ruleAmount:sub.ruleAmount,ruleMinutes:sub.ruleMinutes,
@@ -10029,6 +10198,11 @@ function normalkanDraftTesLain(draft,store){
 }
 function draftTesLainDariForm(){
   if(typeof document==='undefined') return null;
+  // v269 Tes memakai nilai efektif panel: kolom konflik
+  // tab lain yang dipertahankan, bukan draft yang kalah.
+  const formSub=document.querySelector('.subathon-form');
+  const nilaiSub=formSub
+    ?nilaiSubathonUntukSimpan(formSub,loadStore()):null;
   const nilai=(kelas,nama)=>{
     const el=document.querySelector(
       `.${kelas} [name="${nama}"]`);
@@ -10061,13 +10235,22 @@ function draftTesLainDariForm(){
     songStay:nilai('song-settings-form','songStay'),
     songListOn:nilai('song-settings-form','songListOn'),
     songListMax:nilai('song-settings-form','songListMax'),
-    enabled:nilai('subathon-form','enabled'),
-    subathonTitle:nilai('subathon-form','title'),
-    ruleAmount:nilai('subathon-form','ruleAmount'),
-    ruleMinutes:nilai('subathon-form','ruleMinutes'),
-    maxAddedMinutes:nilai('subathon-form','maxAddedMinutes'),
-    clockStyle:nilai('subathon-form','clockStyle'),
-    startMinutes:nilai('subathon-form','startMinutes')};
+    enabled:nilaiSub?nilaiSub.efektif.enabled
+      :nilai('subathon-form','enabled'),
+    subathonTitle:nilaiSub?nilaiSub.efektif.title
+      :nilai('subathon-form','title'),
+    ruleAmount:nilaiSub?nilaiSub.efektif.ruleAmount
+      :nilai('subathon-form','ruleAmount'),
+    ruleMinutes:nilaiSub?nilaiSub.efektif.ruleMinutes
+      :nilai('subathon-form','ruleMinutes'),
+    maxAddedMinutes:nilaiSub
+      ?nilaiSub.efektif.maxAddedMinutes
+      :nilai('subathon-form','maxAddedMinutes'),
+    clockStyle:nilaiSub?nilaiSub.efektif.clockStyle
+      :nilai('subathon-form','clockStyle'),
+    startMinutes:nilaiSub?nilaiSub.efektif.startMinutes
+      :nilai('subathon-form','startMinutes'),
+    subathonKonflik:nilaiSub?nilaiSub.konflikAwal:[]};
 }
 function startOverlayTest(store,now=Date.now(),appearanceDraft=null,textDraft=null,milestoneDraft=null,draftLain=null){
   ensureState(store);
@@ -10245,16 +10428,36 @@ function sisaTesSubathon(store,now=Date.now()){
     return Math.max(0,asli.remainingSeconds);
   const selisihTes=(Number(asli.remainingSeconds)||0)
     -(Number(asli.startSeconds)||3600);
-  return Math.max(0,sub.startSeconds+selisihTes);
+  const awalEfektif=sub.tersimpan
+      &&sub.startSeconds===sub.tersimpan.startSeconds
+    ?(Number(asli.startSeconds)||3600):sub.startSeconds;
+  return Math.max(0,awalEfektif+selisihTes);
+}
+function totalTesSubathon(store){
+  const sub=store.overlayTest?.draftLain?.subathon;
+  const asli=store.subathon;
+  const sisa=sisaTesSubathon(store);
+  if(!sub||store.overlayTest?.draftLain?.subathonInvalid
+      ||(!sub.enabled&&asli.enabled)||asli.started)
+    return totalWaktuSubathon(asli);
+  const awalEfektif=sub.tersimpan
+      &&sub.startSeconds===sub.tersimpan.startSeconds
+    ?asli.startSeconds:sub.startSeconds;
+  return totalWaktuSubathon({...asli,
+    startSeconds:awalEfektif,remainingSeconds:sisa});
 }
 function teksKeadaanTimerTesSubathon(store,language='id'){
+  // v269 Satu sumber keadaan panel/Kontrol/Tes:
+  // mati tetap Mati walau started/sisa habis.
   tickSubathon(store);
-  const sub=store.subathon, en=language==='en';
-  if(sub.started&&sub.remainingSeconds<=0)
-    return en?'Subathon finished.':'Subathon selesai.';
-  if(sub.running) return en?'Running.':'Berjalan.';
-  if(sub.started) return en?'Paused.':'Dijeda.';
-  return en?'Not started yet.':'Belum mulai.';
+  const en=language==='en';
+  const keadaan=keadaanSubathon(store.subathon);
+  return {mati:en?'Subathon is off.':'Subathon mati.',
+    selesai:en?'Subathon finished.':'Subathon selesai.',
+    berjalan:en?'Running.':'Berjalan.',
+    dijeda:en?'Paused.':'Dijeda.',
+    'belum-mulai':en?'Not started yet.':'Belum mulai.'}
+    [keadaan];
 }
 function overlayTestHtml(store,step){
   const draftLain=store.overlayTest?.draftLain;
@@ -10499,6 +10702,29 @@ function overlayTestHtml(store,step){
     started:!!store.subathon.started,
     running:!!store.subathon.running};
   const invalidTes=draftLain?.subathonInvalid;
+  // v269 Kolom yang tidak diubah saat Tes ditekan
+  // mengikuti tersimpan kini; draft sungguhan tetap
+  // draft. Langkah tampil tidak basi judul/gaya/aturan.
+  let subDraftEfektif=subDraft;
+  if(subDraft&&subDraft.tersimpan){
+    subDraftEfektif={...subDraft};
+    const awalTes=subDraft.tersimpan;
+    const ikut=(kolom,nilaiAwal,nilaiKini)=>{
+      if(subDraft[kolom]===nilaiAwal)
+        subDraftEfektif[kolom]=nilaiKini;};
+    ikut('enabled',awalTes.enabled,tersimpan.enabled);
+    ikut('title',awalTes.title,tersimpan.title);
+    ikut('ruleAmount',awalTes.ruleAmount,tersimpan.ruleAmount);
+    ikut('ruleMinutes',awalTes.ruleMinutes,tersimpan.ruleMinutes);
+    ikut('maxAddedMinutes',awalTes.maxAddedMinutes,
+      tersimpan.maxAddedMinutes);
+    ikut('clockStyle',awalTes.clockStyle,tersimpan.clockStyle);
+    ikut('startSeconds',awalTes.startSeconds,
+      tersimpan.startSeconds);
+  }
+  if(subDraft?.konflik?.length) catatanTes.push(enTes
+    ?'Another tab changed the same field; their value is kept in this test.'
+    :'Tab lain mengubah kolom yang sama; nilai mereka dipertahankan di Tes ini.');
   if(invalidTes)
     catatanTes.push(tersimpan.enabled?(enTes
       ?'Invalid draft; test uses saved card.'
@@ -10506,12 +10732,12 @@ function overlayTestHtml(store,step){
       :(enTes
       ?'Invalid draft; viewers do not see this card yet.'
       :'Draft belum sah; penonton belum melihat kartu ini.'));
-  if(subDraft){
-    if(!subDraft.enabled&&tersimpan.enabled)
+  if(subDraftEfektif){
+    if(!subDraftEfektif.enabled&&tersimpan.enabled)
       catatanTes.push(enTes
         ?'Off draft not saved; viewers still see saved card.'
         :'Draft mati belum disimpan; penonton masih melihat kartu tersimpan.');
-    else if(!subDraft.enabled)
+    else if(!subDraftEfektif.enabled)
       catatanTes.push(enTes
         ?'Subathon is off; viewers do not see this card yet.'
         :'Subathon mati, penonton belum melihat kartu ini.');
@@ -10520,18 +10746,18 @@ function overlayTestHtml(store,step){
         ?'On draft not saved; viewers do not see this card yet.'
         :'Draft aktif belum disimpan; penonton belum melihat kartu ini.');
     const penontonLihatTersimpan=tersimpan.enabled
-      &&subDraft.enabled;
+      &&subDraftEfektif.enabled;
     if(penontonLihatTersimpan
-        &&subDraft.title!==tersimpan.title)
+        &&subDraftEfektif.title!==tersimpan.title)
       catatanTes.push(enTes
         ?'Title draft not saved; viewers see saved title.'
         :'Draft judul belum disimpan; penonton melihat judul tersimpan.');
     if(penontonLihatTersimpan
-        &&subDraft.clockStyle!==tersimpan.clockStyle)
+        &&subDraftEfektif.clockStyle!==tersimpan.clockStyle)
       catatanTes.push(enTes
         ?'Clock-style draft not saved; viewers see saved style.'
         :'Draft gaya jam belum disimpan; penonton melihat gaya tersimpan.');
-    if(subDraft.startSeconds!==tersimpan.startSeconds){
+    if(subDraftEfektif.startSeconds!==tersimpan.startSeconds){
       if(tersimpan.started)
         catatanTes.push(enTes
           ?'Starting-time draft does not change remaining time.'
@@ -10540,34 +10766,34 @@ function overlayTestHtml(store,step){
         catatanTes.push(enTes
           ?`Starting-time draft not saved; viewers see ${formatClock(tersimpan.remainingSeconds)}.`
           :`Draft waktu awal belum disimpan; penonton melihat ${formatClock(tersimpan.remainingSeconds)}.`);
-      else if(subDraft.enabled)
+      else if(subDraftEfektif.enabled)
         catatanTes.push(enTes
           ?`After saving, viewers see ${formatClock(sisaTesSubathon(store))}.`
           :`Sesudah disimpan, penonton melihat ${formatClock(sisaTesSubathon(store))}.`);
     }
     if(penontonLihatTersimpan
-        &&(subDraft.ruleAmount!==tersimpan.ruleAmount
-        ||subDraft.ruleMinutes!==tersimpan.ruleMinutes
-        ||subDraft.maxAddedMinutes!==tersimpan.maxAddedMinutes))
+        &&(subDraftEfektif.ruleAmount!==tersimpan.ruleAmount
+        ||subDraftEfektif.ruleMinutes!==tersimpan.ruleMinutes
+        ||subDraftEfektif.maxAddedMinutes!==tersimpan.maxAddedMinutes))
       catatanTes.push(enTes
         ?'Rule draft not saved; viewers still use saved rule.'
         :'Draft aturan belum disimpan; penonton masih memakai aturan tersimpan.');
   }
   catatanTes.push(teksKeadaanTimerTesSubathon(store,
     store.account?.language));
-  const kartuTersimpanTes=subDraft
-    &&!subDraft.enabled&&tersimpan.enabled;
-  contoh.subathon={...store.subathon,...(subDraft||{}),
+  const kartuTersimpanTes=subDraftEfektif
+    &&!subDraftEfektif.enabled&&tersimpan.enabled;
+  contoh.subathon={...store.subathon,...(subDraftEfektif||{}),
     enabled:true,
     title:kartuTersimpanTes||invalidTes?tersimpan.title
-      :subDraft?subDraft.title:store.subathon.title,
+      :subDraftEfektif?subDraftEfektif.title:store.subathon.title,
     clockStyle:kartuTersimpanTes||invalidTes
       ?tersimpan.clockStyle
-      :subDraft?subDraft.clockStyle:store.subathon.clockStyle,
+      :subDraftEfektif?subDraftEfektif.clockStyle:store.subathon.clockStyle,
     remainingSeconds:sisaTesSubathon(store)};
   return denganCatatanSubathon(subathonHtml(contoh,{
-    berjalan:!!store.subathon.running,
     timerAttr:'data-subathon-test-timer',
+    totalDetik:totalTesSubathon(store),
     catatan:catatanTes.join(' ')}));
 }
 pages.overlay=function(contoh=false){
@@ -11372,7 +11598,7 @@ pages.kontrol=function(contoh=false){
         <div class="kontrol-timer-card">
           <div class="kontrol-goal-top"><div class="kontrol-goal-title">${esc(judulSubathonBersih(sub.title)||T('Sisa waktu live','Live time remaining'))}</div>
           <span class="kontrol-state" data-subathon-state-kontrol>${subState}</span></div>
-          <div class="kontrol-timer-big subathon-clock${kelasGayaJamSubathon(sub.clockStyle,sub.remainingSeconds,sub.running)?' '+kelasGayaJamSubathon(sub.clockStyle,sub.remainingSeconds,sub.running):''}" data-clock-style="${normalkanGayaJamSubathon(sub.clockStyle)}" data-subathon-timer>${formatClock(sub.remainingSeconds)}</div>
+          ${jamSubathonHtml(sub,{kelas:'kontrol-timer-big subathon-clock'})}
           <p class="kontrol-timer-rule">${T('Aturan','Rule')} <b>${rp(sub.ruleAmount)} = ${T('tambah','add')} ${sub.ruleMinutes} ${T('menit','minutes')}</b> ${T('sebanding','proportionally')} · ${T('bertambah dari gift','added from gifts')} <b>${formatClock(sub.addedSeconds)}</b>${sub.maxAddedMinutes>0?` · ${T('maksimal dari gift','maximum from gifts')} ${sub.maxAddedMinutes} ${T('menit','minutes')} (${T('sisa jatah gift','remaining gift allowance')} ${formatClock(Math.max(0,sub.maxAddedMinutes*60-sub.addedSeconds))})`:''} · ${T('waktu awal','starting time')} ${formatClock(sub.startSeconds||3600)}.</p>
           <div class="kontrol-sub-grid">
             ${subBtn('mulai',sub.started&&!sub.running&&sub.remainingSeconds>0?T('Lanjut','Resume'):T('Mulai','Start'),'play',sub.running,sub.running||sub.remainingSeconds<=0,{toggle:true,reason:sub.remainingSeconds<=0?T('Waktu habis. Tambah manual atau Reset dulu.','Time is up. Add time manually or Reset first.'):T('Subathon sedang berjalan.','Subathon is already running.')})}${subBtn('pause','Pause','pause',sub.started&&!sub.running&&sub.remainingSeconds>0,!sub.running,{toggle:true,reason:T('Subathon tidak sedang berjalan.','Subathon is not running.')})}<button type="button" class="kontrol-cbtn" data-subathon-reset ${!sub.running&&!sub.started&&sub.remainingSeconds===(sub.startSeconds||3600)&&!sub.addedSeconds?'disabled title="'+T('Sudah di waktu awal.','Already at the starting time.')+'"':''}>${kontrolIcon('reset')}Reset</button>
@@ -12337,6 +12563,43 @@ let overlayTestHeartbeat=null, overlayTestPausedAt=null;
 // Sebelumnya langkah hanya maju lewat satu timer sekali
 // jalan; gambar ulang antar tab menghapus timer itu dan
 // langkah bisa berhenti di tampilan awal.
+function tambalLangkahTesSubathon(stage,store){
+  const kartu=stage.querySelector('.subathon-card');
+  if(!kartu) return;
+  const wadah=document.createElement('div');
+  wadah.innerHTML=overlayTestHtml(store,'subathon');
+  const baru=wadah.querySelector('.subathon-card');
+  if(!baru) return;
+  if(kartu.className!==baru.className)
+    kartu.className=baru.className;
+  const judulLama=kartu.querySelector('.subathon-title');
+  const judulBaru=baru.querySelector('.subathon-title');
+  if(judulLama&&!judulBaru) judulLama.remove();
+  else if(!judulLama&&judulBaru)
+    kartu.insertBefore(judulBaru,
+      kartu.querySelector('[data-subathon-test-timer]'));
+  else if(judulLama&&judulBaru
+      &&judulLama.textContent!==judulBaru.textContent)
+    judulLama.textContent=judulBaru.textContent;
+  const jamLama=kartu.querySelector(
+    '[data-subathon-test-timer]');
+  const jamBaru=baru.querySelector(
+    '[data-subathon-test-timer]');
+  if(jamLama&&jamBaru) perbaruiJamSubathon(jamLama,
+    Number(jamBaru.dataset.seconds)||0,
+    {gaya:jamBaru.dataset.clockStyle,
+     totalDetik:Number(jamBaru.dataset.totalSeconds)
+       ||undefined});
+  const catatanLama=[...kartu.querySelectorAll(
+    '.milestone-catatan')];
+  const catatanBaru=[...baru.querySelectorAll(
+    '.milestone-catatan')];
+  if(catatanLama.map(el=>el.textContent).join('|')
+      !==catatanBaru.map(el=>el.textContent).join('|')){
+    catatanLama.forEach(el=>el.remove());
+    catatanBaru.forEach(el=>kartu.appendChild(el));
+  }
+}
 function detakTesOverlay(){
   const stage=document.querySelector('.overlay-stage');
   if(!stage || stage.classList.contains('contoh-latar')){
@@ -12373,10 +12636,12 @@ function detakTesOverlay(){
   }
   // v261 Jam Tes Subathon bergerak di detak Tes juga,
   // tidak hanya interval hitung mundur render.
-  stage.querySelectorAll('[data-subathon-test-timer]')
-    .forEach(el=>{el.textContent=
-      formatClock(sisaTesSubathon(store));
-      perbaruiKelasGayaJam(el,sisaTesSubathon(store),!!store.subathon.running);});
+  if(stage.dataset.overlayTest==='subathon')
+    tambalLangkahTesSubathon(stage,store);
+  else stage.querySelectorAll('[data-subathon-test-timer]')
+    .forEach(el=>perbaruiJamSubathon(el,
+      sisaTesSubathon(store),
+      {totalDetik:totalTesSubathon(store)}));
   const step=overlayTestStep(store);
   if(step!==stage.dataset.overlayTest){
     if(sesiSuaraAktif?.key==='tes-overlay') hentikanSuaraPesan();
@@ -12701,15 +12966,12 @@ function syncOverlay(){
           '[data-subathon-timer]');
         const jamBaru=baru.querySelector(
           '[data-subathon-timer]');
-        if(jamLama&&jamBaru){
-          if(jamLama.dataset.clockStyle
-              !==jamBaru.dataset.clockStyle)
-            jamLama.dataset.clockStyle=
-              jamBaru.dataset.clockStyle;
-          perbaruiKelasGayaJam(jamLama,
+        if(jamLama&&jamBaru)
+          perbaruiJamSubathon(jamLama,
             store.subathon.remainingSeconds,
-            store.subathon.running);
-        }
+            {gaya:jamBaru.dataset.clockStyle,
+             totalDetik:Number(
+               jamBaru.dataset.totalSeconds)||undefined});
       }
     }
     if(stage.querySelector('[data-subathon-timer]')
@@ -15284,19 +15546,27 @@ function bind(){
       'gagal',5000,btnHidup);
   }));
   document.querySelectorAll('[data-subathon-reset]').forEach(btn=>btn.addEventListener('click',()=>{
-    const storeAwal=loadStore();
+    const mintaReset=(berubah=false)=>{
+    const storeAwal=loadStore(); tickSubathon(storeAwal);
     const en=storeAwal.account.language==='en';
     const catatanReset=teksSubathonReset(storeAwal,
       storeAwal.account.language);
+    const potret=potretTimerSubathon(storeAwal);
     mintaKonfirmasiMengambang(btn,{
       judul:en?'Reset Subathon?':'Yakin reset Subathon?',
-      pesan:(en
-        ?`Subathon time returns to ${formatClock(storeAwal.subathon.startSeconds||3600)} and added time is cleared.`
-        :`Waktu Subathon kembali ke ${formatClock(storeAwal.subathon.startSeconds||3600)} dan tambahan waktu dihapus.`)
+      pesan:(berubah?(en
+          ?'The state changed while the confirmation was open. Check again: '
+          :'Keadaan berubah saat kartu konfirmasi terbuka. Periksa lagi: '):'')
+        +(en
+        ?`Subathon time returns to ${formatClock(storeAwal.subathon.startSeconds||3600)} and added time is cleared. Now: ${teksKeadaanSubathon(storeAwal.subathon,'en')}, remaining ${formatClock(storeAwal.subathon.remainingSeconds)}, added ${formatClock(storeAwal.subathon.addedSeconds)}.`
+        :`Waktu Subathon kembali ke ${formatClock(storeAwal.subathon.startSeconds||3600)} dan tambahan waktu dihapus. Keadaan kini: ${teksKeadaanSubathon(storeAwal.subathon,'id')}, sisa ${formatClock(storeAwal.subathon.remainingSeconds)}, bertambah ${formatClock(storeAwal.subathon.addedSeconds)}.`)
         +(catatanReset?' '+catatanReset:''),
       ya:en?'Yes, reset':'Ya, reset',
       onYa:()=>{
         const store=loadStore();
+        if(potretTimerSubathon(store)!==potret){
+          mintaReset(true); return;
+        }
         if(!store.subathon.enabled){
           render();
           tampilkanPemberitahuanMengambang(en
@@ -15306,9 +15576,6 @@ function bind(){
               '[data-subathon-reset]')||btn);
           return;
         }
-        const catatanKini=teksSubathonReset(store,
-          store.account.language);
-        if(catatanKini!==catatanReset){ btn.click(); return; }
         applySubathonControl(store,'reset',0);
         const gagal=store.subathon.simpanLokal===false;
         render();
@@ -15323,6 +15590,8 @@ function bind(){
             :(en?'Reset done.':'Berhasil direset.'),
           gagal?'gagal':'sukses',5000,tujuan);
       }});
+    };
+    mintaReset();
   }));
   // v214 Panel Milestone hidup: pratinjau kartu, bar, dan
   // statistik mengikuti draft judul/target/toggle; keadaan
@@ -15525,6 +15794,8 @@ function bind(){
           pengaturanPratinjau.alertAccent,
           pengaturanPratinjau.alertTextSize,
           store.subathon.enabled,store.subathon.started,
+          store.subathon.running,store.subathon.title,
+          store.subathon.clockStyle,
           store.account.language]);
         const jamLama=preview.querySelector(
           '[data-subathon-preview-timer]');
@@ -15534,16 +15805,11 @@ function bind(){
           wadah.innerHTML=htmlBaru;
           const jamBaru=wadah.querySelector(
             '[data-subathon-preview-timer]');
-          if(jamBaru){
-            jamLama.textContent=jamBaru.textContent;
-            jamLama.dataset.clockStyle=
-              jamBaru.dataset.clockStyle;
-            const bagianJam=jamBaru.textContent
-              .split(':').map(Number);
-            perbaruiKelasGayaJam(jamLama,
-              bagianJam.reduce((a,b)=>a*60+b,0),
-              store.subathon.running);
-          }
+          if(jamBaru) perbaruiJamSubathon(jamLama,
+            Number(jamBaru.dataset.seconds)||0,
+            {gaya:jamBaru.dataset.clockStyle,
+             totalDetik:Number(
+               jamBaru.dataset.totalSeconds)||undefined});
           const kepalaLama=preview.querySelector(
             '.milestone-preview-head span');
           const kepalaBaru=wadah.querySelector(
@@ -15724,13 +15990,28 @@ function bind(){
     const store=loadStore(), en=store.account.language==='en';
     const potret=JSON.stringify(nilaiSubathonTersimpan(store));
     const sudahBawaan=subathonTersimpanSudahBawaan(store);
+    const nilaiReset=nilaiSubathonUntukSimpan(form,store);
+    const bawaanReset={enabled:false,title:'',
+      ruleAmount:DEFAULTS.subathonRuleAmount,
+      ruleMinutes:DEFAULTS.subathonRuleMinutes,
+      maxAddedMinutes:0,
+      clockStyle:DEFAULTS.subathonClockStyle,
+      startMinutes:DEFAULTS.subathonStartMinutes};
+    const konflikReset=KOLOM_SUBATHON.filter(kolom=>
+      bandingSubathon(kolom,nilaiReset.tersimpan[kolom])
+        !==bandingSubathon(kolom,
+          nilaiReset.awalTersimpan[kolom])
+      &&bandingSubathon(kolom,nilaiReset.tersimpan[kolom])
+        !==bandingSubathon(kolom,bawaanReset[kolom]));
     mintaKonfirmasiMengambang(btn,{
       judul:en?'Reset Subathon rule?':'Yakin reset aturan Subathon?',
       pesan:en
         ?'Title empty, off, Rp10,000 = +5 minutes, no maximum, normal clock, start 60 minutes. Timer remaining stays.'
           +(sudahBawaan?' Draft will match saved values; nothing to save.':' Press Save.')
+          +(konflikReset.length?' Another tab changed the same field; their value is kept on Save.':'')
         :'Judul kosong, mati, Rp10.000 = +5 menit, tanpa maksimal, gaya jam Biasa, awal 60 menit. Sisa timer tetap.'
-          +(sudahBawaan?' Draft sama tersimpan, tidak ada yang perlu disimpan.':' Tekan Simpan.'),
+          +(sudahBawaan?' Draft sama tersimpan, tidak ada yang perlu disimpan.':' Tekan Simpan.')
+          +(konflikReset.length?' Tab lain mengubah kolom yang sama; nilai mereka dipertahankan saat Simpan.':''),
       ya:en?'Yes, reset':'Ya, reset',
       onYa:()=>{
         if(JSON.stringify(nilaiSubathonTersimpan(loadStore()))
@@ -15744,8 +16025,10 @@ function bind(){
         form.querySelector('[name=ruleMinutes]').value=
           angkaRibuan(DEFAULTS.subathonRuleMinutes);
         form.querySelector('[name=maxAddedMinutes]').value='0';
-        form.querySelector('[name=clockStyle]').value=
-          DEFAULTS.subathonClockStyle;
+        const gayaReset=form.querySelector('[name=clockStyle]');
+        gayaReset.value=DEFAULTS.subathonClockStyle;
+        gayaReset.dispatchEvent(
+          new Event('change',{bubbles:true}));
         form.querySelector('[name=startMinutes]').value=
           angkaRibuan(DEFAULTS.subathonStartMinutes);
         form.dispatchEvent(new Event('input',{bubbles:true}));
@@ -15762,12 +16045,16 @@ function bind(){
           baris.setAttribute('tabindex','-1');
           baris.focus({preventScroll:true});
         }else simpanBtn?.focus({preventScroll:true});
-        tampilkanPemberitahuanMengambang(simpanMati?(en
+        tampilkanPemberitahuanMengambang((simpanMati
+          &&!konflikReset.length?(en
           ?'Rule back to defaults, same as saved. Nothing to save.'
           :'Aturan kembali bawaan, sama tersimpan. Tidak ada yang perlu disimpan.')
           :(en
           ?'Rule reset to defaults. Press Save to store it.'
-          :'Aturan kembali bawaan. Tekan Simpan untuk menyimpan.'),
+          :'Aturan kembali bawaan. Tekan Simpan untuk menyimpan.'))
+          +(konflikReset.length?(en
+            ?' Another tab changed the same field; their value is kept on Save.'
+            :' Tab lain mengubah kolom yang sama; nilai mereka dipertahankan saat Simpan.'):''),
           'sukses',5000,btn);
       }});
   }));
@@ -16042,8 +16329,13 @@ function bind(){
           s.settings.milestoneOn,s.milestone.title,
           s.milestone.target,s.milestone.collected]);})()
         :kelasSimpan==='subathon-form'
-        ?JSON.stringify(nilaiSubathonTersimpan(loadStore()))
+        ?(()=>{const s=loadStore();return JSON.stringify([
+          nilaiSubathonTersimpan(s),
+          potretTimerSubathon(s)]);})()
         :null;
+      const simpanBerubah=kelasSimpan==='subathon-form'
+        &&form.dataset.simpanBerubah==='1';
+      if(simpanBerubah) delete form.dataset.simpanBerubah;
       mintaKonfirmasiMengambang(tombol,{
         judul:enSimpan?'Save changes?':'Yakin simpan?',
         pesan:kelasSimpan==='song-settings-form'
@@ -16090,22 +16382,32 @@ function bind(){
             // timer berjalan disebut tetap berjalan.
             const sisa=formatClock(
               sisaSesudahSimpanSubathon(storeKini,validSimpan));
-            const sisaLabel=subKini.running
+            const sisaLabel=!validSimpan.enabled
+                &&subKini.running
+              ?(enSimpan
+                ?`Remaining after saving ${sisa}; timer stops because Subathon is turned off, remaining is not reset.`
+                :`Sisa sesudah simpan ${sisa}; timer berhenti karena Subathon dimatikan, sisa tidak diulang.`)
+              :subKini.running
               ?(enSimpan
                 ?`Remaining now ${sisa}; timer keeps running, saving does not reset it.`
                 :`Sisa kini ${sisa}; timer tetap berjalan, simpan tidak mengulang sisa.`)
+              :validSimpan.enabled&&!subKini.enabled
+              ?(enSimpan
+                ?`Remaining becomes ${sisa}; timer does not run until Start/Resume in Live Control.`
+                :`Sisa menjadi ${sisa}; timer belum berjalan sampai Mulai/Lanjut di Kontrol Live.`)
               :(enSimpan?`Remaining becomes ${sisa}.`
                 :`Sisa menjadi ${sisa}.`);
-            const gayaLabel={biasa:enSimpan?'Normal':'Biasa',
-              denyut:enSimpan?'Gentle pulse':'Berdenyut pelan',
-              'kedip-akhir':enSimpan?'Blink in the last minute'
-                :'Berkedip saat 1 menit terakhir'}
-              [normalkanGayaJamSubathon(validSimpan.clockStyle)];
+            const gayaLabel=labelGayaJamSubathon(
+              validSimpan.clockStyle,
+              enSimpan?'en':'id');
             const maksLabel=validSimpan.maxAddedMinutes>0
               ?(enSimpan?`maximum from gifts ${validSimpan.maxAddedMinutes} minutes`
                 :`maksimal dari gift ${validSimpan.maxAddedMinutes} menit`)
               :(enSimpan?'no gift maximum':'tanpa maksimal gift');
-            return (enSimpan
+            return (simpanBerubah?(enSimpan
+              ?'The state changed while the confirmation was open. Check again: '
+              :'Keadaan berubah saat kartu konfirmasi terbuka. Periksa lagi: '):'')
+              +(enSimpan
               ?`Subathon ${validSimpan.enabled?'on':'off'}, ${validSimpan.title?'“'+validSimpan.title+'”':'no title, clock only'}, ${rp(validSimpan.ruleAmount)} = +${validSimpan.ruleMinutes} minutes, ${maksLabel}, starting time ${validSimpan.startMinutes} minutes, clock style ${gayaLabel}. ${sisaLabel}`
                :`Subathon ${validSimpan.enabled?'aktif':'mati'}, ${validSimpan.title?'“'+validSimpan.title+'”':'tanpa judul, hanya jam'}, ${rp(validSimpan.ruleAmount)} = +${validSimpan.ruleMinutes} menit, ${maksLabel}, waktu awal ${validSimpan.startMinutes} menit, gaya jam ${gayaLabel}. ${sisaLabel}`)
             +(validSimpan.hanyaMematikan
@@ -16123,11 +16425,14 @@ function bind(){
           if(potretSimpan){
             const s=loadStore();
             const kini=kelasSimpan==='subathon-form'
-              ?JSON.stringify(nilaiSubathonTersimpan(s))
+              ?JSON.stringify([nilaiSubathonTersimpan(s),
+                potretTimerSubathon(s)])
               :JSON.stringify([s.settings.milestoneOn,
                 s.milestone.title,s.milestone.target,
                 s.milestone.collected]);
             if(kini!==potretSimpan){
+              if(kelasSimpan==='subathon-form')
+                form.dataset.simpanBerubah='1';
               form.requestSubmit(tombol); return;
             }
           }
@@ -17309,11 +17614,14 @@ function pasangCountdownTimer(){
         saveStore(segar);
       }
     }
-    document.querySelectorAll('[data-subathon-timer]').forEach(el=>{el.textContent=formatClock(store.subathon.remainingSeconds);perbaruiKelasGayaJam(el,store.subathon.remainingSeconds,store.subathon.running);});
+    document.querySelectorAll('[data-subathon-timer]')
+      .forEach(el=>perbaruiJamSubathon(el,
+        store.subathon.remainingSeconds,
+        {totalDetik:totalWaktuSubathon(store.subathon)}));
     document.querySelectorAll('[data-subathon-test-timer]')
-      .forEach(el=>{el.textContent=
-        formatClock(sisaTesSubathon(store));
-        perbaruiKelasGayaJam(el,sisaTesSubathon(store),!!store.overlayTest?.draftLain?.subathon?.tersimpan?.running);});
+      .forEach(el=>perbaruiJamSubathon(el,
+        sisaTesSubathon(store),
+        {totalDetik:totalTesSubathon(store)}));
     document.querySelector('.subathon-form')?._perbaruiSubathon?.();
     document.querySelectorAll('[data-subathon-remaining]')
       .forEach(el=>el.textContent=
@@ -17321,7 +17629,8 @@ function pasangCountdownTimer(){
     document.querySelectorAll('[data-subathon-added]')
       .forEach(el=>el.textContent=
         formatClock(store.subathon.addedSeconds));
-    document.querySelectorAll('[data-subathon-state]')
+    document.querySelectorAll(
+      '[data-subathon-state],[data-subathon-state-kontrol]')
       .forEach(el=>el.textContent=teksKeadaanSubathon(
         store.subathon,store.account.language));
     // v258 Timer habis sendiri di Kontrol: gambar ulang
@@ -17543,9 +17852,12 @@ function render(){
     if(jamBaru&&jamBaru!==jamLama){
       if(jamLama.className!==jamBaru.className)
         jamLama.className=jamBaru.className;
-      jamLama.dataset.clockStyle=jamBaru.dataset.clockStyle;
-      jamLama.textContent=jamBaru.textContent;
       jamBaru.replaceWith(jamLama);
+      perbaruiJamSubathon(jamLama,
+        Number(jamBaru.dataset.seconds)||0,
+        {gaya:jamBaru.dataset.clockStyle,
+         totalDetik:Number(
+           jamBaru.dataset.totalSeconds)||undefined});
       pulihkanAnimasiJam(jamLama,
         faseJamDipertahankan.get(jamLama));
     }
@@ -17574,6 +17886,7 @@ function render(){
       enabled:!!storeKontrol.subathon.enabled,
       running:!!storeKontrol.subathon.running,
       started:!!storeKontrol.subathon.started,
+      periodId:storeKontrol.subathon.periodId||1,
       sisa:storeKontrol.subathon.remainingSeconds};
   }
   const kontrolPulih=pulihkanKeadaanKontrol(
@@ -17680,7 +17993,11 @@ if(typeof document!=='undefined'){
         // Hanya detik berjalan yang berubah: tambal timer dan
         // status di tempat, jangan gambar ulang Kontrol.
         document.querySelectorAll('[data-subathon-timer]')
-          .forEach(el=>{el.textContent=formatClock(store.subathon.remainingSeconds);perbaruiKelasGayaJam(el,store.subathon.remainingSeconds,store.subathon.running);});
+          .forEach(el=>perbaruiJamSubathon(el,
+            store.subathon.remainingSeconds,
+            {gaya:store.subathon.clockStyle,
+             totalDetik:totalWaktuSubathon(
+               store.subathon)}));
         const main=giftDiputar(store), song=laguDiputar(store);
         document.querySelectorAll('[data-sisa-main]')
           .forEach(el=>{ if(main) el.textContent=
@@ -17699,20 +18016,37 @@ if(typeof document!=='undefined'){
       const kiniSub={enabled:!!store.subathon.enabled,
         running:!!store.subathon.running,
         started:!!store.subathon.started,
+        periodId:store.subathon.periodId||1,
         sisa:store.subathon.remainingSeconds};
       render();
-      if(sebelumSub&&(sebelumSub.enabled!==kiniSub.enabled
-          ||sebelumSub.running!==kiniSub.running)){
+      const keadaanSebelumSub=sebelumSub
+        ?keadaanSubathon({enabled:sebelumSub.enabled,
+          running:sebelumSub.running,
+          started:sebelumSub.started,
+          remainingSeconds:sebelumSub.sisa}):null;
+      const keadaanKiniSub=keadaanSubathon(
+        store.subathon);
+      if(sebelumSub&&(keadaanSebelumSub!==keadaanKiniSub
+          ||sebelumSub.periodId!==kiniSub.periodId)){
         const enSub=store.account.language==='en';
         const teksSub=!kiniSub.enabled?(enSub
             ?'Subathon turned off in another tab.'
             :'Subathon mati di tab lain.')
-          :kiniSub.started&&kiniSub.sisa<=0?(enSub
+          :sebelumSub.periodId!==kiniSub.periodId?(enSub
+            ?'Subathon reset in another tab.'
+            :'Subathon direset di tab lain.')
+          :!sebelumSub.enabled&&kiniSub.enabled?(enSub
+            ?`Subathon turned on in another tab; ${teksKeadaanSubathon(store.subathon,'en').toLowerCase()}.`
+            :`Subathon aktif di tab lain; ${teksKeadaanSubathon(store.subathon,'id').toLowerCase()}.`)
+          :keadaanKiniSub==='selesai'?(enSub
             ?'Subathon finished.'
             :'Subathon selesai.')
-          :kiniSub.running?(enSub
+          :keadaanKiniSub==='berjalan'?(enSub
             ?'Subathon running in another tab.'
             :'Subathon berjalan di tab lain.')
+          :keadaanKiniSub==='belum-mulai'?(enSub
+            ?'Subathon not started yet in another tab.'
+            :'Subathon belum mulai di tab lain.')
           :(enSub?'Subathon paused in another tab.'
             :'Subathon dijeda di tab lain.');
         tampilkanPemberitahuanMengambang(teksSub,'',5000,
@@ -17725,4 +18059,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
