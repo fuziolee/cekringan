@@ -4779,3 +4779,36 @@ select[aria-invalid="true"]:focus{
   .subathon-card .subathon-title,.subathon-card b{
     color:CanvasText;text-shadow:none}
 }
+
+/* v259 Overlay Subathon audit cek2 yang penting.
+   Kartu judul 40/Tes tidak terpotong max-height lama,
+   jam ekstrem menyusut, judul Tulisan saja aksen murni,
+   layar pendek judul tidak lebih besar dari jam, lagu
+   pendek penanda tetap muat, forced-colors terbaca. */
+.overlay-stage .subathon-card{max-height:none;overflow:visible}
+.subathon-card .subathon-title,
+.subathon-card.alert-bentuk-tulisan .subathon-title{
+  color:var(--alert-accent,var(--accent))}
+.subathon-card b{max-width:100%;overflow-wrap:anywhere}
+.subathon-card.subathon-jam-panjang b{font-size:30px}
+.subathon-card.subathon-jam-sangat-panjang b{font-size:22px}
+.overlay-stage.overlay-pendek .subathon-card .subathon-title{
+  font-size:14px;line-height:1.25}
+.overlay-stage.overlay-pendek .subathon-card b{font-size:20px}
+.overlay-stage.overlay-sangat-pendek .subathon-card .subathon-title{
+  font-size:11px}
+.overlay-stage.overlay-sangat-pendek .song-card{
+  max-height:100%;overflow:hidden}
+.overlay-stage.overlay-sangat-pendek .song-next-more{
+  display:block}
+@media(forced-colors:active){
+  .milestone-catatan,.subathon-card .milestone-catatan{
+    color:CanvasText;background:Canvas;
+    border:1px solid ButtonText;padding:4px 6px;
+    forced-color-adjust:none}
+  .kontrol-cbtn.active,.kontrol-cbtn.active-state{
+    background:Highlight;color:HighlightText;
+    border:1px solid Highlight;forced-color-adjust:none}
+  .kontrol-cbtn.active *,.kontrol-cbtn.active-state *{
+    color:HighlightText}
+}
