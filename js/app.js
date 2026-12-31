@@ -2558,6 +2558,7 @@ function ensureState(store){
       if(salinan.length){
         awal.milestoneCounted=true;
         awal.milestonePeriodId=periodeDipakai;
+        awal.milestoneCountedPeriodId=periodeDipakai;
       }
       // v245 Salinan kanonis dipilih deterministik dari
       // potret aslinya: nominal dipertahankan terbesar,
@@ -2599,6 +2600,7 @@ function ensureState(store){
       if(dipertahankanBesarBelumTerhitung){
         awal.milestoneCounted=false;
         awal.milestonePeriodId=null;
+        awal.milestoneCountedPeriodId=null;
         awal.milestoneLewat=nilaiBool(terbaik.milestoneLewat);
         awal.milestoneEntryPeriodId=
           parseNominalKetat(terbaik.milestoneEntryPeriodId)
@@ -2811,7 +2813,13 @@ function ensureState(store){
     }
     store.queue=hasil;
   }
-  if(!Array.isArray(store.usedRefs)) store.usedRefs=[];
+  // v257 Referensi bukti satu bentuk huruf besar: data
+  // lama huruf kecil tetap dikenali sudah dipakai,
+  // tidak lolos lagi jadi kode kedua.
+  store.usedRefs=[...new Set(
+    (Array.isArray(store.usedRefs)?store.usedRefs:[])
+      .filter(r=>typeof r==='string'&&r.trim())
+      .map(r=>r.trim().toUpperCase()))];
   if(store.songNotice===undefined) store.songNotice=null;
   if(!Array.isArray(store.songNoticeQueue)) store.songNoticeQueue=[];
   if(store.overlayTest===undefined) store.overlayTest=null;
@@ -3032,6 +3040,17 @@ function ensureState(store){
       const periodeGift=parseNominalKetat(q.milestonePeriodId);
       q.milestonePeriodId=periodeGift!==null&&periodeGift>=0
         ?Math.min(Number.MAX_SAFE_INTEGER,periodeGift):null;
+      // v257 Penanda sumber terhitung terpisah dari flag:
+      // flag yang hilang/rusak tidak membuat terkumpul
+      // dobel, karena penanda ini membuktikan nominalnya
+      // sudah masuk terkumpul periode itu. Data lama yang
+      // flagnya masih ada diisi dari periode terhitungnya.
+      const periodeSumber=parseNominalKetat(
+        q.milestoneCountedPeriodId);
+      q.milestoneCountedPeriodId=periodeSumber!==null
+          &&periodeSumber>=0
+        ?Math.min(Number.MAX_SAFE_INTEGER,periodeSumber)
+        :(q.milestoneCounted?q.milestonePeriodId:null);
       // v225 Periode masuk gift ditahan disimpan sendiri,
       // terpisah dari periode terhitung: gift yang masuk
       // sebelum Reset tidak terhitung ke periode baru
@@ -3053,6 +3072,7 @@ function ensureState(store){
           &&q.milestonePeriodId>m.periodId){
         if(q.milestoneCounted) giftPeriodeDepan.push(q);
         q.milestoneCounted=false; q.milestonePeriodId=0;
+        q.milestoneCountedPeriodId=null;
       }
       if(q.milestoneEntryPeriodId!==null
           &&q.milestoneEntryPeriodId>m.periodId)
@@ -3107,6 +3127,7 @@ function ensureState(store){
     for(const q of store.queue)
       if(q.milestoneCounted&&!(q.amount>0)){
         q.milestoneCounted=false; q.milestonePeriodId=null;
+        q.milestoneCountedPeriodId=null;
       }
     // v255 Gift snapshot mati yang terlanjur terhitung
     // ditarik dari periode kini, tidak hidup dari flag lama.
@@ -3120,6 +3141,7 @@ function ensureState(store){
             jumlahGift=Math.max(0,jumlahGift-1);
         }
         q.milestoneCounted=false; q.milestonePeriodId=null;
+        q.milestoneCountedPeriodId=null;
         q.milestoneLewat=true;
       }
     }
@@ -3141,12 +3163,24 @@ function ensureState(store){
           &&q.milestoneEntryPeriodId===m.periodId
           &&!['ditahan','dilaporkan'].includes(q.status)
           &&!giftBelumDisetujui(store,q)){
+        // v257 Sudah pernah masuk terkumpul periode ini
+        // (penanda sumber/periode terhitung masih ada,
+        // hanya flagnya hilang): flag dipulihkan tanpa
+        // menambah lagi. Gift yang baru disetujui di atas
+        // kelebihan historis tidak punya penanda, jadi
+        // tetap menambah utuh.
+        const sudahMasukTerkumpul=
+          q.milestoneCountedPeriodId===m.periodId
+          ||q.milestonePeriodId===m.periodId;
         q.milestoneCounted=true;
         q.milestonePeriodId=m.periodId;
-        if(terkumpul!==null)
-          terkumpul=Math.min(MAKS_TERKUMPUL,terkumpul+q.amount);
-        if(jumlahGift!==null)
-          jumlahGift=Math.min(MAKS_GIFT,jumlahGift+1);
+        q.milestoneCountedPeriodId=m.periodId;
+        if(!sudahMasukTerkumpul){
+          if(terkumpul!==null)
+            terkumpul=Math.min(MAKS_TERKUMPUL,terkumpul+q.amount);
+          if(jumlahGift!==null)
+            jumlahGift=Math.min(MAKS_GIFT,jumlahGift+1);
+        }
       }
     }
     const giftTerhitung=store.queue.filter(q=>q.milestoneCounted
@@ -3171,6 +3205,7 @@ function ensureState(store){
             jumlahGift=Math.max(0,jumlahGift-1);
         }
         q.milestoneCounted=false; q.milestonePeriodId=null;
+        q.milestoneCountedPeriodId=null;
       }
     }
     // v227 Salinan duplikat yang terlanjur terhitung di
@@ -3409,6 +3444,7 @@ function ensureState(store){
         q.milestoneEntryPeriodId=q.milestonePeriodId;
       if(q.milestoneCounted) q.milestoneCounted=false;
       q.milestonePeriodId=null;
+      q.milestoneCountedPeriodId=null;
       if(q.subathonAddedSeconds&&store.subathon
           &&(q.subathonPeriodId===undefined
             ||q.subathonPeriodId===store.subathon.periodId)){
@@ -3476,8 +3512,12 @@ function ensureState(store){
     if(!entry||typeof entry!=='object'||entry.used
         ||typeof entry.expiresAt!=='number') continue;
     const link=store.links?.[entry.linkId];
-    const terbit=waktuMsSah(entry.issuedAt)
-      ||waktuMsSah(link?.proofVerifiedAt)
+    // v257 Jangkar 1 jam bukti cocok, bukan issuedAt:
+    // issuedAt+expiresAt yang sama-sama bergeser ke masa
+    // depan tidak memperpanjang kode melewati 1 jam
+    // sejak uang masuk.
+    const terbit=waktuMsSah(link?.proofVerifiedAt)
+      ||waktuMsSah(entry.issuedAt)
       ||waktuMsSah(link?.createdAt);
     if(terbit) entry.expiresAt=Math.min(entry.expiresAt,
       terbit+CODE_TTL);
@@ -3778,7 +3818,8 @@ function verifyProof(store, link, proofText, now=Date.now()){
   if(!p.paidAt || p.paidAt<link.createdAt-60000 || p.paidAt>link.expiresAt)
     return fail('Waktu pembayaran di bukti di luar masa berlaku link 5 menit.');
   if(!p.reference) return fail('Nomor referensi pembayaran tidak terbaca di bukti.');
-  if(store.usedRefs.includes(p.reference)) return fail('Bukti ini sudah pernah dipakai.');
+  if(store.usedRefs.some(r=>String(r).trim().toUpperCase()
+      ===p.reference)) return fail('Bukti ini sudah pernah dipakai.');
   store.usedRefs.push(p.reference); recordProof(store,p.reference,'cocok',now);
   // v168 Kunci hak suara/daftar kata sudah dipasang saat
   // link dibuat. Link lama yang belum punya kunci saja yang
@@ -3842,7 +3883,11 @@ function redeemCode(store, code, media, now=Date.now()){
   const entry=store.codes[code];
   if(!entry) return fail('Kode unik tidak dikenal.');
   if(entry.used) return fail('Kode unik sudah pernah dipakai.');
-  if(now>entry.expiresAt) return fail('Kode unik sudah kedaluwarsa.');
+  const buktiCocok=waktuMsSah(store.links?.[entry.linkId]
+    ?.proofVerifiedAt);
+  if(now>entry.expiresAt
+      ||(buktiCocok&&now>buktiCocok+CODE_TTL))
+    return fail('Kode unik sudah kedaluwarsa.');
   const link=store.links[entry.linkId];
   if(!link||typeof link!=='object')
     return fail('Kode unik tidak dikenal.');
@@ -4941,13 +4986,27 @@ function nilaiMilestoneUntukSimpan(form,store){
   // v223 Kolom yang benar-benar diubah tab ini ditandai,
   // supaya merge sesudah menunggu server hanya menerapkan
   // kolom itu dan tidak menimpa perubahan tab lain.
+  // v257 Target dinilai nominalnya di semua jalur: tanda
+  // tangan form menyimpan "1000000", kolom tampil
+  // "1.000.000"; membandingkan mentah membuat target
+  // selalu tampak diedit, jadi target tab lain tertimpa
+  // diam-diam dan pratinjau bohong. Judul bersihnya.
+  const targetAwalNorm=awal.target===undefined?undefined
+    :(String(awal.target).trim()===''?null
+      :parseNominalKetat(awal.target));
+  const targetFormNorm=String(targetForm).trim()===''?null
+    :parseNominalKetat(targetForm);
   const diubah={
     milestoneOn:awal.milestoneOn===undefined
       ||onForm!==!!awal.milestoneOn,
     title:awal.title===undefined
       ||judulMilestoneBersih(judulForm)
         !==judulMilestoneBersih(String(awal.title)),
-    target:awal.target===undefined||targetForm!==String(awal.target)};
+    target:awal.target===undefined
+      ||(targetFormNorm!==null||targetAwalNorm!==null
+        ?targetFormNorm!==targetAwalNorm
+        :String(targetForm).trim()
+          !==String(awal.target).trim())};
   // v225 Nilai awal draft adalah potret tersimpan saat draft
   // dimulai. Kolom sama yang diubah tab lain sesudah itu,
   // sebelum Simpan ditekan, adalah konflik: tidak ditimpa
@@ -5456,8 +5515,68 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
       store._milestoneKetikanTidakSah;
     delete store._milestoneKetikanTidakSah;
     if(!saveStore(store)){
+      // v257 Simpan lokal gagal: nilai bagian ini di
+      // memori dikembalikan ke nilai tersimpan terakhir,
+      // bukan nilai baru hantu. Draft di form tetap;
+      // mengembalikan isian persis tersimpan membuat
+      // pratinjau "Tersimpan tampil" dan Simpan nonaktif,
+      // bukan "Ikut draft" terbalik.
+      try{
+        const tersimpan=JSON.parse(
+          localStorage.getItem('cekringan-ronde2')||'null');
+        if(tersimpan&&typeof tersimpan==='object'){
+          if(bagian==='milestone'){
+            store.milestone.title=tersimpan.milestone?.title
+              ??store.milestone.title;
+            store.milestone.target=tersimpan.milestone?.target
+              ??null;
+            store.settings.milestoneOn=
+              !!tersimpan.settings?.milestoneOn;
+          }else if(bagian==='profil'){
+            store.profile.name=tersimpan.profile?.name
+              ??store.profile.name;
+            store.profile.slug=tersimpan.profile?.slug
+              ??store.profile.slug;
+          }else if(bagian==='subathon'&&tersimpan.subathon){
+            for(const kunci of ['enabled','ruleAmount',
+                'ruleMinutes','maxAddedMinutes','startSeconds'])
+              store.subathon[kunci]=tersimpan.subathon[kunci];
+          }else if(tersimpan.settings){
+            const kunciRollback={
+              antrean:['autoplayLimit','giftClosed','queueMode',
+                'queueMaxCount','queueMaxWaitMinutes',
+                'mainQueueMode','mainQueueMaxCount',
+                'mainQueueMaxWaitMinutes','songQueueMode',
+                'songQueueMaxCount','songQueueMaxWaitMinutes'],
+              tampilan:['alertShape','alertAccent',
+                'alertTextSize','alertPosition',
+                'alertHorizontalPosition','alertAnimation',
+                'alertSound','alertSoundVolume'],
+              pesan:['ttsOn','ttsVoice','ttsVoiceGender',
+                'ttsRate','ttsVolume','ttsNickname','minText',
+                'minTts','textDurationSeconds','textCatalog',
+                'textManualLinkOn'],
+              video:['pricePerSecond','minMedia','maxDuration',
+                'catalog','videoOn','videoYoutube',
+                'videoTiktok','videoVolume',
+                'videoManualLinkOn','ttsBeforeVideo'],
+              lagu:['songOn','songStay','songListOn',
+                'songListMax','songManualLinkOn']}[bagian]||[];
+            for(const kunci of kunciRollback)
+              store.settings[kunci]=structuredClone(
+                tersimpan.settings[kunci]);
+            if(bagian==='pesan'&&Array.isArray(
+                tersimpan.bannedWords))
+              store.bannedWords=[...tersimpan.bannedWords];
+          }
+          Object.assign(memoryStore,structuredClone(store));
+          simpanLokalGagal=true;
+        }
+      }catch(e){}
       beriTahuGagal(selector,teksGagalSimpanLokal(
         store.account.language==='en'),tombol);
+      form?._perbaruiMilestone?.();
+      if(form) perbaruiTombolSimpan(form);
       return false;
     }
     if(kolomKonflik.length||kirimUlangKolomGagal){
@@ -7176,6 +7295,7 @@ function applyGiftEffects(store,item,now=Date.now()){
       store.milestone.lastGiftId=String(item.id);
       item.milestoneCounted=true;
       item.milestonePeriodId=store.milestone.periodId||1;
+      item.milestoneCountedPeriodId=item.milestonePeriodId;
       if(item.milestoneEntryPeriodId===undefined
           ||item.milestoneEntryPeriodId===null)
         item.milestoneEntryPeriodId=item.milestonePeriodId;
@@ -7206,6 +7326,7 @@ function resetMilestone(store,now=Date.now()){
     for(const q of store.queue){
       if(q.milestonePeriodId===store.milestone.periodId){
         q.milestoneCounted=false; q.milestonePeriodId=0;
+        q.milestoneCountedPeriodId=null;
       }
       if(q.milestoneEntryPeriodId===store.milestone.periodId)
         q.milestoneEntryPeriodId=0;
@@ -7862,6 +7983,7 @@ function reportHeld(store,id){
     }
   }
   item.milestoneCounted=false; item.milestonePeriodId=null;
+  item.milestoneCountedPeriodId=null;
   if(item.subathonAddedSeconds
       &&(item.subathonPeriodId===undefined
         ||item.subathonPeriodId===store.subathon.periodId)){
@@ -14805,12 +14927,32 @@ function sinkronMilestoneAntarTab(store){
       if(!els.length) continue;
       const kini=els.map(el=>el.type==='checkbox'
         ||el.type==='radio'?String(el.checked)
-        :nama==='ttsVoice'?nilaiSuaraFormEl(el):el.value);
+        :nama==='ttsVoice'?nilaiSuaraFormEl(el)
+        // v257 Nilai kini dinilai sama seperti tanda
+        // tangan form (judul bersih, target nominal),
+        // bukan mentah "1.000.000" melawan awal
+        // "1000000" yang selalu terbaca draft.
+        :kelas==='milestone-form'&&nama==='title'
+          ?judulMilestoneBersih(el.value)
+        :kelas==='milestone-form'&&nama==='target'
+          ?(el.value.trim()===''?'':
+            String(parseNominalKetat(el.value)
+              ??el.value.trim()))
+        :el.value);
       const draftKolom=awal[nama]!==undefined
         &&JSON.stringify(kini)!==JSON.stringify(
           awal[nama].map(String));
       const isiDaftar=Array.isArray(isi)?isi.map(String)
         :[String(isi)];
+      // v257 Pembanding isi baru Milestone juga ternormalisasi
+      // (target nominal, judul bersih); nilai yang ditulis
+      // ke kolom tetap format tampilnya.
+      const isiBanding=kelas==='milestone-form'&&nama==='title'
+        ?isiDaftar.map(v=>judulMilestoneBersih(v))
+        :kelas==='milestone-form'&&nama==='target'
+          ?isiDaftar.map(v=>String(v).trim()===''?'':
+              String(parseNominalKetat(v)??String(v).trim()))
+          :isiDaftar;
       if(draftKolom){
         // v251 Draft yang sudah sama persis nilai
         // tersimpan terbaru tab lain bukan draft lagi:
@@ -14819,7 +14961,7 @@ function sinkronMilestoneAntarTab(store){
         // yang bersihnya sama ikut konvergen), target
         // dinilai nominalnya, toggle boolean-nya.
         let konvergen=JSON.stringify(kini)
-          ===JSON.stringify(isiDaftar);
+          ===JSON.stringify(isiBanding);
         if(!konvergen&&kelas==='milestone-form'){
           if(nama==='title')
             konvergen=judulMilestoneBersih(kini[0])
@@ -14844,7 +14986,7 @@ function sinkronMilestoneAntarTab(store){
         }else berubah.push(elK);
         continue;
       }
-      if(JSON.stringify(kini)===JSON.stringify(isiDaftar)
+      if(JSON.stringify(kini)===JSON.stringify(isiBanding)
           &&els.length===isiDaftar.length) continue;
       // v237 Daftar kosong tampil sebagai satu kolom kosong
       // (kata terlarang tambahan): itu keadaan yang sama,
