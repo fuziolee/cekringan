@@ -1,3 +1,4 @@
+/* Cekringan v273 — Overlay Subathon cek12. */
 /* Cekringan v272 — Overlay Subathon cek11. */
 /* Cekringan v271 — Overlay Subathon cek10. */
 /* Cekringan v270 — Overlay Subathon cek9. */
@@ -5505,4 +5506,23 @@ select[aria-invalid="true"]:focus{
    catatan tetap kapsul penuh; Pil Tes radius 32px,
    seluruh judul/jam/catatan di atas latar gelap. */
 .overlay-stage .subathon-card.subathon-gaya-pil:has(>.milestone-catatan){
+  border-radius:32px}
+
+/* v273 Overlay Subathon cek12 visual: statistik nilai
+   tidak jingkrak saat label membungkus (701/HP320)
+   lewat subgrid label bawah rata jarak label-nilai
+   sama, Pil judul panjang tidak elips telur. Pil
+   kosong/pendek tetap kapsul penuh. */
+#overlay-panel-subathon .subathon-stats{
+  grid-template-rows:repeat(4,auto);row-gap:0}
+#overlay-panel-subathon .subathon-stats .kontrol-detail{
+  display:grid;grid-row:span 2;grid-template-rows:subgrid}
+#overlay-panel-subathon .subathon-stats
+  .kontrol-detail>span{align-self:end}
+#overlay-panel-subathon .subathon-stats
+  .kontrol-detail>b{align-self:start}
+@media(max-width:700px){
+  #overlay-panel-subathon .subathon-stats
+    .kontrol-detail:last-child{margin-top:6px}}
+.subathon-card.subathon-gaya-pil.subathon-judul-panjang{
   border-radius:32px}
