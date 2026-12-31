@@ -1,3 +1,4 @@
+/* Cekringan v276 — Overlay Subathon cek15 tampilan. */
 /* Cekringan v275 — Overlay Subathon cek14 tampilan. */
 /* Cekringan v274 — Overlay Subathon cek13. */
 /* Cekringan v273 — Overlay Subathon cek12. */
@@ -3892,11 +3893,11 @@ input[type=checkbox][aria-invalid="true"]:not(:focus){
     font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 }
 
-/* v216 Pratinjau Milestone Tulisan saja: panggung kotak-kotak
-   gelap seperti contoh alert, teks putih terbaca tema terang. */
+/* v216/v276 Pratinjau Tulisan saja: panggung gelap
+   seperti latar live, teks putih terbaca tema terang. */
 .milestone-preview-stage-tulisan{max-width:340px;padding:14px;
   border-radius:14px;overflow:hidden;
-  background:repeating-conic-gradient(#8fa3ba 0% 25%,#aebfd2 0% 50%) 0 0/22px 22px}
+  background:linear-gradient(160deg,#1e293b,#0f172a 70%,#431407)}
 .milestone-preview-stage-tulisan .milestone-preview-card{width:100%}
 /* v216 Lebar 701-860 form sempit sidebar web: statistik 2+1
    seperti HP, nominal tidak pecah di tengah. */
@@ -4216,8 +4217,7 @@ select[aria-invalid="true"]:focus{
    Tes, overlay asli, Kontrol Live, dan form Milestone.
    Contoh tetap di kolom, overlay asli tetap 480px. */
 .milestone-preview-stage-tulisan{
-  background:repeating-conic-gradient(
-    #64748b 0% 25%,#7c8da6 0% 50%) 0 0/22px 22px}
+  background:linear-gradient(160deg,#1e293b,#0f172a 70%,#431407)}
 .milestone-card.alert-bentuk-tulisan{
   --accent-tulisan:var(--alert-accent,var(--accent));
   color:#fff;
@@ -5489,8 +5489,7 @@ select[aria-invalid="true"]:focus{
 
 #overlay-panel-subathon .subathon-preview-stage:has(
   .subathon-gaya-minimal){
-  background:repeating-conic-gradient(
-    #64748b 0% 25%,#7c8da6 0% 50%) 0 0/22px 22px}
+  background:linear-gradient(160deg,#1e293b,#0f172a 70%,#431407)}
 @media(forced-colors:active){
   .subathon-card[class*="subathon-gaya-"] .subathon-title,
   .subathon-card[class*="subathon-gaya-"] .subathon-clock,
@@ -5595,3 +5594,56 @@ select[aria-invalid="true"]:focus{
   display:block;width:100%}
 .subathon-bar{display:block;width:100%;
   box-sizing:border-box}
+
+
+/* v276 Overlay Subathon cek15 tampilan.
+   1 Gift besar ditahan di atas kartu lagu/alert tanpa
+   menggeser posisi pilihan streamer. 2 Bayangan contoh
+   panel tidak menimpa teks/statistik di bawahnya;
+   overlay asli tetap berbayangan. 3 Panggung contoh
+   gelap seperti latar live (aturan di atas), gaya
+   bentuk sendiri tanpa bingkai panggung. 5 Simpan
+   belum sah tidak oranye-siap; catatan Tes kecil,
+   jam tetap terbesar. */
+.overlay-stage .held-stack{z-index:40}
+#overlay-panel-subathon .subathon-preview-card,
+[data-milestone-preview] .milestone-preview-card,
+#overlay-panel-subathon .subathon-preview-card
+  .subathon-flip-face{box-shadow:none}
+.overlay-save-row .btn.simpan-belum-sah{
+  background:#e2e8f0;border-color:#cbd5e1;color:#64748b}
+:root[data-theme="gelap"]
+  .overlay-save-row .btn.simpan-belum-sah{
+  background:#1e293b;border-color:#334155;color:#94a3b8}
+.overlay-panel .overlay-calc-result{min-height:1.5em}
+/* Panggung gelap lebih lebar dari kartunya: terbaca
+   latar live, bukan kartu gelap. Kartu tetap selebar
+   token contoh, kepala/catatan tidak bergeser. */
+#overlay-panel-subathon
+  .subathon-preview-stage.milestone-preview-stage-tulisan{
+  width:min(calc(var(--subathon-preview-lebar) + 28px),100%);
+  padding:14px;box-sizing:border-box}
+.milestone-preview-stage-tulisan{
+  max-width:min(348px,100%);padding:14px;
+  box-sizing:border-box}
+.subathon-card .milestone-catatan{
+  font-size:11.5px;line-height:1.35}
+@media(forced-colors:active){
+  .overlay-save-row .btn.simpan-belum-sah{
+    background:Canvas;color:GrayText;
+    border-color:GrayText}}
+
+/* v276 Gift besar satu tampilan menyambung: kartu
+   oranye yang sama berubah membuka isi di tempat
+   yang sama sesudah disetujui, tanpa animasi masuk
+   dan tanpa suara alert kedua. */
+.held-card,.alert-card.held-card-continuous,
+.song-notice.held-card-continuous{
+  transition:background-color .35s ease,color .35s ease,
+    border-color .35s ease,width .35s ease,
+    padding .35s ease}
+.contoh-held-note{font-size:.82em;font-weight:600;
+  line-height:1.35;opacity:.82}
+@media(prefers-reduced-motion:reduce){
+  .held-card,.alert-card.held-card-continuous,
+  .song-notice.held-card-continuous{transition:none}}
