@@ -5802,3 +5802,45 @@ select[aria-invalid="true"]:focus{
   width:min(340px,100%)}
 @media(max-width:700px){
   .kontrol-timer-big.subathon-clock{font-size:34px}}
+
+
+/* v280 Overlay Subathon cek20 tampilan.
+   1 Bawaan bawah-kanan tidak tumpang tindih/terpotong:
+   alert disusutkan JS sampai link+pesan utuh, tanpa
+   scroll di dalam kartu overlay.
+   2 Neon contoh panel sama Tes/asli walau aksen hitam:
+   tepi dan cahaya putih lawan, jam tidak hilang. */
+.overlay-stage .alert-card[data-duduk-atas-lagu],
+.overlay-stage .song-notice[data-duduk-atas-lagu],
+.overlay-stage .held-stack[data-duduk-atas-lagu]{
+  overflow:hidden}
+.subathon-card.aksen-ekstrem-gelap .subathon-clock-text,
+.subathon-card.aksen-ekstrem-gelap .subathon-flip-face,
+.subathon-card.aksen-ekstrem-gelap .subathon-flip-colon,
+.kontrol-card.aksen-ekstrem-gelap
+  .kontrol-timer-big .subathon-clock-text,
+.kontrol-card.aksen-ekstrem-gelap
+  .kontrol-timer-big .subathon-flip-face,
+.kontrol-card.aksen-ekstrem-gelap
+  .kontrol-timer-big .subathon-flip-colon{
+  text-shadow:1px 0 0 rgba(255,255,255,.92),
+    -1px 0 0 rgba(255,255,255,.92),
+    0 1px 0 rgba(255,255,255,.92),
+    0 -1px 0 rgba(255,255,255,.92),
+    0 0 14px rgba(255,255,255,.55)}
+.subathon-card.aksen-ekstrem-gelap .subathon-bar>span,
+.kontrol-card.aksen-ekstrem-gelap .subathon-bar>span{
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.92)}
+.overlay-stage .alert-card.alert-pendek-4{padding:5px 7px}
+.overlay-stage .alert-card.alert-pendek-4 .alert-head{
+  font-size:11.5px;line-height:1.2}
+.overlay-stage .alert-card.alert-pendek-4 .alert-message{
+  font-size:11.5px;line-height:1.2;margin-top:2px}
+.overlay-stage .alert-card.alert-pendek-4 .manual-link{
+  font-size:.7em;line-height:1.25;margin-top:2px;
+  display:-webkit-box;-webkit-line-clamp:1;
+  -webkit-box-orient:vertical;overflow:hidden}
+.overlay-stage .alert-card.alert-pendek-4 .media-wrap{
+  max-height:18px;overflow:hidden}
+.overlay-stage .song-notice.alert-pendek-4{
+  padding:6px 8px;font-size:11px;line-height:1.3}
