@@ -6619,8 +6619,10 @@ const pages = {
       ||peringatanBatasTinggi(set.autoplayLimit,store.account.language);
     const enPesan=store.account.language==='en';
     const TP=(id,en)=>enPesan?en:id;
+    // v256 Judul Antrean utama/Antrean lagu dihapus atas
+    // perintah user; label Batas antrean utama/lagu tetap
+    // membedakan dua kolomnya, isi kartu rapat standar.
     const batasHtml=(prefix,judul,mode,maxCount,maxWait)=>`<div class="queue-limit-group" data-queue-group="${prefix}">
-        <h3>${judul}</h3>
         <label>${TP('Batas '+judul.toLowerCase(),judul+' limit')}<select name="${prefix}QueueMode" data-queue-mode>
           ${opt('tanpa-batas',TP('Tanpa batas','No limit'),mode)}${opt('jumlah',prefix==='song'?TP('Jumlah lagu menunggu','Number of waiting songs'):TP('Jumlah gift menunggu','Number of waiting gifts'),mode)}${opt('waktu',TP('Perkiraan waktu tunggu','Estimated waiting time'),mode)}
         </select></label>
