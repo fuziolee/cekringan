@@ -4682,3 +4682,15 @@ select[aria-invalid="true"]:focus{
 }
 #overlay-panel-teks .text-settings-form>.manual-link-note{
   margin:1px 0 1px}
+
+/* v256 Kartu Gift besar dan antrean rapat (user
+   2026-12-31): judul Antrean utama/Antrean lagu
+   dihapus, label Batas antrean utama/lagu tetap.
+   Kolom Maksimal di dalam grup antrean antar kolom
+   10px sama standar, tidak nempel 0px ke kolom
+   Batas antrean di atasnya; label pertama grup
+   rapat 0 ke atas grupnya. */
+#overlay-panel-umum .gift-queue-form
+  .queue-limit-group>label{margin-top:10px}
+#overlay-panel-umum .gift-queue-form
+  .queue-limit-group>label:first-child{margin-top:0}
