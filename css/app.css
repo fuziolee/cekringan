@@ -1,3 +1,4 @@
+/* Cekringan v269 — Overlay Subathon cek8 + gaya jam seleksi 6. */
 :root{
   --accent:#f97316;--accent-dark:#ea580c;--ink:#14213d;--muted:#52627a;
   --line:#e4e9f2;--bg:#eef2f7;--soft:#fff7ed;--soft-line:#fed7aa;
@@ -4955,11 +4956,9 @@ select[aria-invalid="true"]:focus{
 
 /* v264 Gaya jam Subathon (user 2026-12-31): pilihan
    Gaya jam mengisi ruang kosong kanan Maksimal tambah
-   di web, HP di bawahnya 1 kolom. Biasa diam,
-   Berdenyut pelan skala+redup halus, Berkedip hanya
-   1 menit terakhir. Hormati kurangi gerak dan
-   kontras paksa: animasi mati, jam tetap terbaca.
-   Judul putih biasa, jam aksen murni tetap. */
+   di web, HP di bawahnya 1 kolom. v269 pilihan gaya
+   tampilan menggantikan animasi lama. Judul putih
+   biasa, jam aksen murni tetap. */
 #overlay-panel-subathon .subathon-form
   .overlay-three>label:nth-child(4){
   grid-column:2;grid-row:5/span 4;margin-top:10px}
@@ -4971,25 +4970,6 @@ select[aria-invalid="true"]:focus{
 .subathon-clock{display:inline-block;
   transform-origin:center}
 .kontrol-timer-big.subathon-clock{display:block}
-@keyframes subathon-jam-denyut{
-  0%,100%{transform:scale(1);opacity:1}
-  50%{transform:scale(1.04);opacity:.82}}
-@keyframes subathon-jam-kedip-akhir{
-  0%,100%{opacity:1}
-  50%{opacity:.25}}
-.subathon-clock.subathon-jam-denyut{
-  animation:subathon-jam-denyut 2.4s ease-in-out infinite}
-.subathon-clock.subathon-jam-kedip-akhir{
-  animation:subathon-jam-kedip-akhir 1s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){
-  .subathon-clock.subathon-jam-denyut,
-  .subathon-clock.subathon-jam-kedip-akhir{
-    animation:none;opacity:1;transform:none}}
-@media(forced-colors:active){
-  .subathon-clock.subathon-jam-denyut,
-  .subathon-clock.subathon-jam-kedip-akhir{
-    animation:none;opacity:1;transform:none}}
-
 /* v265 Overlay Subathon cek4: dropdown Gaya jam tidak
    meluber kolom menengah, label judul/waktu awal rata
    bawah, statistik HP320 jam tidak patah. */
@@ -5133,3 +5113,197 @@ select[aria-invalid="true"]:focus{
     .switch input:focus-visible+.switch-track{
     outline:2px solid Highlight;outline-offset:2px}
 }
+
+/* v269 Gaya tampilan jam Subathon seleksi 6 (user
+   2026-12-31): Biasa, Neon aksen, Minimal, Pil kapsul,
+   Bar progress, Buka kartu. Menggantikan animasi lama.
+   Judul putih di atas jam aksen semua gaya; kosong
+   hanya jam. Contoh di dalam kolom, asli ukuran alert. */
+.subathon-clock{display:block;max-width:100%;
+  color:var(--alert-accent,var(--accent));
+  font-weight:900;line-height:1.05;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;text-align:center}
+.subathon-clock-text{display:block;font:inherit;
+  color:inherit;white-space:nowrap}
+.subathon-card.alert-size-kecil .subathon-clock{font-size:36px}
+.subathon-card.alert-size-sedang .subathon-clock{font-size:42px}
+.subathon-card.alert-size-besar .subathon-clock{font-size:48px}
+.subathon-card.subathon-jam-panjang .subathon-clock{font-size:30px}
+.subathon-card.subathon-jam-sangat-panjang .subathon-clock{font-size:22px}
+.subathon-card .subathon-title{color:#fff}
+.subathon-card.subathon-gaya-neon{
+  background:rgba(10,14,24,.72);
+  border:1px solid var(--alert-accent,var(--accent));
+  box-shadow:0 0 14px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 55%,transparent),
+    0 0 38px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 28%,transparent),
+    inset 0 0 18px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 16%,transparent)}
+.subathon-gaya-neon .subathon-clock-text,
+.kontrol-timer-big.subathon-gaya-neon .subathon-clock-text{
+  text-shadow:0 0 6px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 95%,transparent),
+    0 0 18px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 75%,transparent),
+    0 0 42px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 45%,transparent)}
+.subathon-card.subathon-gaya-minimal{
+  background:transparent;border:0;box-shadow:none;
+  padding:4px 8px}
+.subathon-card.subathon-gaya-minimal .subathon-title,
+.subathon-card.subathon-gaya-minimal .subathon-clock{
+  text-shadow:0 2px 10px rgba(10,17,40,.8),
+    0 0 3px rgba(10,17,40,.9)}
+.subathon-card.subathon-gaya-pil{
+  border:2px solid var(--alert-accent,var(--accent));
+  border-radius:999px;padding-left:26px;padding-right:26px}
+.subathon-bar{height:8px;border-radius:999px;
+  background:rgba(255,255,255,.20);margin-top:10px;
+  overflow:hidden}
+.subathon-bar>span{display:block;height:100%;
+  border-radius:999px;
+  background:var(--alert-accent,var(--accent));
+  transition:width 1s linear}
+.subathon-card.subathon-gaya-buka-kartu{
+  background:transparent;border:0;box-shadow:none;
+  width:min(340px,calc(100% - 24px));padding:4px}
+.subathon-card.alert-size-kecil.subathon-gaya-buka-kartu{
+  width:min(300px,calc(100% - 24px))}
+.subathon-card.alert-size-besar.subathon-gaya-buka-kartu{
+  width:min(380px,calc(100% - 24px))}
+.subathon-preview-card.subathon-gaya-buka-kartu{
+  width:100%;max-width:100%}
+.subathon-card.subathon-gaya-buka-kartu .subathon-title{
+  text-shadow:0 2px 10px rgba(10,17,40,.8),
+    0 0 3px rgba(10,17,40,.9);margin-bottom:6px}
+.subathon-gaya-buka-kartu{display:flex;align-items:center;
+  justify-content:center;gap:.08em}
+.subathon-flip-group{display:flex;gap:.06em;min-width:0}
+.subathon-flip-colon{color:var(--alert-accent,var(--accent));
+  font-weight:900}
+.subathon-flip-digit{position:relative;display:block;
+  width:.72em;height:1.08em;flex:0 1 .72em;min-width:0;
+  perspective:3em}
+.subathon-flip-digit::before,
+.subathon-flip-digit::after{content:"";position:absolute;
+  top:50%;width:.09em;height:.16em;margin-top:-.08em;
+  background:rgba(0,0,0,.55);z-index:3}
+.subathon-flip-digit::before{left:0;border-radius:0 .08em .08em 0}
+.subathon-flip-digit::after{right:0;border-radius:.08em 0 0 .08em}
+.subathon-flip-leaf{position:absolute;inset:0;display:block;
+  transform-style:preserve-3d}
+.subathon-flip-face{position:absolute;inset:0;display:flex;
+  align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#232f45 0 49.5%,
+    #0b1220 50.5% 100%);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:.14em;color:var(--alert-accent,var(--accent));
+  box-shadow:0 10px 24px rgba(0,0,0,.32);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  overflow:hidden}
+.subathon-flip-face::after{content:"";position:absolute;
+  left:0;right:0;top:50%;height:1px;
+  background:rgba(0,0,0,.65)}
+.subathon-flip-back{transform:rotateX(180deg)}
+@keyframes subathon-flip-buka{
+  from{transform:rotateX(0)}
+  to{transform:rotateX(-180deg)}}
+.subathon-flip-leaf.subathon-flip-jalan{
+  animation:subathon-flip-buka .45s ease-in-out}
+.kontrol-timer-big.subathon-clock{display:block;width:fit-content;
+  max-width:100%}
+.kontrol-timer-big.subathon-gaya-neon,
+.kontrol-timer-big.subathon-gaya-pil,
+.kontrol-timer-big.subathon-gaya-bar{
+  background:rgba(17,24,39,.94);border-radius:20px;
+  padding:14px 22px}
+.kontrol-timer-big.subathon-gaya-neon{
+  border:1px solid var(--alert-accent,var(--accent));
+  box-shadow:0 0 14px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 45%,transparent)}
+.kontrol-timer-big.subathon-gaya-pil{
+  border:2px solid var(--alert-accent,var(--accent));
+  border-radius:999px;padding-left:30px;padding-right:30px}
+.kontrol-timer-big.subathon-gaya-bar{width:min(420px,100%)}
+.kontrol-timer-big.subathon-gaya-bar .subathon-bar{
+  margin-top:12px}
+.kontrol-timer-big.subathon-gaya-minimal{
+  text-shadow:0 1px 3px rgba(10,17,40,.45)}
+.kontrol-timer-big.subathon-gaya-buka-kartu{
+  display:flex;width:min(460px,100%)}
+@media(max-width:700px){
+  .subathon-card.alert-size-kecil .subathon-clock{font-size:30px}
+  .subathon-card.alert-size-sedang .subathon-clock{font-size:34px}
+  .subathon-card.alert-size-besar .subathon-clock{font-size:38px}
+  .subathon-card.subathon-gaya-buka-kartu{
+    width:min(320px,calc(100% - 24px))}
+}
+.overlay-stage.overlay-pendek .subathon-card .subathon-clock{
+  font-size:20px}
+.overlay-stage.overlay-sangat-pendek .subathon-card .subathon-clock{
+  font-size:16px}
+@media(prefers-reduced-motion:reduce){
+  .subathon-flip-leaf.subathon-flip-jalan{animation:none}
+  .subathon-bar>span{transition:none}}
+@media(forced-colors:active){
+  .subathon-card.subathon-gaya-neon,
+  .subathon-card.subathon-gaya-minimal,
+  .subathon-card.subathon-gaya-pil,
+  .subathon-card.subathon-gaya-bar,
+  .subathon-card.subathon-gaya-buka-kartu,
+  .kontrol-timer-big.subathon-gaya-neon,
+  .kontrol-timer-big.subathon-gaya-pil,
+  .kontrol-timer-big.subathon-gaya-bar{
+    background:Canvas;color:CanvasText;
+    border:1px solid ButtonText;box-shadow:none;
+    forced-color-adjust:none}
+  .subathon-clock,.subathon-clock-text,
+  .subathon-flip-colon{color:CanvasText;text-shadow:none}
+  .subathon-flip-face{background:Canvas;color:CanvasText;
+    border-color:ButtonText;box-shadow:none}
+  .subathon-flip-leaf.subathon-flip-jalan{animation:none}
+  .subathon-bar{background:Canvas;
+    border:1px solid ButtonText}
+  .subathon-bar>span{background:Highlight}}
+
+/* v269 Kepala pratinjau Subathon HP satu baris:
+   status Kecil/Sedang tidak patah dua baris. */
+#overlay-panel-subathon .subathon-preview-head{
+  gap:6px;align-items:baseline}
+#overlay-panel-subathon .subathon-preview-head span{
+  white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;text-align:right}
+@media(max-width:700px){
+  #overlay-panel-subathon .subathon-preview-head h2{
+    font-size:13.5px}
+  #overlay-panel-subathon .subathon-preview-head span{
+    font-size:11.5px}}
+
+/* v269 Judul di atas jam semua gaya: kartu gaya
+   tersusun tegak, judul selebar kartu tidak menyempit
+   di samping digit Buka kartu; Buka kartu berlatar
+   gelap supaya judul putih terbaca di panel terang. */
+.subathon-card[class*="subathon-gaya-"]{
+  flex-direction:column;align-items:center}
+.subathon-card[class*="subathon-gaya-"] .subathon-title{
+  width:100%;text-align:center;overflow-wrap:anywhere}
+.subathon-card.subathon-gaya-buka-kartu{
+  background:rgba(15,23,42,.92);border-radius:16px;
+  padding:14px 18px}
+.subathon-card.subathon-gaya-minimal .subathon-title{
+  text-shadow:0 1px 3px rgba(15,23,42,.55),
+    0 0 8px rgba(15,23,42,.35)}
+@media(forced-colors:active){
+  .subathon-card.subathon-gaya-buka-kartu{
+    background:Canvas;border:1px solid ButtonText}}
+
+/* v269 Kepala pratinjau HP dilepas dari lebar kartu:
+   status pendek sebaris, status panjang turun utuh
+   rata kanan, tidak patah sempit/terpotong. */
+@media(max-width:700px){
+  #overlay-panel-subathon .subathon-preview-head{
+    width:min(320px,100%);flex-wrap:wrap}
+  #overlay-panel-subathon .subathon-preview-head span{
+    margin-left:auto;overflow:visible;
+    text-overflow:clip}}
