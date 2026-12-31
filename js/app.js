@@ -1,5 +1,6 @@
 const $ = (s, el=document) => el.querySelector(s);
 const rp = (n,language='id') => 'Rp' + Number(n).toLocaleString(language==='en'?'en-US':'id-ID');
+// v275 Overlay Subathon cek14 tampilan.
 // v274 Overlay Subathon cek13.
 // v273 Overlay Subathon cek12.
 // v272 Overlay Subathon cek11.
@@ -1548,10 +1549,17 @@ function subathonPreviewHtml(draft={},language='id',
       periodStartSeconds:pakaiTersimpan||sub.started
         ?(sub.periodStartSeconds??awalTersimpan):awalDraft,
       remainingSeconds:sisaContoh}};
-  // v274 Status pratinjau inti saja, catatan hanya
-  // tindakan yang belum disebut status/error kolom.
+  // v275 Draft aturan/Waktu awal sesudah mulai tidak
+  // mengubah kartu penonton: status tidak menjanjikan
+  // penonton melihat kartu baru, hanya aturan berlaku
+  // sesudah Simpan. Konflik disebut catatan kolom saja,
+  // kepala pratinjau tidak mengulanginya.
+  const kartuBerubah=!!(draft.tampilanBerubah
+    ||draft.berubah?.enabled||draft.berubah?.title
+    ||draft.berubah?.clockStyle
+    ||(draft.berubah?.startMinutes&&!sub.started));
   const status=draft.konflik?.length
-      ?(en?'Another tab changed it':'Tab lain mengubahnya')
+      ?(en?'Preview uses kept value':'Contoh nilai tetap')
     :!sah?(onTersimpan
       ?(en?'Invalid; preview uses what is shown'
         :'Belum sah; contoh memakai yang tampil')
@@ -1567,18 +1575,18 @@ function subathonPreviewHtml(draft={},language='id',
     :draft.tampilanBerubah&&!draft.adaDraft
       ?(en?'Follows unsaved Appearance'
         :'Ikut Tampilan belum disimpan')
+    :draft.adaDraft&&!kartuBerubah
+      ?(en?'Viewer card stays':'Kartu penonton tetap')
     :draft.adaDraft?(en?'Follows fields above'
       :'Ikut isian di atas')
     :(en?'What viewers see now':'Yang tampil sekarang');
   const catatan=[];
   if(on&&sah&&!draft.konflik?.length
       &&(draft.adaDraft||draft.tampilanBerubah))
-    catatan.push(en?'Save to show viewers.'
-      :'Simpan agar penonton melihatnya.');
-  if(normalkanGayaJamSubathon(contoh.subathon.clockStyle)
-      ==='bar') catatan.push(en
-    ?'Bar follows remaining time.'
-    :'Bar mengikuti sisa waktu.');
+    catatan.push(kartuBerubah
+      ?(en?'Save to show viewers.'
+        :'Simpan agar penonton melihatnya.')
+      :(en?'Save to apply.':'Simpan agar berlaku.'));
   const kartu=subathonHtml(contoh,
     {timerAttr:'data-subathon-preview-timer'})
     .replace('class="subathon-card',
@@ -8534,7 +8542,6 @@ const pages = {
           <div class="kontrol-detail"><span>${TP('Keadaan','State')}</span><b data-subathon-state>${esc(teksKeadaanSubathon(store.subathon,store.account.language))}</b></div>
         </div>
         <h3>${TP('Kalkulator dukungan','Support calculator')}</h3>
-        <p class="overlay-mini-note subathon-calc-note">${TP('Manual bebas maksimal tambah dari gift.','Manual is free of the maximum added from gifts.')}</p>
         <div class="overlay-two"><label><span class="field-label-text">${TP('Contoh dukungan','Example support')} <span class="label-nobr">(Rp)</span></span><input name="subathonCalc" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="10000000" value="${enPesan?'50,000':'50.000'}" data-subathon-calc aria-describedby="subathon-calc-error"><small class="error field-error" id="subathon-calc-error" data-static-error role="alert" data-subathon-calc-error hidden></small></label></div>
         <p class="overlay-calc-result" id="subathon-calc-result" role="status" aria-live="polite" data-subathon-calc-result>${esc(subCalcTeksAwal)}</p>
         <div class="overlay-save-row appearance-save-row subathon-save-row"><button class="btn ghost" type="button" data-reset-subathon-settings aria-label="${TP('Reset aturan Subathon','Reset Subathon rule')}" ${!store.subathon.enabled&&!judulSubathonBersih(store.subathon.title)&&store.subathon.ruleAmount===DEFAULTS.subathonRuleAmount&&store.subathon.ruleMinutes===DEFAULTS.subathonRuleMinutes&&store.subathon.maxAddedMinutes===DEFAULTS.subathonMaxAddedMinutes&&normalkanGayaJamSubathon(store.subathon.clockStyle)===DEFAULTS.subathonClockStyle&&Math.round((store.subathon.startSeconds||0)/60)===DEFAULTS.subathonStartMinutes?'disabled':''}>Reset</button><button class="btn" type="submit" aria-label="${TP('Simpan pengaturan Subathon','Save Subathon settings')}" disabled>${TP('Simpan','Save')}</button></div><div class="form-result"></div>
@@ -12042,8 +12049,8 @@ pages.kontrol=function(contoh=false){
             : q.heldLimit
               ? `${T('Ditahan sejak batas','Held since the limit was')} ${rp(q.heldLimit,store.account.language)} · ${T('tetap perlu persetujuan','approval still required')}`
               : T('Menunggu persetujuan','Awaiting approval');
-          const namaAsli=q.anonymous&&q.realName&&q.realName!==q.name
-            ? `<div class="kontrol-gift-detail">${T('Nama asli','Real name')}: <b>${esc(q.realName)}</b> (${T('tampil Anonim di overlay','shown as Anonymous on the overlay')})</div>`:'';
+          // v275 Nama asli anonim hanya di Pendukung,
+          // tidak tampil di kartu Kontrol Live.
           const email=q.hideEmail
             ? T('Email disembunyikan penonton','Email hidden by viewer')
             : q.email?esc(q.email):T('Email tidak tercatat','Email not recorded');
@@ -12051,7 +12058,6 @@ pages.kontrol=function(contoh=false){
           <div class="kontrol-gift-top"><div class="kontrol-gift-amount">${rp(q.amount,store.account.language)} <span class="kontrol-gift-from">${T('dari','from')} <b>${esc(q.name)}</b></span></div>
           <span class="kontrol-gift-limit">${batas}</span></div>
           ${judul?`<div class="kontrol-gift-detail"><b>${esc(judul)}</b></div>`:''}
-          ${namaAsli}
           <div class="kontrol-gift-detail">${jenis}${q.tab!=='teks'?` · ${T('durasi','duration')} ${formatDurasiMenitDetik(q.durationSeconds||0,en?'en':'id')}`:''} · ${T('masuk','received')} ${jamMasuk(q)} · ${umurGift(q)} · ${email}</div>
           ${q.tab!=='teks'&&linkManualAman(q.mediaLink)?`<div class="kontrol-gift-detail">${esc(mediaPlatformLabel(q.mediaLink))} · <a href="${esc(linkManualAman(q.mediaLink)||'#')}" target="_blank" rel="noopener noreferrer" aria-label="${T('Buka','Open')} ${q.tab==='lagu'?T('link lagu','song link'):T('link video','video link')} ${T('dari','from')} ${esc(q.name)}">${q.tab==='lagu'?T('Buka link lagu','Open song link'):T('Buka link video','Open video link')}</a></div>`:''}
           ${kontrolManualLinkHtml(q,store.account.language)}
@@ -12198,7 +12204,7 @@ pages.kontrol=function(contoh=false){
           <div class="kontrol-goal-top"><div class="kontrol-goal-title">${esc(judulSubathonBersih(sub.title)||T('Sisa waktu live','Live time remaining'))}</div>
           <span class="kontrol-state" data-subathon-state-kontrol>${subState}</span></div>
           ${jamSubathonHtml(sub,{kelas:'kontrol-timer-big subathon-clock'+(normalkanGayaJamSubathon(sub.clockStyle)==='biasa'?' subathon-kontrol-biasa alert-bentuk-'+kelasTampilan(store.settings).bentuk:'')})}
-          <p class="kontrol-timer-rule">${T('Aturan','Rule')} <b>${rp(sub.ruleAmount,store.account.language)} = ${T('tambah','add')} ${angkaRibuan(sub.ruleMinutes,store.account.language)} ${T('menit','minutes')}</b> ${T('sebanding','proportionally')} · ${T('bertambah dari gift','added from gifts')} <b>${formatClock(sub.addedSeconds)}</b>${sub.maxAddedMinutes>0?` · ${T('maksimal tambah dari gift','maximum added from gifts')} ${angkaRibuan(sub.maxAddedMinutes,store.account.language)} ${T('menit','minutes')} (${T('sisa jatah gift','remaining gift allowance')} ${formatClock(Math.max(0,sub.maxAddedMinutes*60-sub.addedSeconds))})`:''} · ${T('waktu awal','starting time')} ${formatClock(sub.startSeconds||3600)}.</p>
+          <p class="kontrol-timer-rule"><b>${rp(sub.ruleAmount,store.account.language)} = +${angkaRibuan(sub.ruleMinutes,store.account.language)} ${T('menit','min')}</b> · ${T('dari gift','from gifts')} <b>${formatClock(sub.addedSeconds)}</b>${sub.maxAddedMinutes>0?` · ${T('maks gift','gift max')} ${angkaRibuan(sub.maxAddedMinutes,store.account.language)} ${T('menit','min')} (${T('sisa jatah','allowance left')} ${formatClock(Math.max(0,sub.maxAddedMinutes*60-sub.addedSeconds))})`:''} · ${T('awal','start')} ${formatClock(sub.startSeconds||3600)}</p>
           <div class="kontrol-sub-grid">
             ${subBtn('mulai',sub.started&&!sub.running&&sub.remainingSeconds>0?T('Lanjut','Resume'):T('Mulai','Start'),'play',sub.running,sub.running||sub.remainingSeconds<=0,{toggle:true,describedby:sub.remainingSeconds<=0?'subathon-disabled-reason':''})}${subBtn('pause','Pause','pause',sub.started&&!sub.running&&sub.remainingSeconds>0,!sub.running,{toggle:true})}<button type="button" class="kontrol-cbtn" data-subathon-reset ${!sub.running&&!sub.started&&sub.remainingSeconds===(sub.startSeconds||3600)&&!sub.addedSeconds&&!sub.manualAddedSeconds&&!sub.manualGrossAddedSeconds&&!sub.historicalAddedSeconds&&sub.periodStartSeconds===(sub.startSeconds||3600)?'disabled aria-describedby="subathon-disabled-reason"':''}>${kontrolIcon('reset')}Reset</button>
           </div>
@@ -12210,8 +12216,8 @@ pages.kontrol=function(contoh=false){
               <button class="btn ghost" type="button" data-subathon-control="kurang" ${sub.remainingSeconds<=0?'disabled aria-describedby="subathon-disabled-reason"':''}>− ${T('Kurang','Subtract')}</button>
             </div>
           </div>
-          ${(()=>{const akan=held.filter(q=>{const sn=normalkanSnapshotSubathon(q.subathonSnapshot);return sn?sn.eligible&&sn.periodId===(sub.periodId||1):!q.subathonLewat&&!(q.subathonSnapshot!==undefined&&q.subathonSnapshot!==null)&&sub.enabled;}).length;const tidak=held.length-akan;const bagian=[];if(akan)bagian.push(en?`${akan} held gift${akan===1?'':'s'}: no time before approval.`:`${akan} gift ditahan: belum menambah sebelum disetujui.`);if(tidak)bagian.push(en?`${tidak} held gift${tidak===1?'':'s'}: no time even if approved.`:`${tidak} gift ditahan: tidak menambah walau disetujui.`);return bagian.length?`<p class="kontrol-panel-note">${bagian.join(' ')}</p>`:'';})()}
-          <p class="kontrol-panel-note">${T('Manual bebas maksimal tambah dari gift. Keadaan tetap; habis lalu Tambah jalan lagi.','Manual is free of the maximum added from gifts. State stays; Add after finish runs again.')} <a href="#/pengaturan-overlay?tab=subathon">${T('Atur di Overlay','Set in Overlay')}</a></p>
+          ${(()=>{const akan=held.filter(q=>{const sn=normalkanSnapshotSubathon(q.subathonSnapshot);const layak=sn?sn.eligible&&sn.periodId===(sub.periodId||1):!q.subathonLewat&&!(q.subathonSnapshot!==undefined&&q.subathonSnapshot!==null)&&sub.enabled;if(!layak)return false;const aturan=sn||{ruleAmount:sub.ruleAmount,ruleMinutes:sub.ruleMinutes,maxAddedMinutes:sub.maxAddedMinutes};return subathonAddedSeconds(store,q.amount,aturan)>0;}).length;const tidak=held.length-akan;const bagian=[];if(akan)bagian.push(en?`${akan} held gift${akan===1?'':'s'}: no time before approval.`:`${akan} gift ditahan: belum menambah sebelum disetujui.`);if(tidak)bagian.push(en?`${tidak} held gift${tidak===1?'':'s'}: no time even if approved.`:`${tidak} gift ditahan: tidak menambah walau disetujui.`);return bagian.length?`<p class="kontrol-panel-note">${bagian.join(' ')}</p>`:'';})()}
+          <p class="kontrol-panel-note">${!sub.started?T('Manual bebas maksimal.','Manual is free of the maximum.'):sub.remainingSeconds<=0?T('Manual bebas maksimal. Tambah jalan lagi.','Manual is free of the maximum. Add runs again.'):T('Manual bebas maksimal. Keadaan tetap.','Manual is free of the maximum. State stays.')} <a href="#/pengaturan-overlay?tab=subathon">${T('Atur di Overlay','Set in Overlay')}</a></p>
         </div>
       </section>`)}
   </div></section>`;
@@ -16645,16 +16651,16 @@ function bind(){
         form.querySelector('[name=enabled]').checked=false;
         form.querySelector('[name=title]').value='';
         form.querySelector('[name=ruleAmount]').value=
-          angkaRibuan(DEFAULTS.subathonRuleAmount);
+          angkaRibuan(DEFAULTS.subathonRuleAmount,en?'en':'id');
         form.querySelector('[name=ruleMinutes]').value=
-          angkaRibuan(DEFAULTS.subathonRuleMinutes);
+          angkaRibuan(DEFAULTS.subathonRuleMinutes,en?'en':'id');
         form.querySelector('[name=maxAddedMinutes]').value='0';
         const gayaReset=form.querySelector('[name=clockStyle]');
         gayaReset.value=DEFAULTS.subathonClockStyle;
         gayaReset.dispatchEvent(
           new Event('change',{bubbles:true}));
         form.querySelector('[name=startMinutes]').value=
-          angkaRibuan(DEFAULTS.subathonStartMinutes);
+          angkaRibuan(DEFAULTS.subathonStartMinutes,en?'en':'id');
         form.dispatchEvent(new Event('input',{bubbles:true}));
         perbaruiTombolSimpan(form);
         gulirBarisResetSimpan(form);
