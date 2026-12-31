@@ -5064,3 +5064,19 @@ select[aria-invalid="true"]:focus{
   #overlay-panel-subathon .subathon-form
     .overlay-two>label+label{margin-top:10px}
 }
+
+/* v267 Overlay Subathon cek6: dropdown gaya jam terbaca
+   utuh lebar menengah, statistik HP320 simetris 2+1,
+   kepala pratinjau selebar kartu. */
+#overlay-panel-subathon .subathon-form
+  .dropdown:has(select[name="clockStyle"])
+  .dropdown-value>span:last-child{
+  white-space:normal;overflow:visible;
+  text-overflow:clip;overflow-wrap:break-word}
+#overlay-panel-subathon .subathon-preview-head,
+#overlay-panel-subathon .subathon-preview-note{
+  margin-left:0;margin-right:auto;max-width:100%}
+@media(max-width:380px){
+  #overlay-panel-subathon .subathon-stats
+    .kontrol-detail:first-child{grid-column:auto}
+}
