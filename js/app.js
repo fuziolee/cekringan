@@ -1,5 +1,6 @@
 const $ = (s, el=document) => el.querySelector(s);
 const rp = (n,language='id') => 'Rp' + Number(n).toLocaleString(language==='en'?'en-US':'id-ID');
+// v272 Overlay Subathon cek11.
 // v271 Overlay Subathon cek10.
 const teksLaguLagiAntrean=(n,en)=>en?`+${n} more song${n===1?'':'s'} in queue`:`+${n} lagu lagi di antrean`;
 const angkaRibuan = n => Number(n||0).toLocaleString('id-ID');
@@ -1071,9 +1072,12 @@ function totalWaktuSubathon(sub={}){
   const awal=Math.max(0,Number(sub.periodStartSeconds
     ??sub.startSeconds)||3600);
   const gift=Math.max(0,Number(sub.addedSeconds)||0);
-  const manualGross=sub.manualGrossAddedSeconds===undefined
-    ?Math.max(0,Number(sub.manualAddedSeconds)||0)
-    :Math.max(0,Number(sub.manualGrossAddedSeconds)||0);
+  // v272 Manual kotor tidak boleh di bawah manual bersih
+  // positif (data rusak gross 0): penyebut Bar jujur
+  // walau objek pratinjau/Tes tidak lewat ensureState.
+  const manualGross=Math.min(1000000000,Math.max(0,
+    Number(sub.manualGrossAddedSeconds)||0,
+    Number(sub.manualAddedSeconds)||0));
   return Math.max(awal+gift+manualGross,
     Math.max(0,Number(sub.remainingSeconds)||0),1);}
 function persenBarSubathon(sub={},sisaDetik,totalDetik){
@@ -1476,21 +1480,21 @@ function subathonPreviewHtml(draft={},language='id',
   // v267 Emoji cukup disebut sekali di error kolom Judul,
   // tidak dobel di catatan pratinjau.
   if(draft.konflik?.length) catatan.push(en
-    ?'Another tab changed the same field; their value is kept. Check your draft, save again.'
-    :'Tab lain mengubah kolom yang sama; nilai mereka dipertahankan. Periksa draft, simpan lagi.');
+    ?'Another tab changed this field; their value is kept. Check the draft.'
+    :'Tab lain mengubah kolom ini; nilainya dipertahankan. Periksa draft.');
   else if(!sah) catatan.push(en
-    ?'Fix the red field first; viewers do not see it yet.'
-    :'Perbaiki kolom merah dulu; penonton belum melihatnya.');
+    ?'Fix the red field first.'
+    :'Perbaiki kolom merah dulu.');
   else if(on) catatan.push(draft.adaDraft
     ||draft.tampilanBerubah
-    ?(en?'After saving, viewers see this card.'
-      :'Sesudah disimpan, penonton melihat kartu ini.')
-    :(en?'Viewers see this card on the overlay.'
-      :'Penonton melihat kartu ini di overlay.'));
+    ?(en?'Save to show viewers.'
+      :'Simpan agar penonton melihatnya.')
+     :(en?'Viewers see this card.'
+      :'Penonton melihat kartu ini.'));
   if(normalkanGayaJamSubathon(contoh.subathon.clockStyle)
       ==='bar') catatan.push(en
-    ?'Progress bar: remaining divided by starting time plus gift/manual time added this period; added time grows the bar again.'
-    :'Bar progress: sisa dibagi waktu awal + tambahan gift/manual yang pernah masuk periode ini; gift menambah, bar ikut membesar.');
+    ?'Bar: remaining ÷ (start + added this period).'
+    :'Bar: sisa ÷ (awal + tambahan periode ini).');
   const kartu=subathonHtml(contoh,
     {timerAttr:'data-subathon-preview-timer'})
     .replace('class="subathon-card',
@@ -2707,7 +2711,7 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,son
     wallet:{provider:'DANA',number:'0812-3456-7890',owner:'RakaPlay Contoh'},qrisName:'',qrisCity:'',qrisProvider:'',qrisMerchantId:''},
   account:{id:null,email:'raka@contoh.id',passwordHash:null,pendingEmail:null,emailCode:null,language:'id',theme:'terang',loggedIn:false,isAdmin:false},
   milestone:{title:DEFAULTS.milestoneTitle,target:DEFAULTS.milestoneTarget,collected:0,giftCount:0,lastGiftAmount:null,lastGiftName:null,lastGiftId:null,periodId:1,periodStartedAt:null},
-  subathon:{enabled:false,running:false,started:false,title:DEFAULTS.subathonTitle,startSeconds:3600,periodStartSeconds:3600,remainingSeconds:3600,addedSeconds:0,manualAddedSeconds:0,manualGrossAddedSeconds:0,periodId:1,periodStartedAt:null,
+  subathon:{enabled:false,running:false,started:false,title:DEFAULTS.subathonTitle,startSeconds:3600,periodStartSeconds:3600,remainingSeconds:3600,addedSeconds:0,manualAddedSeconds:0,manualGrossAddedSeconds:0,historicalAddedSeconds:0,periodId:1,periodStartedAt:null,
     ruleAmount:DEFAULTS.subathonRuleAmount,ruleMinutes:DEFAULTS.subathonRuleMinutes,
     maxAddedMinutes:0,clockStyle:DEFAULTS.subathonClockStyle,lastTickAt:null},
   // Ronde 5: langganan, admin promo, kata terlarang, blokir pemalsu, bukti.
@@ -3988,10 +3992,13 @@ function ensureState(store){
     // positif yang sudah tercatat.
     const manualGross=parseNominalKetat(
       sub.manualGrossAddedSeconds);
-    sub.manualGrossAddedSeconds=manualGross!==null
-        &&manualGross>=0
-      ?Math.min(1000000000,manualGross)
-      :Math.max(0,sub.manualAddedSeconds);
+    // v272 Gross direkonsiliasi minimal manual bersih
+    // positif; gross 0 eksplisit yang rusak tidak membuat
+    // Bar 100% padahal seharusnya 50%.
+    sub.manualGrossAddedSeconds=Math.max(
+      manualGross!==null&&manualGross>=0
+        ?Math.min(1000000000,manualGross):0,
+      Math.max(0,sub.manualAddedSeconds));
     const periode=parseNominalKetat(sub.periodId);
     sub.periodId=periode!==null&&periode>=1
       ?Math.min(Number.MAX_SAFE_INTEGER,periode):1;
@@ -4107,6 +4114,23 @@ function ensureState(store){
         hak=Math.min(hak,snap.maxAddedMinutes*60);
       return Math.max(0,hak);
     };
+    // v272 Tambahan historis gift yang itemnya sudah
+    // hilang dicatat eksplisit: agregat addedSeconds
+    // tidak dinolkan hanya karena gift ditahan/item lain
+    // masuk antrean. Item tercatat semua periode
+    // meng-offset agregat legacy, kelebihan cap hak
+    // pra-cap ikut tercatat jadi tidak jadi historis.
+    const tercatatHistoris=store.queue.reduce((a,q)=>a
+      +Math.max(0,parseNominalKetat(
+        q.subathonAddedSeconds)||0),0);
+    const historisTersimpan=parseNominalKetat(
+      store.subathon.historicalAddedSeconds);
+    const historisSubathon=Math.max(
+      historisTersimpan>0
+        ?Math.min(1000000000,historisTersimpan):0,
+      Math.max(0,(store.subathon.addedSeconds||0)
+        -tercatatHistoris));
+    store.subathon.historicalAddedSeconds=historisSubathon;
     for(const q of store.queue){
       const hak=hakGift(q);
       const ditambah=Math.max(0,
@@ -4132,13 +4156,22 @@ function ensureState(store){
         ||buktiKontribusiSubathon(q,store.subathon.periodId))
       .reduce((a,q)=>a+Math.max(0,
         parseNominalKetat(q.subathonAddedSeconds)||0),0);
-    // Tanpa item antrean, addedSeconds adalah keadaan
-    // kalkulator/legacy yang tidak bisa dibuktikan ulang;
-    // jangan dihapus. Ada item terkait: hitung ulang.
-    if(store.queue.some(q=>Number(q.subathonAddedSeconds)>0
-        ||q.subathonSnapshot||q.subathonPeriodId!=null))
-      store.subathon.addedSeconds=jumlahItem();
-    for(const q of store.queue){
+    // v272 Added = kontribusi item periode kini terbukti
+    // + historis eksplisit. Maksimal, statistik, dan
+    // penyebut Bar membaca addedSeconds yang sama.
+    store.subathon.addedSeconds=jumlahItem()
+      +historisSubathon;
+    // v272 Jatah retroaktif ke gift yang lebih dulu
+    // mencoba konsumsi (normal: masuk, besar: disetujui),
+    // bukan urutan array. Tie stabil indeks asli, waktu
+    // hilang paling akhir, antrean tidak diurut ulang.
+    const waktuJatah=q=>Math.min(
+      waktuMsSah(q.approvedAt)??waktuMsSah(q.createdAt)
+        ??Number.MAX_SAFE_INTEGER,
+      Number.MAX_SAFE_INTEGER);
+    for(const {q} of store.queue.map((q,i)=>({q,i}))
+        .sort((a,b)=>waktuJatah(a.q)-waktuJatah(b.q)
+          ||a.i-b.i)){
       if(q._subathonSedangDitambah
           ||nilaiBool(q.subathonLewat)
           ||['ditahan','dilaporkan'].includes(q.status))
@@ -5950,6 +5983,7 @@ function potretTimerSubathon(store){
     sub.startSeconds||3600,sub.addedSeconds||0,
     sub.manualAddedSeconds||0,
     sub.manualGrossAddedSeconds||0,
+    sub.historicalAddedSeconds||0,
     teksSubathonReset(salinan,salinan.account?.language)]);
 }
 // v268 Sisa sesudah simpan dari sisa asli kini (tick
@@ -6467,7 +6501,8 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
             if(awalTimer){
               const kunciTimer=['periodId','started','running',
                 'addedSeconds','manualAddedSeconds',
-                'manualGrossAddedSeconds'];
+                'manualGrossAddedSeconds',
+                'historicalAddedSeconds'];
               subathonTimerBerubah=kunciTimer.some(k=>
                 (terbaru.subathon[k]||0)!==(awalTimer[k]||0));
             }
@@ -6664,7 +6699,8 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
                 'startSeconds','periodStartSeconds',
                 'remainingSeconds','running','started',
                 'lastTickAt','addedSeconds','manualAddedSeconds',
-                'manualGrossAddedSeconds'])
+                'manualGrossAddedSeconds',
+                'historicalAddedSeconds'])
               store.subathon[kunci]=tersimpan.subathon[kunci];
           }else if(tersimpan.settings){
             const kunciRollback={
@@ -6707,13 +6743,24 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
     }
     if(subathonTimerBerubah&&!subathonKonflik.length){
       const enTimer=store.account.language==='en';
-      beriTahuGagal(selector,enTimer
-        ?'Subathon state changed while saving; check the latest confirmation.'
-        :'Keadaan Subathon berubah saat menyimpan; periksa konfirmasi terbaru.',
+      // v272 Kirim ulang nilai terbaru gagal disebut
+      // jujur: server masih menyimpan draft tadi, sinkron
+      // berikutnya bisa menerapkannya. Dititipkan juga ke
+      // kartu konfirmasi ulang karena pemberitahuan ini
+      // ditutup kartu itu.
+      beriTahuGagal(selector,kirimUlangSubathonGagal
+        ?(enTimer
+          ?'State changed; resend failed. Server still holds the draft. Check confirmation, save again.'
+          :'Keadaan berubah; kirim ulang gagal. Server masih menyimpan draft. Periksa konfirmasi, simpan lagi.')
+        :(enTimer
+          ?'State changed; check the latest confirmation.'
+          :'Keadaan berubah; periksa konfirmasi terbaru.'),
         tombol);
       if(form&&tombol) setTimeout(()=>{
         if(!form.isConnected) return;
         form.dataset.simpanBerubah='1';
+        if(kirimUlangSubathonGagal)
+          form.dataset.simpanKirimUlangGagal='1';
         tombol.disabled=false;
         form.requestSubmit(tombol);
       },0);
@@ -6774,11 +6821,11 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
       const enKonflik=store.account.language==='en';
       beriTahuGagal(selector,kirimUlangSubathonGagal
         ?(enKonflik
-          ?'Another tab changed Subathon; resending failed. Their value kept; check your draft, save again.'
-           :'Tab lain mengubah Subathon; kirim ulang gagal. Nilai mereka dipertahankan; periksa draftmu, simpan lagi.')
+          ?'Another tab changed Subathon; resend failed. Their value kept. Check draft, save again.'
+           :'Tab lain mengubah Subathon; kirim ulang gagal. Nilainya dipertahankan. Periksa draft, simpan lagi.')
         :(enKonflik
-          ?'Another tab changed the same Subathon field; their value kept. Check your draft, save again.'
-           :'Tab lain mengubah kolom Subathon yang sama; nilai mereka dipertahankan. Periksa draftmu, simpan lagi.'),
+          ?'Another tab changed this Subathon field; their value kept. Check draft, save again.'
+           :'Tab lain mengubah kolom ini; nilainya dipertahankan. Periksa draft, simpan lagi.'),
         tombol);
       return false;
     }
@@ -8007,7 +8054,7 @@ const pages = {
     const subCalcTeksAwal=!subDraftAwal.sah
       ?TP('Perbaiki kolom merah dulu.','Fix the red field first.')
       :!store.subathon.enabled
-      ?TP('Subathon mati: waktu tidak bertambah.','Subathon is off: time will not be added.')
+      ?TP('Subathon mati: +0.','Subathon is off: time will not be added.')
       :TP('Waktu akan bertambah ','Time will increase by ')
         +formatClock(subCalcAwal)
         +(subDraftAwal.valid.maxAddedMinutes>0
@@ -8209,17 +8256,17 @@ const pages = {
       </form>`)}
       ${panel('subathon',`<form class="card subathon-form ${kelasAksenEkstrem(set)}" novalidate style="--alert-accent:${aksenTampilan(set)}">
         ${toggleHtml('enabled',TP('Aktifkan Subathon','Enable Subathon'),store.subathon.enabled,'subathon-activate-toggle')}
-        <p class="overlay-mini-note subathon-activate-note">${TP('Aturan bisa diubah tengah jalan; sisa waktu tetap.','The rule can change mid-run; remaining time stays.')}</p>
+        <p class="overlay-mini-note subathon-activate-note">${TP('Aturan bisa diubah; sisa tetap.','Rule can change; remaining stays.')}</p>
         <p class="field-warning subathon-conflict-note" role="status" data-subathon-conflict hidden></p>
         <div class="overlay-two">
-        <label><span class="field-label-text">${TP('Judul Subathon','Subathon title')} ${tandaOpsional(enPesan)}</span><input name="title" data-batas-huruf="40" data-batas-hitung="judul-milestone" aria-label="${TP('Judul Subathon','Subathon title')}" value="${esc(store.subathon.title||'')}" placeholder="${TP('Kosong = hanya jam','Empty = clock only')}" aria-describedby="subathon-title-hint subathon-title-error"><small class="field-hint" id="subathon-title-hint"><span data-subathon-title-count>${panjangJudulSubathon(store.subathon.title)}/${MAKS_JUDUL_SUBATHON}</span> ${TP('huruf · kosong hanya jam tampil','characters · empty shows clock only')}</small><small class="error field-error" id="subathon-title-error" data-static-error data-subathon-title-error hidden></small></label>
-        <label><span class="field-label-text">${TP('Waktu awal','Starting time')} <span class="label-nobr">${TP('(menit)','(minutes)')} ${tandaWajib(enPesan)}</span></span><input name="startMinutes" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="1440" value="${esc(nilaiSubathonTampil(Math.round((store.subathon.startSeconds||0)/60)||store.subathon.startMinutes))}" required aria-describedby="subathon-start-hint subathon-start-error"><small class="field-hint" id="subathon-start-hint">${TP('1–1.440 · dipakai saat Reset timer dan sebelum dimulai','1–1.440 · used on timer Reset and before starting')}</small><small class="error field-error" id="subathon-start-error" data-static-error data-subathon-start-error hidden></small></label>
+        <label><span class="field-label-text">${TP('Judul Subathon','Subathon title')} ${tandaOpsional(enPesan)}</span><input name="title" data-batas-huruf="40" data-batas-hitung="judul-milestone" aria-label="${TP('Judul Subathon','Subathon title')}" value="${esc(store.subathon.title||'')}" placeholder="${TP('Kosong = hanya jam','Empty = clock only')}" aria-describedby="subathon-title-hint subathon-title-error"><small class="field-hint" id="subathon-title-hint"><span data-subathon-title-count>${panjangJudulSubathon(store.subathon.title)}/${MAKS_JUDUL_SUBATHON}</span> ${TP('huruf','characters')}</small><small class="error field-error" id="subathon-title-error" data-static-error data-subathon-title-error hidden></small></label>
+        <label><span class="field-label-text">${TP('Waktu awal','Starting time')} <span class="label-nobr">${TP('(menit)','(minutes)')} ${tandaWajib(enPesan)}</span></span><input name="startMinutes" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="1440" value="${esc(nilaiSubathonTampil(Math.round((store.subathon.startSeconds||0)/60)||store.subathon.startMinutes))}" required aria-describedby="subathon-start-hint subathon-start-error"><small class="field-hint" id="subathon-start-hint">${TP('1–1.440 · saat Reset/sebelum mulai','1–1.440 · on Reset/before start')}</small><small class="error field-error" id="subathon-start-error" data-static-error data-subathon-start-error hidden></small></label>
         </div>
         <div class="overlay-three">
         <label><span class="field-label-text">${TP('Setiap gift sebesar','Every gift of')} <span class="label-nobr">(Rp) ${tandaWajib(enPesan)}</span></span><input name="ruleAmount" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="10000000" value="${esc(nilaiSubathonTampil(store.subathon.ruleAmount))}" required aria-describedby="subathon-amount-hint subathon-amount-error"><small class="field-hint" id="subathon-amount-hint">${TP('Rp500–Rp10.000.000 · kelipatan Rp500','Rp500–Rp10.000.000 · multiples of Rp500')}</small><small class="error field-error" id="subathon-amount-error" data-static-error data-subathon-amount-error hidden></small></label>
         <label><span class="field-label-text">${TP('Waktu bertambah','Time added')} <span class="label-nobr">${TP('(menit)','(minutes)')} ${tandaWajib(enPesan)}</span></span><input name="ruleMinutes" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="1440" value="${esc(nilaiSubathonTampil(store.subathon.ruleMinutes))}" required aria-describedby="subathon-minutes-hint subathon-minutes-error"><small class="field-hint" id="subathon-minutes-hint">${TP('1–1.440','1–1.440')}</small><small class="error field-error" id="subathon-minutes-error" data-static-error data-subathon-minutes-error hidden></small></label>
         <label><span class="field-label-text">${TP('Maksimal tambah dari gift','Maximum added from gifts')} <span class="label-nobr">${TP('(menit)','(minutes)')} ${tandaWajib(enPesan)}</span></span><input name="maxAddedMinutes" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="10080" value="${esc(nilaiSubathonTampil(store.subathon.maxAddedMinutes))}" required aria-describedby="subathon-max-hint subathon-max-error"><small class="field-hint" id="subathon-max-hint">${TP('0 = tanpa batas · maks 10.080','0 = no limit · max 10.080')}</small><small class="error field-error" id="subathon-max-error" data-static-error data-subathon-max-error hidden></small></label>
-        <label><span class="field-label-text">${TP('Gaya jam','Clock style')}</span><select name="clockStyle" aria-label="${TP('Gaya jam','Clock style')}" aria-describedby="subathon-clock-style-hint">${GAYA_JAM_SUBATHON.map(v=>`<option value="${v}"${normalkanGayaJamSubathon(store.subathon.clockStyle)===v?' selected':''}>${labelGayaJamSubathon(v,store.account.language)}</option>`).join('')}</select><small class="field-hint" id="subathon-clock-style-hint">${TP('Biasa ikut Bentuk alert; gaya lain bentuknya sendiri · Bar: sisa dari waktu awal + tambahan periode ini · tersimpan lokal dulu','Normal follows Alert shape; other styles keep their own shape · Bar: remaining of starting + added this period · saved locally for now')}</small></label>
+        <label><span class="field-label-text">${TP('Gaya jam','Clock style')}</span><select name="clockStyle" aria-label="${TP('Gaya jam','Clock style')}" aria-describedby="subathon-clock-style-hint">${GAYA_JAM_SUBATHON.map(v=>`<option value="${v}"${normalkanGayaJamSubathon(store.subathon.clockStyle)===v?' selected':''}>${labelGayaJamSubathon(v,store.account.language)}</option>`).join('')}</select><small class="field-hint" id="subathon-clock-style-hint">${TP('Biasa ikut Bentuk alert; lain bentuk sendiri · Bar sisa/total · lokal dulu','Normal follows Alert shape; others keep theirs · Bar remaining/total · local for now')}</small></label>
         </div>
         <span class="sr-only" role="status" data-subathon-preview-live></span><div data-subathon-preview>${subathonPreviewHtml(subDraftAwal,store.account.language,set,store.subathon)}</div>
         <div class="overlay-stats subathon-stats">
@@ -8228,7 +8275,7 @@ const pages = {
           <div class="kontrol-detail"><span>${TP('Keadaan','State')}</span><b data-subathon-state>${esc(teksKeadaanSubathon(store.subathon,store.account.language))}</b></div>
         </div>
         <h3>${TP('Kalkulator dukungan','Support calculator')}</h3>
-        <p class="overlay-mini-note subathon-calc-note">${TP('Coba hitungan sebelum disimpan. Maksimal hanya gift; manual di luar maksimal.','Try before saving. Maximum applies to gifts only; manual is outside it.')}</p>
+        <p class="overlay-mini-note subathon-calc-note">${TP('Maksimal hanya gift; manual bebas.','Maximum is gifts only; manual is free.')}</p>
         <div class="overlay-two"><label><span class="field-label-text">${TP('Contoh dukungan','Example support')} <span class="label-nobr">(Rp)</span></span><input name="subathonCalc" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="10000000" value="50.000" data-subathon-calc aria-describedby="subathon-calc-result subathon-calc-error"><small class="error field-error" id="subathon-calc-error" data-static-error data-subathon-calc-error hidden></small></label></div>
         <p class="overlay-calc-result" id="subathon-calc-result" role="status" aria-live="polite" data-subathon-calc-result>${esc(subCalcTeksAwal)}</p>
         <div class="overlay-save-row appearance-save-row subathon-save-row"><button class="btn ghost" type="button" data-reset-subathon-settings aria-label="${TP('Reset aturan Subathon','Reset Subathon rule')}" ${!store.subathon.enabled&&!judulSubathonBersih(store.subathon.title)&&store.subathon.ruleAmount===DEFAULTS.subathonRuleAmount&&store.subathon.ruleMinutes===DEFAULTS.subathonRuleMinutes&&store.subathon.maxAddedMinutes===DEFAULTS.subathonMaxAddedMinutes&&normalkanGayaJamSubathon(store.subathon.clockStyle)===DEFAULTS.subathonClockStyle&&Math.round((store.subathon.startSeconds||0)/60)===DEFAULTS.subathonStartMinutes?'disabled':''}>Reset</button><button class="btn" type="submit" aria-label="${TP('Simpan pengaturan Subathon','Save Subathon settings')}" disabled>${TP('Simpan','Save')}</button></div><div class="form-result"></div>
@@ -8848,6 +8895,7 @@ function applySubathonControl(store,action,minutes=0,now=Date.now()){
     sub.remainingSeconds=sub.startSeconds||3600;
     sub.addedSeconds=0; sub.manualAddedSeconds=0;
     sub.manualGrossAddedSeconds=0;
+    sub.historicalAddedSeconds=0;
     // v268 Periode maksimum tidak overflow lalu dibatasi
     // kembali ke angka lama: nomor dipakai ulang, tetapi
     // semua snapshot periode itu dilewatkan permanen,
@@ -8987,11 +9035,11 @@ function teksSubathonReset(store,language='id'){
     &&l.subathonSnapshot.periodId===periode);
   const bagian=[];
   if(ditahan.length) bagian.push(en
-    ?`${ditahan.length} held large gift(s) will not add time after Reset.`
-    :`${ditahan.length} gift besar ditahan tidak menambah waktu sesudah Reset.`);
+    ?`${ditahan.length} held gift(s): no time after Reset.`
+    :`${ditahan.length} gift ditahan: tidak menambah sesudah Reset.`);
   if(terbayar.length) bagian.push(en
-    ?`${terbayar.length} paid gift(s) not redeemed yet will still play, without adding to the new period.`
-    :`${terbayar.length} gift terbayar belum redeem tetap diputar, tanpa menambah periode baru.`);
+    ?`${terbayar.length} paid gift(s) still play; no time in new period.`
+    :`${terbayar.length} gift terbayar tetap diputar; tidak menambah periode baru.`);
   return bagian.join(' ');
 }
 function teksKeadaanGiftDitahan(store,language='id'){
@@ -10965,61 +11013,57 @@ function overlayTestHtml(store,step){
       tersimpan.startSeconds);
   }
   if((subDraft?.konflik||invalidTes?.konflik)?.length) catatanTes.push(enTes
-    ?'Another tab changed the same field; their value is kept in this test.'
-    :'Tab lain mengubah kolom yang sama; nilai mereka dipertahankan di Tes ini.');
+    ?'Another tab changed a field; their value is used.'
+    :'Tab lain mengubah kolom; nilainya dipakai.');
   if(invalidTes)
     catatanTes.push(tersimpan.enabled?(enTes
       ?'Invalid draft; test uses saved card.'
-      :'Draft belum sah; Tes memakai kartu tersimpan.')
+      :'Draft belum sah; Tes memakai tersimpan.')
       :(enTes
-      ?'Invalid draft; viewers do not see this card yet.'
-      :'Draft belum sah; penonton belum melihat kartu ini.'));
+      ?'Invalid draft; not shown yet.'
+      :'Draft belum sah; belum tampil.'));
   if(subDraftEfektif){
     if(!subDraftEfektif.enabled&&tersimpan.enabled)
       catatanTes.push(enTes
-        ?'Off draft not saved; viewers still see saved card.'
-        :'Draft mati belum disimpan; penonton masih melihat kartu tersimpan.');
+        ?'Off draft unsaved; viewers see saved '+formatClock(tersimpan.remainingSeconds)+'.'
+        :'Draft mati belum disimpan; penonton melihat tersimpan '+formatClock(tersimpan.remainingSeconds)+'.');
     else if(!subDraftEfektif.enabled)
       catatanTes.push(enTes
-        ?'Subathon is off; viewers do not see this card yet.'
-        :'Subathon mati, penonton belum melihat kartu ini.');
+        ?'Subathon off; not shown.'
+        :'Subathon mati; belum tampil.');
     else if(!tersimpan.enabled)
       catatanTes.push(enTes
-        ?'On draft not saved; viewers do not see this card yet.'
-        :'Draft aktif belum disimpan; penonton belum melihat kartu ini.');
+        ?'On draft unsaved; not shown yet.'
+        :'Draft aktif belum disimpan; belum tampil.');
     const penontonLihatTersimpan=tersimpan.enabled
       &&subDraftEfektif.enabled;
+    const berubahTes=[];
     if(penontonLihatTersimpan
         &&subDraftEfektif.title!==tersimpan.title)
-      catatanTes.push(enTes
-        ?'Title draft not saved; viewers see saved title.'
-        :'Draft judul belum disimpan; penonton melihat judul tersimpan.');
+      berubahTes.push(enTes?'title':'judul');
     if(penontonLihatTersimpan
         &&subDraftEfektif.clockStyle!==tersimpan.clockStyle)
-      catatanTes.push(enTes
-        ?'Clock-style draft not saved; viewers see saved style.'
-        :'Draft gaya jam belum disimpan; penonton melihat gaya tersimpan.');
-    if(subDraftEfektif.startSeconds!==tersimpan.startSeconds){
-      if(tersimpan.started)
-        catatanTes.push(enTes
-          ?'Starting-time draft does not change remaining time.'
-          :'Draft waktu awal tidak mengubah sisa waktu.');
-      else if(tersimpan.enabled)
-        catatanTes.push(enTes
-          ?`Starting-time draft not saved; viewers see ${formatClock(tersimpan.remainingSeconds)}.`
-          :`Draft waktu awal belum disimpan; penonton melihat ${formatClock(tersimpan.remainingSeconds)}.`);
-      else if(subDraftEfektif.enabled)
-        catatanTes.push(enTes
-          ?`After saving, viewers see ${formatClock(sisaTesSubathon(store))}.`
-          :`Sesudah disimpan, penonton melihat ${formatClock(sisaTesSubathon(store))}.`);
-    }
+      berubahTes.push(enTes?'clock style':'gaya jam');
     if(penontonLihatTersimpan
         &&(subDraftEfektif.ruleAmount!==tersimpan.ruleAmount
         ||subDraftEfektif.ruleMinutes!==tersimpan.ruleMinutes
         ||subDraftEfektif.maxAddedMinutes!==tersimpan.maxAddedMinutes))
-      catatanTes.push(enTes
-        ?'Rule draft not saved; viewers still use saved rule.'
-        :'Draft aturan belum disimpan; penonton masih memakai aturan tersimpan.');
+      berubahTes.push(enTes?'rule':'aturan');
+    if(subDraftEfektif.startSeconds!==tersimpan.startSeconds){
+      if(tersimpan.started)
+        catatanTes.push(enTes
+          ?'Start draft does not change remaining.'
+          :'Draft awal tidak mengubah sisa.');
+      else if(tersimpan.enabled)
+        berubahTes.push(enTes?'start':'waktu awal');
+      else if(subDraftEfektif.enabled)
+        catatanTes.push(enTes
+          ?`After saving: ${formatClock(sisaTesSubathon(store))}.`
+          :`Sesudah simpan: ${formatClock(sisaTesSubathon(store))}.`);
+    }
+    if(berubahTes.length) catatanTes.push(enTes
+      ?`Unsaved draft: ${berubahTes.join(', ')}. Viewers see saved${berubahTes.includes('start')?' '+formatClock(tersimpan.remainingSeconds):''}.`
+      :`Draft belum disimpan: ${berubahTes.join(', ')}. Penonton melihat tersimpan${berubahTes.includes('waktu awal')?' '+formatClock(tersimpan.remainingSeconds):''}.`);
   }
   catatanTes.push(teksKeadaanTimerTesSubathon(store,
     store.account?.language));
@@ -11620,13 +11664,20 @@ pages.kontrol=function(contoh=false){
       // dua gift sama-sama minta jatah terakhir disebut
       // berebut, bukan sama-sama dijanjikan pasti.
       // Gift terbayar belum redeem ikut memperebutkan.
+      // v272 Link aktif belum bayar juga: bisa bayar,
+      // redeem, lalu disetujui duluan mengambil jatah.
+      // Snapshotnya belum ada (dikunci bukti cocok), jadi
+      // aturan kini yang dipakai, bukan snapshot link.
       let totalMinta=0,adaPesaing=false;
       const penuntut=[...held,
         ...Object.values(store.links||{})
-          .filter(l=>l.status==='terbayar'&&l.code
+          .filter(l=>(l.status==='terbayar'&&l.code
             &&store.codes?.[l.code]
             &&!store.codes[l.code].used
             &&store.codes[l.code].expiresAt>Date.now())
+            ||(l.status==='menunggu-bayar'
+              &&waktuMsSah(l.expiresAt)
+              &&l.expiresAt+UPLOAD_GRACE>Date.now()))
           .map(l=>({id:'link:'+l.id,amount:l.amount,
             subathonSnapshot:l.subathonSnapshot,
             subathonLewat:l.subathonLewat}))];
@@ -11643,26 +11694,26 @@ pages.kontrol=function(contoh=false){
         -(store.subathon.addedSeconds||0)):Infinity;
       const berebut=adaPesaing&&totalMinta>jatah;
       if(sendiri>0)return berebut
-        ?T(`menambah sampai +${formatDurasiPanjang(sendiri,en?'en':'id')} Subathon (urutan setujui menentukan jatah maksimal)`,
-          `adds up to +${formatDurasiPanjang(sendiri,'en')} Subathon (approval order decides the maximum allowance)`)
+        ?T(`sampai +${formatDurasiPanjang(sendiri,en?'en':'id')} Subathon; urutan menentukan jatah`,
+          `up to +${formatDurasiPanjang(sendiri,'en')} Subathon; order decides allowance`)
         :`+${formatDurasiPanjang(sendiri,en?'en':'id')} Subathon`;
       if(detikDengan(store.subathon.addedSeconds||0,
           {...aturan,maxAddedMinutes:0},q.amount)<=0)
-        return T('tidak menambah Subathon (pembulatan 0)',
-          'does not add Subathon time (rounds to 0)');
-      return T('tidak menambah Subathon (maksimal gift penuh)',
-        'does not add Subathon time (gift maximum full)');
+        return T('Subathon +0 (pembulatan)',
+          'Subathon +0 (rounding)');
+      return T('Subathon +0 (maksimal penuh)',
+        'Subathon +0 (maximum full)');
     };
     if(snapRusak||q.subathonLewat&&!snapSub)
-      efek.push(T('tidak menambah Subathon (masuk saat mati)',
-        'does not add Subathon time (arrived while off)'));
+      efek.push(T('Subathon +0 (masuk saat mati)',
+        'Subathon +0 (arrived while off)'));
     else if(snapSub){
       if(!snapSub.eligible)
-        efek.push(T('tidak menambah Subathon (masuk saat mati)',
-          'does not add Subathon time (arrived while off)'));
+        efek.push(T('Subathon +0 (masuk saat mati)',
+          'Subathon +0 (arrived while off)'));
       else if(snapSub.periodId!==(sub.periodId||1))
-        efek.push(T('tidak menambah Subathon (masuk sebelum Reset)',
-          'does not add Subathon time (arrived before Reset)'));
+        efek.push(T('Subathon +0 (sebelum Reset)',
+          'Subathon +0 (before Reset)'));
       else efek.push(janjiSubathon(snapSub));
     }else if(sub.enabled){
       efek.push(janjiSubathon({ruleAmount:sub.ruleAmount,
@@ -11852,8 +11903,8 @@ pages.kontrol=function(contoh=false){
               <button class="btn ghost" type="button" data-subathon-control="kurang" ${sub.remainingSeconds<=0?'disabled title="'+T('Sisa waktu sudah habis.','No time remaining.')+'"':''}>− ${T('Kurang','Subtract')}</button>
             </div>
           </div>
-          ${(()=>{const akan=held.filter(q=>{const sn=normalkanSnapshotSubathon(q.subathonSnapshot);return sn?sn.eligible&&sn.periodId===(sub.periodId||1):!q.subathonLewat&&!(q.subathonSnapshot!==undefined&&q.subathonSnapshot!==null)&&sub.enabled;}).length;const tidak=held.length-akan;const bagian=[];if(akan)bagian.push(en?`${akan} large held gift${akan===1?' does':'s do'} not add time before approval.`:`${akan} gift besar ditahan belum menambah waktu sebelum disetujui.`);if(tidak)bagian.push(en?`${tidak} large held gift${tidak===1?'':'s'} will not add time even after approval (arrived while off, before Reset, or invalid snapshot).`:`${tidak} gift besar ditahan tidak menambah waktu walau disetujui (masuk saat mati, sebelum Reset, atau snapshot rusak).`);return bagian.length?`<p class="kontrol-panel-note">${bagian.join(' ')}${en?' Manual add is outside the gift maximum.':' Tambah manual di luar maksimal gift.'}</p>`:'';})()}
-          <p class="kontrol-panel-note">${T('Manual di luar maksimal gift. Belum mulai/dijeda tetap begitu; sesudah habis, Tambah menjalankan lagi.','Manual is outside the gift maximum. Not started/paused stays so; after finishing, Add runs it again.')} <a href="#/pengaturan-overlay?tab=subathon">${T('Atur di Overlay','Set in Overlay')}</a></p>
+          ${(()=>{const akan=held.filter(q=>{const sn=normalkanSnapshotSubathon(q.subathonSnapshot);return sn?sn.eligible&&sn.periodId===(sub.periodId||1):!q.subathonLewat&&!(q.subathonSnapshot!==undefined&&q.subathonSnapshot!==null)&&sub.enabled;}).length;const tidak=held.length-akan;const bagian=[];if(akan)bagian.push(en?`${akan} held gift${akan===1?'':'s'}: no time before approval.`:`${akan} gift ditahan: belum menambah sebelum disetujui.`);if(tidak)bagian.push(en?`${tidak} held gift${tidak===1?'':'s'}: no time even if approved.`:`${tidak} gift ditahan: tidak menambah walau disetujui.`);return bagian.length?`<p class="kontrol-panel-note">${bagian.join(' ')}${en?' Manual is free of the maximum.':' Manual bebas maksimal.'}</p>`:'';})()}
+          <p class="kontrol-panel-note">${T('Manual bebas maksimal. Keadaan tetap; habis lalu Tambah jalan lagi.','Manual is free of the maximum. State stays; Add after finish runs again.')} <a href="#/pengaturan-overlay?tab=subathon">${T('Atur di Overlay','Set in Overlay')}</a></p>
         </div>
       </section>`)}
   </div></section>`;
@@ -15797,8 +15848,8 @@ function bind(){
     mintaKonfirmasiMengambang(btn,{
       judul:en?'Reset Subathon?':'Yakin reset Subathon?',
       pesan:(berubah?(en
-          ?'The state changed while the confirmation was open. Check again: '
-          :'Keadaan berubah saat kartu konfirmasi terbuka. Periksa lagi: '):'')
+          ?'State changed. Check again: '
+          :'Keadaan berubah. Periksa lagi: '):'')
         +(en
         ?`Subathon time returns to ${formatClock(storeAwal.subathon.startSeconds||3600)} and added time is cleared. Now: ${teksKeadaanSubathon(storeAwal.subathon,'en')}, remaining ${formatClock(storeAwal.subathon.remainingSeconds)}, added ${formatClock(storeAwal.subathon.addedSeconds)}.`
         :`Waktu Subathon kembali ke ${formatClock(storeAwal.subathon.startSeconds||3600)} dan tambahan waktu dihapus. Keadaan kini: ${teksKeadaanSubathon(storeAwal.subathon,'id')}, sisa ${formatClock(storeAwal.subathon.remainingSeconds)}, bertambah ${formatClock(storeAwal.subathon.addedSeconds)}.`)
@@ -16179,21 +16230,21 @@ function bind(){
           '[data-subathon-calc-error]');
         if(calcError){
           calcError.textContent=dukunganSah?'':(en
-            ?'Support must be Rp500–Rp10.000.000 in Rp500 steps.'
-            :'Dukungan harus Rp500–Rp10.000.000 kelipatan Rp500.');
+            ?'Use Rp500–Rp10.000.000, in Rp500 steps.'
+            :'Pakai Rp500–Rp10.000.000, kelipatan Rp500.');
           calcError.hidden=dukunganSah;
         }
         if(!dukunganSah)
           calcHasil.textContent=en
-            ?'Fix the red field to see added time.'
-            :'Perbaiki kolom merah untuk melihat tambah waktu.';
+            ?'Fix the red field.'
+            :'Perbaiki kolom merah.';
         else if(!draftEfektif.sah)
           calcHasil.textContent=en
-            ?'Fix the red rule field to see added time.'
-            :'Perbaiki kolom aturan merah untuk melihat tambah waktu.';
+            ?'Fix the red rule field.'
+            :'Perbaiki kolom aturan merah.';
         else if(!draftEfektif.enabled)
           calcHasil.textContent=en
-            ?'Subathon off: no time is added.'
+            ?'Subathon off: +0.'
             :'Subathon mati: waktu tidak bertambah.';
         else{
           const detik=subathonAddedSeconds(store,dukungan,{
@@ -16208,8 +16259,8 @@ function bind(){
             ?`Added time: ${formatClock(detik)}`
             :`Waktu bertambah: ${formatClock(detik)}`)
             +(detik<tanpaMaks?(en
-              ?` (capped by maximum added time; without cap ${formatClock(tanpaMaks)}).`
-              :` (dibatasi maksimal gift; tanpa batas ${formatClock(tanpaMaks)}).`)
+              ?` (capped; uncapped ${formatClock(tanpaMaks)}).`
+              :` (kena maksimal; tanpa maksimal ${formatClock(tanpaMaks)}).`)
               :'.');
         }
       }
@@ -16264,12 +16315,12 @@ function bind(){
     mintaKonfirmasiMengambang(btn,{
       judul:en?'Reset Subathon rule?':'Yakin reset aturan Subathon?',
       pesan:en
-        ?'Title empty, off, Rp10,000 = +5 minutes, no maximum, normal clock, start 60 minutes. Timer remaining stays.'
-          +(sudahBawaan?' Draft will match saved values; nothing to save.':' Press Save.')
-          +(konflikReset.length?' Another tab changed the same field; their value is kept on Save.':'')
-        :'Judul kosong, mati, Rp10.000 = +5 menit, tanpa maksimal, gaya jam Biasa, awal 60 menit. Sisa timer tetap.'
-          +(sudahBawaan?' Draft sama tersimpan, tidak ada yang perlu disimpan.':' Tekan Simpan.')
-          +(konflikReset.length?' Tab lain mengubah kolom yang sama; nilai mereka dipertahankan saat Simpan.':''),
+        ?'Empty title, off, Rp10,000 = +5 min, no maximum, Normal, start 60 min. Remaining stays.'
+          +(sudahBawaan?' Nothing to save.':' Press Save.')
+          +(konflikReset.length?' Another tab changed a field; their value stays.':'')
+        :'Judul kosong, mati, Rp10.000 = +5 menit, tanpa maksimal, Biasa, awal 60 menit. Sisa tetap.'
+          +(sudahBawaan?' Tidak ada yang disimpan.':' Tekan Simpan.')
+          +(konflikReset.length?' Tab lain mengubah kolom; nilainya tetap.':''),
       ya:en?'Yes, reset':'Ya, reset',
       onYa:()=>{
         if(JSON.stringify(nilaiSubathonTersimpan(loadStore()))
@@ -16305,14 +16356,14 @@ function bind(){
         }else simpanBtn?.focus({preventScroll:true});
         tampilkanPemberitahuanMengambang((simpanMati
           &&!konflikReset.length?(en
-          ?'Rule back to defaults, same as saved. Nothing to save.'
-          :'Aturan kembali bawaan, sama tersimpan. Tidak ada yang perlu disimpan.')
+          ?'Defaults restored; nothing to save.'
+           :'Bawaan dipulihkan; tidak ada yang disimpan.')
           :(en
-          ?'Rule reset to defaults. Press Save to store it.'
-          :'Aturan kembali bawaan. Tekan Simpan untuk menyimpan.'))
+          ?'Defaults restored. Press Save.'
+           :'Bawaan dipulihkan. Tekan Simpan.'))
           +(konflikReset.length?(en
-            ?' Another tab changed the same field; their value is kept on Save.'
-            :' Tab lain mengubah kolom yang sama; nilai mereka dipertahankan saat Simpan.'):''),
+            ?' Another tab changed a field; their value stays.'
+             :' Tab lain mengubah kolom; nilainya tetap.'):''),
           'sukses',5000,btn);
       }});
   }));
@@ -16594,6 +16645,11 @@ function bind(){
       const simpanBerubah=kelasSimpan==='subathon-form'
         &&form.dataset.simpanBerubah==='1';
       if(simpanBerubah) delete form.dataset.simpanBerubah;
+      const simpanKirimUlangGagal=
+        kelasSimpan==='subathon-form'
+        &&form.dataset.simpanKirimUlangGagal==='1';
+      if(simpanKirimUlangGagal)
+        delete form.dataset.simpanKirimUlangGagal;
       mintaKonfirmasiMengambang(tombol,{
         judul:enSimpan?'Save changes?':'Yakin simpan?',
         pesan:kelasSimpan==='song-settings-form'
@@ -16630,8 +16686,8 @@ function bind(){
                 ?` Invalid ${nama} not saved; typing stays in form.`
                  :` ${nama.charAt(0).toUpperCase()+nama.slice(1)} tidak sah tidak disimpan; ketikan tetap di form.`;})():'')
             +(konflik.length?(enSimpan
-              ?' Another tab changed this field; their value kept. Check draft, save again.'
-               :' Tab lain mengubah kolom ini; nilai mereka dipertahankan. Periksa draft, simpan lagi.'):'');})()
+              ?' Another tab changed a field; their value kept.'
+               :' Tab lain mengubah kolom; nilainya dipertahankan.'):'');})()
           :kelasSimpan==='subathon-form'
           ?(()=>{const konflik=validSimpan.konflikAwal||[];
             const storeKini=loadStore();
@@ -16643,38 +16699,44 @@ function bind(){
             const sisaLabel=!validSimpan.enabled
                 &&subKini.running
               ?(enSimpan
-                ?`Remaining after saving ${sisa}; timer stops because Subathon is turned off, remaining is not reset.`
-                :`Sisa sesudah simpan ${sisa}; timer berhenti karena Subathon dimatikan, sisa tidak diulang.`)
+                ?`Remaining ${sisa}; timer stops, remaining stays.`
+                :`Sisa ${sisa}; timer berhenti, sisa tetap.`)
               :subKini.running
               ?(enSimpan
-                ?`Remaining now ${sisa}; timer keeps running, saving does not reset it.`
-                :`Sisa kini ${sisa}; timer tetap berjalan, simpan tidak mengulang sisa.`)
+                ?`Remaining ${sisa}; timer keeps running.`
+                :`Sisa ${sisa}; timer tetap jalan.`)
               :validSimpan.enabled&&!subKini.enabled
               ?(enSimpan
-                ?`Remaining becomes ${sisa}; timer does not run until Start/Resume in Live Control.`
-                :`Sisa menjadi ${sisa}; timer belum berjalan sampai Mulai/Lanjut di Kontrol Live.`)
-              :(enSimpan?`Remaining becomes ${sisa}.`
-                :`Sisa menjadi ${sisa}.`);
+                ?`Remaining ${sisa}; start in Live Control.`
+                :`Sisa ${sisa}; mulai di Kontrol Live.`)
+              :(enSimpan?`Remaining ${sisa}.`
+                :`Sisa ${sisa}.`);
             const gayaLabel=labelGayaJamSubathon(
               validSimpan.clockStyle,
               enSimpan?'en':'id');
             const maksLabel=validSimpan.maxAddedMinutes>0
-              ?(enSimpan?`maximum from gifts ${validSimpan.maxAddedMinutes} minutes`
-                :`maksimal dari gift ${validSimpan.maxAddedMinutes} menit`)
-              :(enSimpan?'no gift maximum':'tanpa maksimal gift');
-            return (simpanBerubah?(enSimpan
+              ?(enSimpan?`gift max ${validSimpan.maxAddedMinutes} min`
+                :`maks gift ${validSimpan.maxAddedMinutes} menit`)
+              :(enSimpan?'no gift max':'tanpa maks gift');
+            return (simpanKirimUlangGagal?(enSimpan
+              ?'Resend failed; server still holds this draft. Check again: '
+              :'Kirim ulang gagal; server masih menyimpan draft ini. Periksa lagi: ')
+              :simpanBerubah?(enSimpan
               ?'The state changed while the confirmation was open. Check again: '
               :'Keadaan berubah saat kartu konfirmasi terbuka. Periksa lagi: '):'')
               +(enSimpan
-              ?`Subathon ${validSimpan.enabled?'on':'off'}, ${validSimpan.title?'“'+validSimpan.title+'”':'no title, clock only'}, ${rp(validSimpan.ruleAmount)} = +${validSimpan.ruleMinutes} minutes, ${maksLabel}, starting time ${validSimpan.startMinutes} minutes, clock style ${gayaLabel}. ${sisaLabel}`
-               :`Subathon ${validSimpan.enabled?'aktif':'mati'}, ${validSimpan.title?'“'+validSimpan.title+'”':'tanpa judul, hanya jam'}, ${rp(validSimpan.ruleAmount)} = +${validSimpan.ruleMinutes} menit, ${maksLabel}, waktu awal ${validSimpan.startMinutes} menit, gaya jam ${gayaLabel}. ${sisaLabel}`)
+              ?`${validSimpan.enabled?'On':'Off'} · ${validSimpan.title?'“'+validSimpan.title+'”':'clock only'} · ${rp(validSimpan.ruleAmount)} = +${validSimpan.ruleMinutes} min · ${maksLabel} · start ${validSimpan.startMinutes} min · ${gayaLabel}. ${sisaLabel}`
+               :`${validSimpan.enabled?'Aktif':'Mati'} · ${validSimpan.title?'“'+validSimpan.title+'”':'hanya jam'} · ${rp(validSimpan.ruleAmount)} = +${validSimpan.ruleMinutes} menit · ${maksLabel} · awal ${validSimpan.startMinutes} menit · ${gayaLabel}. ${sisaLabel}`)
             +(validSimpan.hanyaMematikan
               &&(validSimpan.tidakSahKolom||[]).length
-              ?(enSimpan?' Invalid field not saved; typing stays in form.'
-                :' Kolom tidak sah tidak disimpan; ketikan tetap di form.'):'')
+              ?(enSimpan?' Red field not saved.'
+                :' Kolom merah tidak disimpan.'):'')
             +(konflik.length?(enSimpan
               ?' Another tab changed this field; their value kept. Check draft, save again.'
-               :' Tab lain mengubah kolom ini; nilai mereka dipertahankan. Periksa draft, simpan lagi.'):'');})()
+               :' Tab lain mengubah kolom ini; nilai mereka dipertahankan. Periksa draft, simpan lagi.'):'')
+            +(simpanKirimUlangGagal?(enSimpan
+              ?' Cancel does not change the server.'
+              :' Batal tidak mengubah server.'):'');})()
           :(enSimpan?`Your ${namaFormSimpan} changes will be saved.`
           :`Perubahan ${namaFormSimpan} akan disimpan.`)
           +(validSimpan.warning?' '+validSimpan.warning:''),
