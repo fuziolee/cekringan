@@ -4865,3 +4865,127 @@ select[aria-invalid="true"]:focus{
   .kontrol-timer-big{
     color:CanvasText;text-shadow:none}
 }
+
+/* v261 Overlay Subathon audit cek3 yang penting.
+   Kolom 3-sebaris sejajar subgrid di lebar menengah,
+   statistik 701 membungkus tidak meluber, garis bawah
+   penjelasan toggle sama Milestone, forced-colors
+   Tulisan saja judul terbaca, lagu sangat pendek utuh.
+   Judul putih biasa, jam aksen murni tetap. */
+#overlay-panel-subathon .subathon-form .overlay-three{
+  grid-template-rows:auto auto auto;align-items:start}
+#overlay-panel-subathon .subathon-form .overlay-three>label{
+  display:grid;grid-row:span 3;
+  grid-template-rows:subgrid;align-content:start}
+#overlay-panel-subathon .subathon-stats{
+  grid-template-columns:repeat(3,minmax(0,1fr))}
+#overlay-panel-subathon .subathon-stats .kontrol-detail{
+  min-width:0}
+#overlay-panel-subathon .subathon-stats .kontrol-detail b{
+  white-space:normal;overflow-wrap:anywhere}
+#overlay-panel-subathon .subathon-form
+  >.subathon-activate-note{
+  border-bottom:1px solid var(--line)}
+@media(forced-colors:active){
+  .subathon-card.alert-bentuk-tulisan{
+    background:Canvas;color:CanvasText;
+    border:1px solid ButtonText;box-shadow:none;
+    forced-color-adjust:none}
+  .subathon-card.alert-bentuk-tulisan .subathon-title,
+  .subathon-card.alert-bentuk-tulisan b{
+    color:CanvasText;text-shadow:none}
+}
+.overlay-stage.overlay-sangat-pendek-2 .song-stack{
+  bottom:8px}
+.overlay-stage.overlay-sangat-pendek-2
+  .song-card.lagu-pendek-3{padding:5px 9px}
+.overlay-stage.overlay-sangat-pendek-2
+  .song-card.lagu-pendek-3 .song-next-more{
+  display:block;margin-top:2px}
+
+/* v262 Label 3 kolom Subathon rata (user 2026-12-31):
+   kolom sudah sejajar tapi tulisan label jingkrak.
+   Akarnya teks label dan tanda * jadi item grid
+   terpisah di subgrid, tanda turun baris sendiri dan
+   label pendek menggantung jauh di atas inputnya.
+   Teks+tanda kini satu span .field-label-text yang
+   menempel ke bawah baris label: bawah semua label
+   rata, jarak label ke input sama 5px, input tetap
+   sejajar tidak bergeser satu sama lain. Baris
+   keempat untuk error, celah baris 0 karena jarak
+   label-input 5px dan input-hint/error 4px dari
+   margin standar. HP satu kolom jarak antar grup
+   tetap 10px. */
+#overlay-panel-subathon .subathon-form .overlay-three{
+  grid-template-rows:auto auto auto auto;
+  row-gap:0;column-gap:10px}
+#overlay-panel-subathon .subathon-form
+  .overlay-three>label{grid-row:span 4}
+#overlay-panel-subathon .subathon-form
+  .overlay-three .field-label-text{
+  display:block;align-self:end;min-width:0}
+@media(max-width:700px){
+  #overlay-panel-subathon .subathon-form
+    .overlay-three>label+label{margin-top:10px}
+}
+
+/* v263 Aturan Subathon 2 kolom + 1 di bawah (user
+   2026-12-31): tidak dipaksa 3 kesamping. Web dua
+   kolom pertama sebaris, kolom ketiga di bawahnya
+   selebar satu kolom kiri. Label baris pertama bawah
+   rata lewat subgrid, input sejajar tidak jingkrak.
+   HP tetap 1 kolom ke bawah. */
+#overlay-panel-subathon .subathon-form .overlay-three{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(8,auto)}
+#overlay-panel-subathon .subathon-form
+  .overlay-three>label:nth-child(3){
+  grid-column:1;grid-row:5/span 4;margin-top:10px}
+@media(max-width:700px){
+  #overlay-panel-subathon .subathon-form .overlay-three{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:none}
+  #overlay-panel-subathon .subathon-form
+    .overlay-three>label{
+    display:block;grid-row:auto}
+  #overlay-panel-subathon .subathon-form
+    .overlay-three>label:nth-child(3){
+    grid-column:auto;grid-row:auto}
+}
+
+/* v264 Gaya jam Subathon (user 2026-12-31): pilihan
+   Gaya jam mengisi ruang kosong kanan Maksimal tambah
+   di web, HP di bawahnya 1 kolom. Biasa diam,
+   Berdenyut pelan skala+redup halus, Berkedip hanya
+   1 menit terakhir. Hormati kurangi gerak dan
+   kontras paksa: animasi mati, jam tetap terbaca.
+   Judul putih biasa, jam aksen murni tetap. */
+#overlay-panel-subathon .subathon-form
+  .overlay-three>label:nth-child(4){
+  grid-column:2;grid-row:5/span 4;margin-top:10px}
+@media(max-width:700px){
+  #overlay-panel-subathon .subathon-form
+    .overlay-three>label:nth-child(4){
+    grid-column:auto;grid-row:auto}
+}
+.subathon-clock{display:inline-block;
+  transform-origin:center}
+.kontrol-timer-big.subathon-clock{display:block}
+@keyframes subathon-jam-denyut{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.04);opacity:.82}}
+@keyframes subathon-jam-kedip-akhir{
+  0%,100%{opacity:1}
+  50%{opacity:.25}}
+.subathon-clock.subathon-jam-denyut{
+  animation:subathon-jam-denyut 2.4s ease-in-out infinite}
+.subathon-clock.subathon-jam-kedip-akhir{
+  animation:subathon-jam-kedip-akhir 1s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){
+  .subathon-clock.subathon-jam-denyut,
+  .subathon-clock.subathon-jam-kedip-akhir{
+    animation:none;opacity:1;transform:none}}
+@media(forced-colors:active){
+  .subathon-clock.subathon-jam-denyut,
+  .subathon-clock.subathon-jam-kedip-akhir{
+    animation:none;opacity:1;transform:none}}
