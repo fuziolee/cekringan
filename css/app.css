@@ -5682,3 +5682,94 @@ select[aria-invalid="true"]:focus{
 .contoh-stage.alert-bentuk-tulisan .contoh-notice>.contoh-judul-lagu,
 .contoh-stage[class*="alert-size-"] .contoh-notice>span.contoh-judul-lagu{
   color:var(--alert-accent,var(--accent));font-weight:800}
+
+/* v278 Overlay Subathon cek18 tampilan.
+   3 Kartu gift besar terang terbaca: nama/nominal aksen
+   digelapkan secukupnya hanya di kartu terang, kata
+   mengirim gelap biasa. Kartu gift gelap tidak diubah.
+   Aksen ekstrem bertepi lawan secukupnya. */
+.held-card:not(.alert-bentuk-tulisan) b,
+.contoh-stage:not(.alert-bentuk-tulisan) .contoh-held b{
+  color:color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 25%,#111827);
+  font-weight:400;text-shadow:none}
+.held-card:not(.alert-bentuk-tulisan) .alert-nama,
+.held-card:not(.alert-bentuk-tulisan) .alert-amount,
+.contoh-stage:not(.alert-bentuk-tulisan)
+  .contoh-held .contoh-nama,
+.contoh-stage:not(.alert-bentuk-tulisan)
+  .contoh-held .contoh-nominal{
+  color:color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 45%,#111827);
+  font-weight:800;text-shadow:none}
+.aksen-ekstrem-gelap .alert-nama,
+.aksen-ekstrem-gelap .alert-amount,
+.aksen-ekstrem-gelap .song-judul,
+.aksen-ekstrem-gelap .contoh-nama,
+.aksen-ekstrem-gelap .contoh-nominal,
+.aksen-ekstrem-gelap .contoh-judul-lagu,
+.alert-card.aksen-ekstrem-gelap .alert-nama,
+.alert-card.aksen-ekstrem-gelap .alert-amount,
+.song-notice.aksen-ekstrem-gelap .alert-nama,
+.song-notice.aksen-ekstrem-gelap .alert-amount,
+.song-notice.aksen-ekstrem-gelap .song-judul{
+  text-shadow:1px 0 0 rgba(255,255,255,.9),
+    -1px 0 0 rgba(255,255,255,.9),
+    0 1px 0 rgba(255,255,255,.9),
+    0 -1px 0 rgba(255,255,255,.9)}
+.held-card.aksen-ekstrem-terang:not(.alert-bentuk-tulisan)
+  .alert-nama,
+.held-card.aksen-ekstrem-terang:not(.alert-bentuk-tulisan)
+  .alert-amount,
+.contoh-stage.aksen-ekstrem-terang:not(.alert-bentuk-tulisan)
+  .contoh-held .contoh-nama,
+.contoh-stage.aksen-ekstrem-terang:not(.alert-bentuk-tulisan)
+  .contoh-held .contoh-nominal{
+  text-shadow:1px 0 0 rgba(17,24,39,.55),
+    -1px 0 0 rgba(17,24,39,.55),
+    0 1px 0 rgba(17,24,39,.55),
+    0 -1px 0 rgba(17,24,39,.55)}
+
+/* 9 Pratinjau Subathon diam dan mewakili: ruang status
+   tetap dua baris, kepala/panggung/kartu sejajar kiri
+   termasuk Minimal dan Biasa Tulisan saja, Neon contoh
+   tema terang tetap gelap bercahaya sama Tes/asli. */
+#overlay-panel-subathon .subathon-preview-head{
+  display:grid;grid-template-columns:minmax(0,1fr);
+  row-gap:2px;align-items:start}
+#overlay-panel-subathon .subathon-preview-head span{
+  margin-left:0;text-align:left;min-height:2.6em;
+  line-height:1.3}
+#overlay-panel-subathon .subathon-preview-note{
+  min-height:1.5em}
+#overlay-panel-subathon
+  .subathon-preview-stage.milestone-preview-stage-tulisan,
+#overlay-panel-subathon .subathon-preview-stage:has(
+  .subathon-gaya-minimal){
+  width:min(var(--subathon-preview-lebar),100%);
+  padding:14px 0;box-sizing:border-box}
+#overlay-panel-subathon
+  .subathon-preview-card.subathon-gaya-neon{
+  background:#0a0e18;
+  box-shadow:0 0 14px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 55%,transparent),
+    0 0 38px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 28%,transparent),
+    inset 0 0 18px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 16%,transparent)}
+#overlay-panel-subathon
+  .subathon-preview-card.subathon-gaya-neon
+  .subathon-clock-text{
+  text-shadow:0 0 6px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 95%,transparent),
+    0 0 18px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 75%,transparent),
+    0 0 42px color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 45%,transparent)}
+.held-card.aksen-ekstrem-terang:not(.alert-bentuk-tulisan),
+.contoh-stage.aksen-ekstrem-terang:not(.alert-bentuk-tulisan)
+  .contoh-held{
+  background:color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 16%,#e5e7eb);
+  border-color:color-mix(in srgb,
+    var(--alert-accent,var(--accent)) 45%,#111827)}
