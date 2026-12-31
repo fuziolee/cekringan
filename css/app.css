@@ -4989,3 +4989,27 @@ select[aria-invalid="true"]:focus{
   .subathon-clock.subathon-jam-denyut,
   .subathon-clock.subathon-jam-kedip-akhir{
     animation:none;opacity:1;transform:none}}
+
+/* v265 Overlay Subathon cek4: dropdown Gaya jam tidak
+   meluber kolom menengah, label judul/waktu awal rata
+   bawah, statistik HP320 jam tidak patah. */
+.subathon-form .overlay-two>label{min-width:0}
+.subathon-form .subathon-rule-grid label{min-width:0}
+.subathon-form .dropdown{min-width:0;max-width:100%}
+.subathon-form .dropdown-button{min-width:0;max-width:100%}
+.subathon-form .dropdown-value{flex:1 1 auto;min-width:0}
+@media (min-width:701px){
+  .subathon-form .overlay-two{
+    grid-template-rows:repeat(4,auto)}
+  .subathon-form .overlay-two>label{
+    display:grid;grid-template-rows:subgrid;
+    grid-row:span 4;align-content:start}
+  .subathon-form .overlay-two .field-label-text{
+    align-self:end}
+}
+@media (max-width:380px){
+  .subathon-stats{grid-template-columns:1fr 1fr}
+  .subathon-stats>div:first-child{grid-column:1/-1}
+  .subathon-stats b{overflow-wrap:normal;
+    white-space:nowrap}
+}
