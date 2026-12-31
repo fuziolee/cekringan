@@ -1,3 +1,4 @@
+/* Cekringan v274 — Overlay Subathon cek13. */
 /* Cekringan v273 — Overlay Subathon cek12. */
 /* Cekringan v272 — Overlay Subathon cek11. */
 /* Cekringan v271 — Overlay Subathon cek10. */
@@ -5526,3 +5527,62 @@ select[aria-invalid="true"]:focus{
     .kontrol-detail:last-child{margin-top:6px}}
 .subathon-card.subathon-gaya-pil.subathon-judul-panjang{
   border-radius:32px}
+
+
+/* v274 Overlay Subathon cek13 visual: Buka kartu +
+   Tulisan saja jam aksen murni sama contoh/Tes/asli/
+   Kontrol, catatan Tes Tulisan saja terbaca, Kontrol
+   Biasa ikut Bentuk alert, fokus Simpan terlihat
+   oranye desain, tombol mati tidak oranye. */
+.subathon-clock-visual{display:contents}
+.subathon-card.alert-bentuk-tulisan
+  .subathon-flip-face,
+.subathon-card.alert-bentuk-tulisan
+  .subathon-flip-colon{
+  color:var(--alert-accent,var(--accent))}
+.subathon-card.alert-bentuk-tulisan.aksen-ekstrem-gelap
+  .subathon-flip-face,
+.subathon-card.alert-bentuk-tulisan.aksen-ekstrem-gelap
+  .subathon-flip-colon{
+  text-shadow:1px 0 0 rgba(255,255,255,.9),
+    -1px 0 0 rgba(255,255,255,.9),
+    0 1px 0 rgba(255,255,255,.9),
+    0 -1px 0 rgba(255,255,255,.9)}
+.subathon-card.alert-bentuk-tulisan.aksen-ekstrem-terang
+  .subathon-flip-face,
+.subathon-card.alert-bentuk-tulisan.aksen-ekstrem-terang
+  .subathon-flip-colon{
+  text-shadow:1px 0 0 rgba(17,24,39,.75),
+    -1px 0 0 rgba(17,24,39,.75),
+    0 1px 0 rgba(17,24,39,.75),
+    0 -1px 0 rgba(17,24,39,.75)}
+.subathon-card.alert-bentuk-tulisan .milestone-catatan{
+  background:rgba(15,23,42,.92);color:#fff;
+  padding:4px 8px;border-radius:8px}
+.kontrol-timer-big.subathon-kontrol-biasa.alert-bentuk-kartu{
+  background:rgba(17,24,39,.94);border-radius:20px;
+  padding:14px 22px;
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 18px 44px rgba(0,0,0,.24)}
+.kontrol-timer-big.subathon-kontrol-biasa.alert-bentuk-tulisan{
+  background:transparent;border:0;box-shadow:none;
+  padding:0}
+.kontrol-cbtn[data-subathon-control].active-state{
+  background:var(--soft);color:var(--muted);
+  border-color:var(--line);opacity:.65}
+.overlay-save-row:focus{
+  outline:2px solid var(--accent);outline-offset:2px}
+@media(forced-colors:active){
+  .subathon-card.alert-bentuk-tulisan
+    .subathon-flip-face,
+  .subathon-card.alert-bentuk-tulisan
+    .subathon-flip-colon{
+    color:CanvasText;text-shadow:none}
+  .subathon-card.alert-bentuk-tulisan .milestone-catatan{
+    background:Canvas;color:CanvasText;
+    border:1px solid ButtonText}
+  .kontrol-timer-big.subathon-kontrol-biasa{
+    background:Canvas;color:CanvasText;
+    border:1px solid ButtonText;box-shadow:none;
+    forced-color-adjust:none}
+  .overlay-save-row:focus{outline-color:Highlight}}
