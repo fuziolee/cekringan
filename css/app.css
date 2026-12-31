@@ -4812,3 +4812,56 @@ select[aria-invalid="true"]:focus{
   .kontrol-cbtn.active *,.kontrol-cbtn.active-state *{
     color:HighlightText}
 }
+
+/* v260 Warna Subathon (user 2026-12-31): jam ikut warna
+   aksen murni, judul bukan aksen. Judul teks biasa putih
+   di Kartu gelap; Tulisan saja putih bertepi gelap supaya
+   terbaca di latar terang maupun gelap. Berlaku contoh
+   panel, Tes, overlay asli (subathonHtml sama), dan jam
+   Kontrol Live. Aksen ekstrem: jam bertepi lawan tanpa
+   mengganti warna aksen pilihan streamer. */
+.subathon-card .subathon-title,
+.subathon-card.alert-bentuk-tulisan .subathon-title{
+  color:#fff}
+.subathon-card.aksen-ekstrem-gelap .subathon-title,
+.subathon-card.aksen-ekstrem-terang .subathon-title{
+  text-shadow:none}
+.subathon-card.alert-bentuk-tulisan.aksen-ekstrem-gelap
+  .subathon-title,
+.subathon-card.alert-bentuk-tulisan.aksen-ekstrem-terang
+  .subathon-title{
+  text-shadow:0 1px 2px rgba(0,0,0,.9),
+    0 0 6px rgba(0,0,0,.85),0 2px 14px rgba(0,0,0,.65)}
+.subathon-card b,
+.kontrol-timer-big,
+:root[data-theme="gelap"] .kontrol-timer-big{
+  color:var(--alert-accent,var(--accent))}
+.subathon-card.aksen-ekstrem-gelap b{
+  text-shadow:1px 0 0 rgba(255,255,255,.9),
+    -1px 0 0 rgba(255,255,255,.9),
+    0 1px 0 rgba(255,255,255,.9),
+    0 -1px 0 rgba(255,255,255,.9),
+    0 2px 10px rgba(255,255,255,.45)}
+.subathon-card.aksen-ekstrem-terang b{
+  text-shadow:1px 0 0 rgba(17,24,39,.65),
+    -1px 0 0 rgba(17,24,39,.65),
+    0 1px 0 rgba(17,24,39,.65),
+    0 -1px 0 rgba(17,24,39,.65),
+    0 2px 10px rgba(17,24,39,.35)}
+:root[data-theme="gelap"] .kontrol-card.aksen-ekstrem-gelap
+  .kontrol-timer-big{
+  text-shadow:1px 0 0 rgba(255,255,255,.9),
+    -1px 0 0 rgba(255,255,255,.9),
+    0 1px 0 rgba(255,255,255,.9),
+    0 -1px 0 rgba(255,255,255,.9)}
+:root:not([data-theme="gelap"])
+  .kontrol-card.aksen-ekstrem-terang .kontrol-timer-big{
+  text-shadow:1px 0 0 rgba(17,24,39,.75),
+    -1px 0 0 rgba(17,24,39,.75),
+    0 1px 0 rgba(17,24,39,.75),
+    0 -1px 0 rgba(17,24,39,.75)}
+@media(forced-colors:active){
+  .subathon-card .subathon-title,.subathon-card b,
+  .kontrol-timer-big{
+    color:CanvasText;text-shadow:none}
+}
