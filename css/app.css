@@ -1,4 +1,4 @@
-/* Cekringan v269 — Overlay Subathon cek8 + gaya jam seleksi 6. */
+/* Cekringan v270 — Overlay Subathon cek9. */
 :root{
   --accent:#f97316;--accent-dark:#ea580c;--ink:#14213d;--muted:#52627a;
   --line:#e4e9f2;--bg:#eef2f7;--soft:#fff7ed;--soft-line:#fed7aa;
@@ -5307,3 +5307,73 @@ select[aria-invalid="true"]:focus{
   #overlay-panel-subathon .subathon-preview-head span{
     margin-left:auto;overflow:visible;
     text-overflow:clip}}
+
+/* v270 Overlay Subathon cek9: forced-colors judul/digit
+   terbaca, Minimal contoh panel berpanggung gelap,
+   aksen ekstrem gelap bertepi lawan di kotak gelap,
+   Pil Kontrol HP jam ekstrem menyusut di kapsul,
+   overlay pendek Buka kartu terbaca Pil tetap kapsul,
+   kepala pratinjau HP selebar kartu. */
+#overlay-panel-subathon .subathon-preview-stage:has(
+  .subathon-gaya-minimal){
+  background:linear-gradient(160deg,#1e293b,#0f172a);
+  border-radius:16px;padding:14px 10px}
+.subathon-card.subathon-gaya-minimal .milestone-catatan{
+  background:rgba(15,23,42,.88);color:#fff;
+  padding:4px 8px;border-radius:8px}
+.aksen-ekstrem-gelap .subathon-clock-text,
+.aksen-ekstrem-gelap .subathon-flip-face,
+.kontrol-card.aksen-ekstrem-gelap
+  .kontrol-timer-big.subathon-gaya-neon .subathon-clock-text,
+.kontrol-card.aksen-ekstrem-gelap
+  .kontrol-timer-big.subathon-gaya-pil .subathon-clock-text,
+.kontrol-card.aksen-ekstrem-gelap
+  .kontrol-timer-big.subathon-gaya-bar .subathon-clock-text{
+  text-shadow:1px 0 0 rgba(255,255,255,.9),
+    -1px 0 0 rgba(255,255,255,.9),
+    0 1px 0 rgba(255,255,255,.9),
+    0 -1px 0 rgba(255,255,255,.9),
+    0 2px 10px rgba(255,255,255,.45)}
+.kontrol-timer-big.subathon-jam-panjang{font-size:38px}
+.kontrol-timer-big.subathon-jam-sangat-panjang{font-size:29px}
+.kontrol-timer-big.subathon-gaya-pil{
+  max-width:100%;box-sizing:border-box}
+@media(max-width:700px){
+  .kontrol-timer-big.subathon-jam-panjang{font-size:32px}
+  .kontrol-timer-big.subathon-jam-sangat-panjang{
+    font-size:23px}
+  .kontrol-timer-big.subathon-gaya-pil{
+    padding-left:18px;padding-right:18px}
+  #overlay-panel-subathon .subathon-preview-head{
+    width:min(var(--subathon-preview-lebar),100%);
+    flex-wrap:wrap}
+  #overlay-panel-subathon .subathon-preview-head span{
+    margin-left:auto;white-space:normal;overflow:visible;
+    text-overflow:clip;text-align:right}}
+.overlay-stage.overlay-pendek
+  .subathon-card.subathon-gaya-buka-kartu{
+  width:min(420px,calc(100% - 24px))}
+.overlay-stage.overlay-pendek
+  .subathon-card.subathon-gaya-buka-kartu .subathon-clock{
+  font-size:30px}
+.overlay-stage.overlay-sangat-pendek
+  .subathon-card.subathon-gaya-buka-kartu{
+  width:min(380px,calc(100% - 24px))}
+.overlay-stage.overlay-sangat-pendek
+  .subathon-card.subathon-gaya-buka-kartu .subathon-clock{
+  font-size:25px}
+.overlay-stage.overlay-pendek .subathon-card.subathon-gaya-pil,
+.overlay-stage.overlay-sangat-pendek
+  .subathon-card.subathon-gaya-pil{border-radius:999px}
+@media(forced-colors:active){
+  .subathon-card .subathon-title,
+  .subathon-card[class*="subathon-gaya-"] .subathon-title,
+  .subathon-flip-face,.subathon-flip-colon,
+  .subathon-clock,.subathon-clock-text{
+    color:CanvasText;text-shadow:none}
+  .subathon-card.subathon-gaya-minimal .milestone-catatan{
+    background:Canvas;color:CanvasText;
+    border:1px solid ButtonText}}
+#overlay-panel-subathon .subathon-preview-head{flex-wrap:wrap}
+#overlay-panel-subathon .subathon-preview-head span{
+  white-space:normal;overflow:visible;text-overflow:clip}
