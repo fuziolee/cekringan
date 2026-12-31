@@ -5647,3 +5647,8 @@ select[aria-invalid="true"]:focus{
 @media(prefers-reduced-motion:reduce){
   .held-card,.alert-card.held-card-continuous,
   .song-notice.held-card-continuous{transition:none}}
+
+/* Pesan gift lagu putih jelas: contoh = Tes = overlay asli. */
+.song-notice .song-pesan,
+.contoh-notice>span:not(.contoh-judul-lagu):not(.manual-link){
+  color:#fff;font-weight:700}
