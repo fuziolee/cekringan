@@ -1,3 +1,6 @@
+// v297 Pendukung: teks penjelasan di bawah
+// submenu Gift/Blokir/Laporan dihapus; teks inti
+// kartu/detail tetap.
 // v294 Pendukung cek2: konfirmasi Blokir di atas popup,
 // nama file mutasi HP320, layar pendek Laporkan bisa
 // digeser, kartu gift tidak terjepit nominal, Detail HP
@@ -9059,8 +9062,7 @@ pages.pendukung=function(contoh=false){
   return `${contoh?`<div class="label">${T('data contoh','example data')}</div>`:''}${modeUjiHtml(store)}
   <section class="card"><h1 class="page-title">${T('Pendukung','Supporters')}</h1>
     <div class="overlay-tabs pendukung-tabs" role="tablist" aria-label="${T('Sub menu Pendukung','Supporters submenu')}">${tabBtn('gift','Gift')}${tabBtn('blokir',T('Blokir','Blocks'))}${tabBtn('laporan',T('Laporan','Reports'))}</div>
-    ${panel('gift',`<p>${T('Gift, pengirim, nominal, pesan, dan status video/pesan/lagu. Email yang disembunyikan penonton tidak ditampilkan.','Gifts, senders, amounts, messages, and video/message/song status. Viewer-hidden emails are not shown.')}</p>
-    ${rows.length?`<p class="hint pendukung-putar-hint">${T('Putar ulang tampil lagi di overlay penonton, tidak menambah Milestone/Subathon.','Replay shows again on the viewer overlay, without adding to Milestone/Subathon.')}</p><div class="pendukung-daftar">`+rows.map(r=>`<div class="pendukung-item"><div class="row pendukung-row"><b class="pendukung-judul">${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(r.name,store.account.language))}${r.nameNote?` <span class="hint">(${esc(en?(r.nameNote.includes('emoji')?'old name contains emoji, not valid':'name not readable'):r.nameNote)})</span>`:r.anonymous&&r.name!=='Anonim'?` <span class="hint">(${T('tampil Someone','shown as Someone')})</span>`:''}</b><b class="pendukung-nominal">${rp(r.amount,store.account.language)}</b><span class="pendukung-meta">${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
+    ${panel('gift',`${rows.length?`<div class="pendukung-daftar">`+rows.map(r=>`<div class="pendukung-item"><div class="row pendukung-row"><b class="pendukung-judul">${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(r.name,store.account.language))}${r.nameNote?` <span class="hint">(${esc(en?(r.nameNote.includes('emoji')?'old name contains emoji, not valid':'name not readable'):r.nameNote)})</span>`:r.anonymous&&r.name!=='Anonim'?` <span class="hint">(${T('tampil Someone','shown as Someone')})</span>`:''}</b><b class="pendukung-nominal">${rp(r.amount,store.account.language)}</b><span class="pendukung-meta">${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
       ${r.title&&r.title.trim().toLowerCase()!==String(r.message||'').trim().toLowerCase()?`<span class="hint">${esc(r.title)}</span><br>`:''}<span class="hint">${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span>${r.messageNote||r.titleNote?`<br><span class="error">${esc(en?'Old data contains emoji, not valid':[r.messageNote,r.titleNote].filter(Boolean).join(' · '))}</span>`:''}</span></div>
       <div class="pendukung-aksi"><button class="btn ghost btn-small" type="button" data-pendukung-detail="${esc(r.id)}" aria-haspopup="dialog" aria-controls="pendukung-detail-popup">${T('Detail','Details')}</button><button class="btn btn-small" type="button" data-pendukung-putar-ulang="${esc(r.id)}" ${r.canReplay?'':'disabled'}>${T('Putar ulang','Replay')}</button></div>${r.canReplay?'':`<span class="hint pendukung-putar-alasan">${r.statusRaw==='ditahan'?T('Gift besar belum disetujui, tidak bisa diputar ulang.','Large gift not approved yet, cannot be replayed.'):T('Gift ditolak/dilaporkan, tidak bisa diputar ulang.','Rejected/reported gift cannot be replayed.')}</span>`}
       <template data-pendukung-detail-template="${esc(r.id)}" data-can-replay="${r.canReplay?'1':'0'}" data-streamer-blocked="${r.streamerBlocked?'1':'0'}" data-report-status="${r.report?esc(r.report.status):''}" data-has-email="${r.payerEmail?'1':'0'}">${pendukungDetailHtml({...r,status:en?(statusEn[r.status]||r.status):r.status},en,T)}</template></div>`).join('')+`</div>`
@@ -9087,12 +9089,9 @@ pages.pendukung=function(contoh=false){
       </div>
     </div>`
     :`<p>${T('Belum ada gift tercatat.','No gifts recorded yet.')}</p>`}`)}
-    ${panel('blokir',`<p>${T('Blokir hanya untuk streamer ini dan bisa dibuka lagi. Banned platform terpisah dan tidak bisa dibuka streamer.','Blocks are only for this streamer and can be undone. Platform bans are separate and cannot be undone by the streamer.')}</p>
-      ${daftarBlokir(T('Diblokir streamer ini','Blocked by this streamer'),store.streamerBlockedEmails||[],true)}
+    ${panel('blokir',`${daftarBlokir(T('Diblokir streamer ini','Blocked by this streamer'),store.streamerBlockedEmails||[],true)}
       ${daftarBlokir(T('Banned platform','Platform banned'),store.blockedEmails||[])}`)}
-    ${panel('laporan',`<p>${T('Status Menunggu admin, tidak langsung banned. Laporan tersimpan lokal, server admin belum live.','Status Waiting for admin, not an instant ban. Reports are stored locally, the admin server is not live yet.')}</p>
-      ${daftarLaporan}
-      <p class="hint">${T('Bukti ditolak/dilaporkan palsu disimpan 30 hari untuk admin, lalu dihapus.','Rejected or reported fake proof is kept 30 days for admin, then deleted.')}</p>`)}
+    ${panel('laporan',`${daftarLaporan}`)}
   </section>`;
 };
 pages.admin=function(contoh=false){
