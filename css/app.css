@@ -7450,3 +7450,18 @@ button.profil-foto-kepala{border:0;padding:0;background:none;
   .profil-foto-hasil .error{background:Canvas;
     border-color:CanvasText;color:CanvasText}
 }
+
+/* v308 Akun Profil: label tetap satu baris, nilai panjang
+   yang menyesuaikan (membungkus di kanan) tanpa
+   menyempitkan label. Nilai kosong Belum diisi redup,
+   bukan tampil seperti data asli. Hanya Akun. */
+.profil-akun-isi .row{flex-wrap:nowrap}
+.profil-akun-isi .row>span:first-child{flex:0 0 auto;
+  white-space:nowrap}
+.profil-akun-isi .row>b{flex:1 1 auto;min-width:0;
+  margin-left:auto;text-align:right;overflow-wrap:anywhere}
+.profil-akun-isi .row>b.profil-akun-kosong{color:var(--muted);
+  font-weight:600}
+@media(forced-colors:active){
+  .profil-akun-isi .row>b.profil-akun-kosong{color:GrayText}
+}
