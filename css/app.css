@@ -7023,3 +7023,59 @@ body.pendukung-popup-terbuka{overflow:hidden}
   .pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
     padding-bottom:10px}
 }
+
+/* v298 Pendukung cek4: 5 temuan tampilan. Hanya
+   Pendukung; tampilan bagus lain tidak diutak-atik,
+   kolom tetap rapat standar. */
+/* 4 Kartu Gift sebaris: tombol Detail/Putar ulang
+   rata bawah, alasan mati di atas tombol. */
+.pendukung-item{height:100%}
+.pendukung-item .pendukung-aksi{margin-top:auto}
+.pendukung-putar-alasan{margin-top:0}
+/* 1+2+3 Popup: isi detail yang menyusut/digeser,
+   area aksi dan teks bawah tombol tidak terpotong. */
+.pendukung-popup-isi{min-height:0}
+.pendukung-popup-aksi{flex:none;overflow:visible}
+.pendukung-popup-aksi .hint{line-height:1.45}
+.pendukung-popup:has(.pendukung-lapor:not([hidden]))
+  .pendukung-popup-isi{flex:0 1 auto;max-height:32dvh;
+  min-height:0}
+.pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+  flex:1 1 auto;min-height:0;overflow:hidden}
+.pendukung-lapor:not([hidden]){flex:1 1 auto;min-height:0}
+.pendukung-lapor-isi{flex:1 1 auto;min-height:0;
+  overflow-y:auto;padding-bottom:8px;scroll-padding-bottom:8px}
+.pendukung-lapor-isi>*{scroll-margin-bottom:8px}
+.pendukung-lapor-tombol{flex:none}
+/* 1 Upload dan Belum ada file rapat sebaris;
+   nama file panjang tetap membungkus di dalam popup. */
+.pendukung-mutasi-baris{flex-wrap:wrap;align-items:center}
+.pendukung-mutasi-nama{flex:1 1 0;min-width:0;line-height:1.35}
+/* 5 Gelap: Kirim laporan mati terbaca jelas. */
+:root[data-theme="gelap"] .pendukung-lapor-tombol .btn:disabled{
+  background:#334155;border-color:#475569;color:#e2e8f0;opacity:1}
+@media(max-width:700px){
+  /* 1 Tanda geser jelas di HP saat Laporkan terbuka. */
+  .pendukung-lapor-geser{display:block;flex:none;
+    color:#c2410c;font-weight:700}
+  :root[data-theme="gelap"] .pendukung-lapor-geser{color:#fdba74}
+  .pendukung-popup:has(.pendukung-lapor:not([hidden]))
+    .pendukung-popup-isi{max-height:24dvh}
+}
+@media(max-height:560px){
+  /* 2 Layar pendek: detail menyusut, penjelasan
+     Lainnya utuh terlihat sesudah digeser. */
+  .pendukung-popup:has(.pendukung-lapor:not([hidden]))
+    .pendukung-popup-isi{max-height:64px;min-height:0}
+  .pendukung-lapor-isi{min-height:0}
+  .pendukung-lapor .pendukung-alasan textarea{min-height:64px}
+}
+.pendukung-popup-aksi .pendukung-mutasi-nama{
+  flex:1 1 0;min-width:0;margin-top:0}
+/* v298 tampil Someone rapat dekat atasnya: kartu
+   di bawah Pesan dari, Detail di bawah Nama asli.
+   Email di bawah tampil Someone diberi ruang sedikit. */
+.pendukung-someone-kartu{display:block;
+  margin-top:-6px;margin-bottom:3px;line-height:1.2}
+.pendukung-someone-detail{display:block;
+  margin-top:-2px;line-height:1.2}
