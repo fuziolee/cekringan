@@ -1,3 +1,9 @@
+// v294 Pendukung cek2: konfirmasi Blokir di atas popup,
+// nama file mutasi HP320, layar pendek Laporkan bisa
+// digeser, kartu gift tidak terjepit nominal, Detail HP
+// nilai lebar, daftar bawah satu email satu baris +
+// jumlah + laporan jelas, penjelasan Lainnya ada
+// keterangan/hitungan, Putar ulang mati alasannya tampil.
 // v293 Pendukung: tiap gift satu kolom/kartu sendiri,
 // detail popup mengambang, Putar ulang ke overlay
 // penonton lewat antrean yang sama, dan tombol
@@ -204,6 +210,8 @@ const TABS = [
 let activeTab = 'teks';
 let kontrolTab = 'video';
 let overlayTab = 'umum';
+let pendukungTab = 'gift';
+const PENDUKUNG_TABS=['gift','blokir','laporan'];
 // v211 Satu sumber daftar tab Overlay: alamat ?tab= tidak
 // sah jatuh ke Umum, bukan panel kosong.
 const OVERLAY_TABS=['umum','teks','video','lagu','milestone','subathon'];
@@ -8842,7 +8850,14 @@ function langgananHtml(store){
 // v213 Email panjang Pendukung: titik pecah sesudah @,
 // bukan tengah kata sebelum @.
 function pendukungEmailHtml(email){
-  return `<span class="pendukung-email">${esc(email).replace('@','@<wbr>')}</span>`;
+  // v294 Pecah sesudah @ dan titik, bukan tengah kata.
+  return `<span class="pendukung-email">${esc(email)
+    .replace('@','@<wbr>').replace(/\./g,'.<wbr>')}</span>`;
+}
+function pendukungLinkHtml(link){
+  // v294 Link pecah sesudah / ? & =, bukan tengah kata.
+  return esc(link).replace(/([/?=])/g,'$1<wbr>')
+    .replace(/(&amp;)/g,'$1<wbr>');
 }
 // v293 Detail gift Pendukung di popup: tanggal jam, nominal
 // gift dan nominal dibayar unik, email, nama asli
@@ -8857,7 +8872,7 @@ function pendukungDetailHtml(r,en,T){
   const unik=r.total!==null&&r.total>r.amount
     ?r.total-r.amount:null;
   const linkHtml=link=>link
-    ?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(link)}</a>`:'-';
+    ?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${pendukungLinkHtml(link)}</a>`:'-';
   const besar=r.heldAt||r.approvedAt
     ?T('pernah ditahan, sudah disetujui','was held, approved')
     :r.statusRaw==='ditahan'
@@ -8898,12 +8913,21 @@ pages.pendukung=function(contoh=false){
     'video gagal diputar':'video failed to play','gagal ditampilkan':'failed to show',
     'ditahan, menunggu persetujuan':'held, awaiting approval',
     'dilaporkan tidak masuk':'reported, money not received'};
+  if(!PENDUKUNG_TABS.includes(pendukungTab)) pendukungTab='gift';
+  const tabBtn=(id,label)=>`<button type="button" id="pendukung-tab-${id}" class="${pendukungTab===id?'active':''}" data-pendukung-tab="${id}" role="tab" aria-selected="${pendukungTab===id}" aria-controls="pendukung-panel-${id}" tabindex="${pendukungTab===id?'0':'-1'}">${label}</button>`;
+  const panel=(id,inner)=>`<div class="pendukung-panel" id="pendukung-panel-${id}" role="tabpanel" aria-labelledby="pendukung-tab-${id}" ${pendukungTab===id?'':'hidden'}>${inner}</div>`;
+  const alasanLabel=a=>a==='uang-tidak-masuk'?T('uang tidak masuk','money not received'):a==='lainnya'?T('lainnya','other'):T('bukti palsu','fake proof');
+  const statusLabel=st=>st==='terbukti'?T('terbukti, banned platform','proven, platform banned'):st==='ditolak'?T('ditolak admin','rejected by admin'):T('Menunggu admin','Waiting for admin');
+  const laporan=store.giftReports||[];
+  const daftarBlokir=(judul,emails,bisaBuka=false)=>`<div class="pendukung-bawah"><p><b>${judul} (${emails.length})</b></p>${emails.length?`<ul class="pendukung-bawah-daftar pendukung-blokir-daftar">${emails.map((e,i)=>`<li><span class="pendukung-blokir-email">${store.blockedEmailsHidden.includes(e)?T('disembunyikan','hidden'):pendukungEmailHtml(e)}</span>${bisaBuka?`<button class="btn ghost btn-small" type="button" data-pendukung-buka-blokir="${i}">${T('Buka blokir','Unblock')}</button>`:''}</li>`).join('')}</ul>`:`<p class="hint">${T('belum ada','none yet')}</p>`}</div>`;
+  const daftarLaporan=`<div class="pendukung-bawah"><p><b>${T('Laporan admin','Admin reports')} (${laporan.length})</b></p>${laporan.length?`<ul class="pendukung-bawah-daftar">${laporan.map(rep=>{const g=rows.find(r=>String(r.id)===String(rep.giftId));const giftLabel=g?`${g.tab==='lagu'?T('Lagu','Song'):g.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(g.name,store.account.language))} · ${rp(g.amount,store.account.language)}`:T('Gift','Gift');const emailLabel=g?pendukungEmailHtml(en&&g.email==='disembunyikan'?'hidden':g.email):(rep.email&&!store.blockedEmailsHidden.includes(rep.email)?pendukungEmailHtml(rep.email):T('disembunyikan','hidden'));return `<li>${giftLabel}<br><span class="hint">${emailLabel} · ${alasanLabel(rep.reason)} · ${statusLabel(rep.status)}</span></li>`;}).join('')}</ul>`:`<p class="hint">${T('belum ada','none yet')}</p>`}</div>`;
   return `${contoh?`<div class="label">${T('data contoh','example data')}</div>`:''}
   <section class="card"><h1 class="page-title">${T('Pendukung','Supporters')}</h1>
-    <p>${T('Gift, pengirim, nominal, pesan, dan status video/pesan/lagu. Email yang disembunyikan penonton tidak ditampilkan.','Gifts, senders, amounts, messages, and video/message/song status. Viewer-hidden emails are not shown.')}</p>
-    ${rows.length?`<p class="hint pendukung-putar-hint">${T('Putar ulang tampil lagi di overlay penonton, tidak menambah Milestone/Subathon.','Replay shows again on the viewer overlay, without adding to Milestone/Subathon.')}</p><div class="pendukung-daftar">`+rows.map(r=>`<div class="pendukung-item"><div class="row pendukung-row"><span><b>${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(r.name,store.account.language))}</b>${r.nameNote?` <span class="hint">(${esc(en?(r.nameNote.includes('emoji')?'old name contains emoji, not valid':'name not readable'):r.nameNote)})</span>`:r.anonymous&&r.name!=='Anonim'?` <span class="hint">(${T('tampil Someone','shown as Someone')})</span>`:''} · ${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
-      ${r.title&&r.title.trim().toLowerCase()!==String(r.message||'').trim().toLowerCase()?`<span class="hint">${esc(r.title)}</span><br>`:''}<span class="hint">${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span>${r.messageNote||r.titleNote?`<br><span class="error">${esc(en?'Old data contains emoji, not valid':[r.messageNote,r.titleNote].filter(Boolean).join(' · '))}</span>`:''}</span><b class="pendukung-nominal">${rp(r.amount,store.account.language)}</b></div>
-      <div class="pendukung-aksi"><button class="btn ghost btn-small" type="button" data-pendukung-detail="${esc(r.id)}" aria-haspopup="dialog" aria-controls="pendukung-detail-popup">${T('Detail','Details')}</button><button class="btn btn-small" type="button" data-pendukung-putar-ulang="${esc(r.id)}" ${r.canReplay?'':'disabled title="'+T('Gift belum disetujui/ditolak tidak bisa diputar ulang.','Unapproved/rejected gifts cannot be replayed.')+'"'}>${T('Putar ulang','Replay')}</button></div>
+    <div class="overlay-tabs pendukung-tabs" role="tablist" aria-label="${T('Sub menu Pendukung','Supporters submenu')}">${tabBtn('gift','Gift')}${tabBtn('blokir',T('Blokir','Blocks'))}${tabBtn('laporan',T('Laporan','Reports'))}</div>
+    ${panel('gift',`<p>${T('Gift, pengirim, nominal, pesan, dan status video/pesan/lagu. Email yang disembunyikan penonton tidak ditampilkan.','Gifts, senders, amounts, messages, and video/message/song status. Viewer-hidden emails are not shown.')}</p>
+    ${rows.length?`<p class="hint pendukung-putar-hint">${T('Putar ulang tampil lagi di overlay penonton, tidak menambah Milestone/Subathon.','Replay shows again on the viewer overlay, without adding to Milestone/Subathon.')}</p><div class="pendukung-daftar">`+rows.map(r=>`<div class="pendukung-item"><div class="row pendukung-row"><b class="pendukung-judul">${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(r.name,store.account.language))}${r.nameNote?` <span class="hint">(${esc(en?(r.nameNote.includes('emoji')?'old name contains emoji, not valid':'name not readable'):r.nameNote)})</span>`:r.anonymous&&r.name!=='Anonim'?` <span class="hint">(${T('tampil Someone','shown as Someone')})</span>`:''}</b><b class="pendukung-nominal">${rp(r.amount,store.account.language)}</b><span class="pendukung-meta">${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
+      ${r.title&&r.title.trim().toLowerCase()!==String(r.message||'').trim().toLowerCase()?`<span class="hint">${esc(r.title)}</span><br>`:''}<span class="hint">${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span>${r.messageNote||r.titleNote?`<br><span class="error">${esc(en?'Old data contains emoji, not valid':[r.messageNote,r.titleNote].filter(Boolean).join(' · '))}</span>`:''}</span></div>
+      <div class="pendukung-aksi"><button class="btn ghost btn-small" type="button" data-pendukung-detail="${esc(r.id)}" aria-haspopup="dialog" aria-controls="pendukung-detail-popup">${T('Detail','Details')}</button><button class="btn btn-small" type="button" data-pendukung-putar-ulang="${esc(r.id)}" ${r.canReplay?'':'disabled'}>${T('Putar ulang','Replay')}</button></div>${r.canReplay?'':`<span class="hint pendukung-putar-alasan">${r.statusRaw==='ditahan'?T('Gift besar belum disetujui, tidak bisa diputar ulang.','Large gift not approved yet, cannot be replayed.'):T('Gift ditolak/dilaporkan, tidak bisa diputar ulang.','Rejected/reported gift cannot be replayed.')}</span>`}
       <template data-pendukung-detail-template="${esc(r.id)}" data-can-replay="${r.canReplay?'1':'0'}" data-streamer-blocked="${r.streamerBlocked?'1':'0'}" data-report-status="${r.report?esc(r.report.status):''}" data-has-email="${r.payerEmail?'1':'0'}">${pendukungDetailHtml({...r,status:en?(statusEn[r.status]||r.status):r.status},en,T)}</template></div>`).join('')+`</div>`
     +`<div class="pendukung-popup-latar" data-pendukung-popup hidden>
       <div class="pendukung-popup" id="pendukung-detail-popup" role="dialog" aria-modal="true" aria-labelledby="pendukung-detail-judul">
@@ -8912,12 +8936,14 @@ pages.pendukung=function(contoh=false){
         <div class="pendukung-popup-aksi">
           <div class="pendukung-popup-tombol"><button class="btn ghost btn-small" type="button" data-pendukung-blokir="">${T('Blokir','Block')}</button><button class="btn ghost btn-small pendukung-laporkan" type="button" data-pendukung-laporkan="">${T('Laporkan','Report')}</button><button class="btn ghost btn-small" type="button" data-pendukung-popup-tutup>${T('Tutup','Close')}</button></div>
           <div class="pendukung-lapor" data-pendukung-lapor hidden>
+            <div class="pendukung-lapor-isi">
             <label class="pendukung-alasan"><span>${T('Alasan laporan','Report reason')} <i class="tanda-wajib">*</i></span><select data-pendukung-alasan><option value="bukti-palsu">${T('Bukti palsu','Fake proof')}</option><option value="uang-tidak-masuk">${T('Uang tidak masuk','Money not received')}</option><option value="lainnya">${T('Lainnya','Other')}</option></select></label>
-            <label class="pendukung-alasan" data-pendukung-penjelasan-wrap hidden><span>${T('Penjelasan laporan','Report explanation')} <i class="tanda-wajib">*</i></span><textarea data-pendukung-penjelasan rows="3" maxlength="500" placeholder="${T('Jelaskan masalahnya','Explain the problem')}"></textarea></label>
+            <label class="pendukung-alasan" data-pendukung-penjelasan-wrap hidden><span>${T('Penjelasan laporan','Report explanation')} <i class="tanda-wajib">*</i></span><textarea data-pendukung-penjelasan rows="3" maxlength="500" placeholder="${T('Jelaskan masalahnya','Explain the problem')}" aria-describedby="pendukung-penjelasan-hint"></textarea><span class="hint" id="pendukung-penjelasan-hint" data-pendukung-penjelasan-hint>${T('Minimal 10 huruf','At least 10 characters')} · 0/500</span></label>
             <div class="pendukung-alasan"><span><span data-pendukung-mutasi-label>${T('Screenshot mutasi rekening/e-wallet','Bank/e-wallet statement screenshot')}</span> <i data-pendukung-mutasi-tanda class="tanda-opsional">○</i></span>
               <div class="pendukung-mutasi-baris"><button class="btn ghost btn-small" type="button" data-pendukung-mutasi-pilih>${T('Upload','Upload')}</button><span class="hint pendukung-mutasi-nama" data-pendukung-mutasi-nama>${T('Belum ada file','No file yet')}</span><button class="btn ghost btn-small" type="button" data-pendukung-mutasi-hapus hidden>${T('Hapus','Delete')}</button></div>
               <input type="file" accept="image/*" data-pendukung-mutasi hidden>
               <span class="hint" data-pendukung-mutasi-hint>${T('Boleh dilampirkan untuk Bukti palsu.','Optional for Fake proof.')}</span>
+            </div>
             </div>
             <div class="pendukung-lapor-tombol"><button class="btn btn-small" type="button" data-pendukung-kirim-laporan="">${T('Kirim laporan','Send report')}</button><button class="btn ghost btn-small" type="button" data-pendukung-batal-laporan>${T('Batal','Cancel')}</button></div>
           </div>
@@ -8925,14 +8951,13 @@ pages.pendukung=function(contoh=false){
         </div>
       </div>
     </div>`
-    :`<p>${T('Belum ada gift tercatat.','No gifts recorded yet.')}</p>`}
-  </section>
-  <section class="card"><h2>${T('Blokir dan laporan','Blocks and reports')}</h2>
-    <p>${T('Blokir dan Laporkan ada di popup Detail tiap gift. Blokir hanya untuk streamer ini dan bisa dibuka lagi. Laporkan ke admin dengan alasan, penjelasan untuk Lainnya, dan screenshot mutasi rekening/e-wallet streamer (wajib untuk Uang tidak masuk), status Menunggu admin, tidak langsung banned; terbukti banned platform, tidak terbukti ditolak. Laporan tersimpan lokal, server admin belum live.','Block and Report are in each gift Details popup. Block is only for this streamer and can be undone. Report goes to admin with a reason, an explanation for Other, and your bank/e-wallet statement screenshot (required for Money not received), status Waiting for admin, not an instant ban; proven means platform ban, unproven means rejected. Reports are stored locally, the admin server is not live yet.')}</p>
-    <p>${T('Diblokir streamer ini','Blocked by this streamer')}: <b>${(store.streamerBlockedEmails||[]).length?store.streamerBlockedEmails.map(e=>store.blockedEmailsHidden.includes(e)?T('disembunyikan','hidden'):pendukungEmailHtml(e)).join(', '):T('belum ada','none yet')}</b></p>
-    <p>${T('Laporan admin','Admin reports')}: <b>${(store.giftReports||[]).length?store.giftReports.map(r=>esc(r.status==='terbukti'?T('terbukti, banned platform','proven, platform banned'):r.status==='ditolak'?T('ditolak admin','rejected by admin'):T('Menunggu admin','Waiting for admin'))).join(', '):T('belum ada','none yet')}</b></p>
-    <p>${T('Banned platform','Platform banned')}: <b>${store.blockedEmails.length?store.blockedEmails.map(e=>store.blockedEmailsHidden.includes(e)?T('disembunyikan','hidden'):pendukungEmailHtml(e)).join(', '):T('belum ada','none yet')}</b></p>
-    <p class="hint">${T('Gambar bukti cocok langsung dihapus, web menyimpan nomor referensi dan hasil pemeriksaan. Bukti ditolak atau dilaporkan palsu disimpan 30 hari untuk admin, lalu dihapus.','Matching proof images are deleted immediately; the web stores the reference number and check result. Rejected or reported fake proof is kept 30 days for admin, then deleted.')}</p>
+    :`<p>${T('Belum ada gift tercatat.','No gifts recorded yet.')}</p>`}`)}
+    ${panel('blokir',`<p>${T('Blokir hanya untuk streamer ini dan bisa dibuka lagi. Banned platform terpisah dan tidak bisa dibuka streamer.','Blocks are only for this streamer and can be undone. Platform bans are separate and cannot be undone by the streamer.')}</p>
+      ${daftarBlokir(T('Diblokir streamer ini','Blocked by this streamer'),store.streamerBlockedEmails||[],true)}
+      ${daftarBlokir(T('Banned platform','Platform banned'),store.blockedEmails||[])}`)}
+    ${panel('laporan',`<p>${T('Laporan ke admin dengan alasan, penjelasan untuk Lainnya, dan screenshot mutasi rekening/e-wallet streamer (wajib untuk Uang tidak masuk), status Menunggu admin, tidak langsung banned; terbukti banned platform, tidak terbukti ditolak. Laporan tersimpan lokal, server admin belum live.','Reports go to admin with a reason, an explanation for Other, and your bank/e-wallet statement screenshot (required for Money not received), status Waiting for admin, not an instant ban; proven means platform ban, unproven means rejected. Reports are stored locally, the admin server is not live yet.')}</p>
+      ${daftarLaporan}
+      <p class="hint">${T('Gambar bukti cocok langsung dihapus, web menyimpan nomor referensi dan hasil pemeriksaan. Bukti ditolak atau dilaporkan palsu disimpan 30 hari untuk admin, lalu dihapus.','Matching proof images are deleted immediately; the web stores the reference number and check result. Rejected or reported fake proof is kept 30 days for admin, then deleted.')}</p>`)}
   </section>`;
 };
 pages.admin=function(contoh=false){
@@ -10167,6 +10192,22 @@ function bukaBlokirGiftStreamer(store,id){
     return {ok:false,simpanLokal:false,
       reason:teksGagalSimpanLokal(store.account?.language==='en')}; }
   return {ok:true,email,simpanLokal:true};
+}
+// v294 Buka blokir dari submenu Blokir Pendukung:
+// email dipilih dari daftar streamer ini, banned
+// platform tidak disentuh.
+function bukaBlokirEmailStreamer(store,email){
+  ensureState(store);
+  const bersih=String(email||'').trim().toLowerCase();
+  if(!bersih||!store.streamerBlockedEmails.includes(bersih))
+    return {ok:false,reason:'Email ini tidak diblokir streamer.'};
+  const sebelum=structuredClone(store);
+  store.streamerBlockedEmails=store.streamerBlockedEmails
+    .filter(e=>e!==bersih);
+  if(!saveStore(store)){ pulihkanStoreDariSnapshot(store,sebelum);
+    return {ok:false,simpanLokal:false,
+      reason:teksGagalSimpanLokal(store.account?.language==='en')}; }
+  return {ok:true,email:bersih,simpanLokal:true};
 }
 // v293 Laporkan ke admin: pilih alasan, status
 // Menunggu admin, tidak langsung banned, email tidak
@@ -15872,6 +15913,48 @@ function bind(){
     document.querySelector('.subathon-form')
       ?._perbaruiSubathon?.();
   }));
+  panahTab('[data-pendukung-tab]');
+  document.querySelectorAll('[data-pendukung-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+    tutupKonfirmasiMengambang(false);
+    tutupPemberitahuanMengambang();
+    const rutePendukung=(location.hash.replace('#/','')||'').split('?')[0];
+    if(btn.dataset.pendukungTab!==pendukungTab
+        &&(rutePendukung==='pendukung'||rutePendukung==='pendukung-contoh'))
+      history.pushState(null,'','#/'+rutePendukung+'?tab='+btn.dataset.pendukungTab);
+    pendukungTab=btn.dataset.pendukungTab;
+    document.querySelectorAll('[data-pendukung-tab]').forEach(b=>{
+      const aktif=b.dataset.pendukungTab===pendukungTab;
+      b.classList.toggle('active',aktif);
+      b.setAttribute('aria-selected',String(aktif));
+      b.tabIndex=aktif?0:-1;
+    });
+    document.querySelectorAll('.pendukung-panel').forEach(panelEl=>{
+      panelEl.hidden=panelEl.id!=='pendukung-panel-'+pendukungTab;
+    });
+    geserTabAktif('.pendukung-tabs');
+    requestAnimationFrame(()=>perbaruiPetunjukGeser());
+  }));
+  document.querySelectorAll('[data-pendukung-buka-blokir]').forEach(btn=>btn.addEventListener('click',()=>{
+    const storeAwal=loadStore();
+    const email=(storeAwal.streamerBlockedEmails||[])[Number(btn.dataset.pendukungBukaBlokir)]||'';
+    const enB=storeAwal.account.language==='en';
+    const identitas=storeAwal.blockedEmailsHidden.includes(email)
+      ?(enB?'hidden email':'email disembunyikan'):email;
+    mintaKonfirmasiMengambang(btn,{
+      masihSah:()=>(loadStore().streamerBlockedEmails||[]).includes(email),
+      judul:enB?'Unblock this sender?':'Buka blokir pengirim ini?',
+      pesan:enB?`${identitas} can gift this streamer again.`:`${identitas} bisa gift lagi ke streamer ini.`,
+      ya:enB?'Yes, unblock':'Ya, buka blokir',
+      onYa:()=>{
+        const jangkar=tangkapJangkarPemberitahuan(btn);
+        const hasil=bukaBlokirEmailStreamer(loadStore(),email);
+        render();
+        const en2=loadStore().account.language==='en';
+        tampilkanPemberitahuanMengambang(hasil.ok
+          ?(en2?'Unblocked. They can gift this streamer again.':'Blokir dibuka. Bisa gift lagi ke streamer ini.')
+          :hasil.reason,hasil.ok?'sukses':'gagal',5000,jangkar);
+      }});
+  }));
   document.querySelectorAll('[data-buka-kontrol-tab]').forEach(btn=>
     btn.addEventListener('click',()=>{
       document.querySelector(
@@ -15911,14 +15994,15 @@ function bind(){
     }));
   geserTabAktif('.overlay-tabs');
   geserTabAktif('.kontrol-tabs');
+  geserTabAktif('.pendukung-tabs');
   if(!document.documentElement.dataset.tabAktifResize){
     document.documentElement.dataset.tabAktifResize='1';
     addEventListener('resize',()=>{
-      geserTabAktif('.overlay-tabs'); geserTabAktif('.kontrol-tabs');
+      geserTabAktif('.overlay-tabs'); geserTabAktif('.kontrol-tabs'); geserTabAktif('.pendukung-tabs');
     });
   }
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    geserTabAktif('.overlay-tabs'); geserTabAktif('.kontrol-tabs');
+    geserTabAktif('.overlay-tabs'); geserTabAktif('.kontrol-tabs'); geserTabAktif('.pendukung-tabs');
   }));
   // Contoh alert bergantian otomatis pesan, video, lagu, gift
   // besar; titik di
@@ -16789,8 +16873,16 @@ function bind(){
       ?(enL?'Replace':'Ganti')
       :'Upload';
     if(hapus) hapus.hidden=!pendukungMutasi.name;
-    const penjelasanOk=alasan!=='lainnya'
-      ||String(penjelasan?.value||'').trim().length>=10;
+    const penjelasanPanjang=String(penjelasan?.value||'').trim().length;
+    const penjelasanHint=pendukungPopup.querySelector(
+      '[data-pendukung-penjelasan-hint]');
+    if(penjelasanHint){
+      penjelasanHint.textContent=(enL?'At least 10 characters':'Minimal 10 huruf')
+        +' · '+penjelasanPanjang+'/500';
+      penjelasanHint.classList.toggle('error',
+        alasan==='lainnya'&&penjelasanPanjang>0&&penjelasanPanjang<10);
+    }
+    const penjelasanOk=alasan!=='lainnya'||penjelasanPanjang>=10;
     const mutasiOk=!wajibMutasi
       ||(pendukungMutasi.name&&pendukungMutasi.image.startsWith('data:image/'));
     if(kirim) kirim.disabled=pendukungMutasi.processing||!penjelasanOk||!mutasiOk;
@@ -19674,7 +19766,7 @@ function perbaruiPetunjukGeser(){
   if(typeof document==='undefined') return;
   // v208 Fade petunjuk geser submenu ikut diperbarui saat
   // ukuran layar berubah, bukan hanya saat klik/init.
-  document.querySelectorAll('.overlay-tabs,.kontrol-tabs')
+  document.querySelectorAll('.overlay-tabs,.kontrol-tabs,.pendukung-tabs')
     .forEach(baris=>{
       baris.classList.toggle('geser-kiri',baris.scrollLeft>2);
       baris.classList.toggle('geser-kanan',
@@ -19886,6 +19978,8 @@ function render(){
   const tabQuery=new URLSearchParams((location.hash.split('?')[1]||'')).get('tab');
   if(route==='pengaturan-overlay' && tabQuery)
     overlayTab=OVERLAY_TABS.includes(tabQuery)?tabQuery:'umum';
+  if((route==='pendukung'||route==='pendukung-contoh') && tabQuery)
+    pendukungTab=PENDUKUNG_TABS.includes(tabQuery)?tabQuery:'gift';
   const streamerRoutes=['kontrol','profil','pengaturan','pengaturan-overlay','pendukung','admin'];
   // v188 Halaman utama lama dihapus: alamat utama (dan rute yang
   // tidak dikenal) langsung Masuk/Daftar; yang sudah masuk ke
@@ -19949,6 +20043,9 @@ function render(){
   if(route==='pengaturan-overlay'
       &&location.hash!=='#/pengaturan-overlay?tab='+overlayTab)
     history.replaceState(history.state,'','#/pengaturan-overlay?tab='+overlayTab);
+  if((route==='pendukung'||route==='pendukung-contoh')
+      &&location.hash!=='#/'+route+'?tab='+pendukungTab)
+    history.replaceState(history.state,'','#/'+route+'?tab='+pendukungTab);
   ruteTerakhir=route;
   if(route!=='pengaturan-overlay'){
     // v240 Keluar yang sudah disetujui konfirmasi membuang
@@ -20223,4 +20320,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,laporkanGiftAdmin,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
