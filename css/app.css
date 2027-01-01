@@ -7473,3 +7473,11 @@ button.profil-foto-kepala{border:0;padding:0;background:none;
 @media(forced-colors:active){
   .profil-kepala-teks .profil-kepala-kosong{color:GrayText}
 }
+
+/* v310 Tampilan Bahasa Profil: baris pil sama tinggi
+   baris menu lain 56px web dan HP. Pil tetap 40px
+   mudah dipencet, terpilih oranye. Hanya baris pil. */
+.profil-menu-pil{height:56px;min-height:56px;
+  padding-top:4px;padding-bottom:4px}
+.profil-pil button{min-height:40px;padding-top:0;
+  padding-bottom:0;line-height:1.2}
