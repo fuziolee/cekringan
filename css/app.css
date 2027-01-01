@@ -6565,3 +6565,34 @@ select[aria-invalid="true"]:focus{
   min-height:0;margin-top:4px}
 #overlay-panel-subathon .subathon-preview-note:empty{
   display:none;visibility:visible}
+
+/* v290 Tombol Reset waktu Kontrol Subathon saja
+   (user 2027-01-01): isi tombol terlalu lebar untuk
+   kolomnya, ikon kepotong di HP320 dan teks mepet
+   tepi kanan; HP390 dan lebar 701 juga mepet.
+   Isi tombol ini saja yang disesuaikan supaya
+   tengah dan muat semua lebar; Mulai/Pause,
+   susunan tiga kolom sama lebar, dan tampilan lain
+   yang sudah bagus tidak diutak-atik. */
+.kontrol-sub-grid [data-subathon-reset]{
+  gap:5px;padding:0 10px}
+@media(max-width:860px){
+  .kontrol-sub-grid [data-subathon-reset]{
+    font-size:12px;gap:4px;padding:0 8px}
+  .kontrol-sub-grid [data-subathon-reset] svg{
+    width:13px;height:13px}
+}
+@media(max-width:700px){
+  .kontrol-sub-grid [data-subathon-reset]{
+    font-size:11.5px}
+}
+@media(max-width:360px){
+  .kontrol-sub-grid [data-subathon-reset]{
+    font-size:11px;line-height:1.15;
+    white-space:normal;text-align:center;
+    padding:0 6px}
+  .kontrol-sub-grid [data-subathon-reset] svg{
+    width:12px;height:12px}
+  .kontrol-sub-grid [data-subathon-reset] span{
+    width:min-content;text-align:center}
+}
