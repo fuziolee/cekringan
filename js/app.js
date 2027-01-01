@@ -1,3 +1,6 @@
+// v300 Pendukung fix cek5: judul lagu dan pesan
+// gift di kartu dipisah jelas, judul yang mengulang
+// kepala kartu tidak ditampilkan lagi.
 // v299 Pendukung: label Nama saja di Detail
 // submenu Gift/Blokir/Laporan dihapus; teks inti
 // kartu/detail tetap.
@@ -9038,6 +9041,21 @@ function pendukungDetailHtml(r,en,T){
     ${baris(T('Laporan admin','Admin report'),r.report?(r.report.status==='terbukti'?T('terbukti, banned platform','proven, platform banned'):r.report.status==='ditolak'?T('ditolak admin','rejected by admin'):T('Menunggu admin','Waiting for admin'))+` <span class="hint">(${esc(r.report.reason==='uang-tidak-masuk'?T('uang tidak masuk','money not received'):r.report.reason==='lainnya'?T('lainnya','other'):T('bukti palsu','fake proof'))}${r.report.mutationFileName?` · ${T('mutasi terlampir','statement attached')}`:''}${r.report.explanation?` · ${esc(r.report.explanation)}`:''})</span>`:T('belum dilaporkan','not reported'))}
   </div>`;
 }
+// v300 Judul di kartu Pendukung: kosong bila sama dengan
+// pesan, atau mengulang kepala kartu ("Lagu dari Maya"
+// di bawah kepala yang sama), supaya tidak dobel.
+function pendukungJudulKartu(r,language){
+  const title=String(r.title||'').trim();
+  if(!title) return '';
+  if(title.toLowerCase()
+      ===String(r.message||'').trim().toLowerCase()) return '';
+  const dasar=title.split(' - ')[0].trim().toLowerCase();
+  const nama=[String(r.name||'').trim(),
+    String(namaTampilAnonim(r.name,language)||'').trim()];
+  const kepala=nama.flatMap(n=>[`lagu dari ${n.toLowerCase()}`,
+    `song from ${n.toLowerCase()}`]);
+  return kepala.includes(dasar)?'':title;
+}
 pages.pendukung=function(contoh=false){
   const store=storeUntukHalaman(contoh);
   const rows=supporterHistory(store);
@@ -9062,10 +9080,10 @@ pages.pendukung=function(contoh=false){
   return `${contoh?`<div class="label">${T('data contoh','example data')}</div>`:''}${modeUjiHtml(store)}
   <section class="card"><h1 class="page-title">${T('Pendukung','Supporters')}</h1>
     <div class="overlay-tabs pendukung-tabs" role="tablist" aria-label="${T('Sub menu Pendukung','Supporters submenu')}">${tabBtn('gift','Gift')}${tabBtn('blokir',T('Blokir','Blocks'))}${tabBtn('laporan',T('Laporan','Reports'))}</div>
-    ${panel('gift',`${rows.length?`<div class="pendukung-daftar">`+rows.map(r=>`<div class="pendukung-item"><div class="row pendukung-row"><b class="pendukung-judul">${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(r.name,store.account.language))}${r.nameNote?` <span class="hint">(${esc(en?(r.nameNote.includes('emoji')?'old name contains emoji, not valid':'name not readable'):r.nameNote)})</span>`:''}</b><b class="pendukung-nominal">${rp(r.amount,store.account.language)}</b><span class="pendukung-meta">${r.anonymous&&r.name!=='Anonim'?`<span class="hint pendukung-someone-kartu">(${T('tampil Someone','shown as Someone')})</span>`:''}${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
-      ${r.title&&r.title.trim().toLowerCase()!==String(r.message||'').trim().toLowerCase()?`<span class="hint">${esc(r.title)}</span>`:''}<span class="hint">${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span>${r.messageNote||r.titleNote?`<br><span class="error">${esc(en?'Old data contains emoji, not valid':[r.messageNote,r.titleNote].filter(Boolean).join(' · '))}</span>`:''}</span></div>
+    ${panel('gift',`${rows.length?`<div class="pendukung-daftar">`+rows.map(r=>{const judulMedia=pendukungJudulKartu(r,store.account.language);return `<div class="pendukung-item"><div class="row pendukung-row"><b class="pendukung-judul">${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(r.name,store.account.language))}${r.nameNote?` <span class="hint">(${esc(en?(r.nameNote.includes('emoji')?'old name contains emoji, not valid':'name not readable'):r.nameNote)})</span>`:''}</b><b class="pendukung-nominal">${rp(r.amount,store.account.language)}</b><span class="pendukung-meta">${r.anonymous&&r.name!=='Anonim'?`<span class="hint pendukung-someone-kartu">(${T('tampil Someone','shown as Someone')})</span>`:''}${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
+      ${judulMedia?`<span class="hint pendukung-judul-media">${esc(judulMedia)}</span> · `:''}<span class="hint">${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span>${r.messageNote||r.titleNote?`<br><span class="error">${esc(en?'Old data contains emoji, not valid':[r.messageNote,r.titleNote].filter(Boolean).join(' · '))}</span>`:''}</span></div>
       ${r.canReplay?'':`<span class="hint pendukung-putar-alasan">${r.statusRaw==='ditahan'?T('Gift besar belum disetujui, tidak bisa diputar ulang.','Large gift not approved yet, cannot be replayed.'):T('Gift ditolak/dilaporkan, tidak bisa diputar ulang.','Rejected/reported gift cannot be replayed.')}</span>`}<div class="pendukung-aksi"><button class="btn ghost btn-small" type="button" data-pendukung-detail="${esc(r.id)}" aria-haspopup="dialog" aria-controls="pendukung-detail-popup">${T('Detail','Details')}</button><button class="btn btn-small" type="button" data-pendukung-putar-ulang="${esc(r.id)}" ${r.canReplay?'':'disabled'}>${T('Putar ulang','Replay')}</button></div>
-      <template data-pendukung-detail-template="${esc(r.id)}" data-can-replay="${r.canReplay?'1':'0'}" data-streamer-blocked="${r.streamerBlocked?'1':'0'}" data-report-status="${r.report?esc(r.report.status):''}" data-has-email="${r.payerEmail?'1':'0'}">${pendukungDetailHtml({...r,status:en?(statusEn[r.status]||r.status):r.status},en,T)}</template></div>`).join('')+`</div>`
+      <template data-pendukung-detail-template="${esc(r.id)}" data-can-replay="${r.canReplay?'1':'0'}" data-streamer-blocked="${r.streamerBlocked?'1':'0'}" data-report-status="${r.report?esc(r.report.status):''}" data-has-email="${r.payerEmail?'1':'0'}">${pendukungDetailHtml({...r,status:en?(statusEn[r.status]||r.status):r.status},en,T)}</template></div>`;}).join('')+`</div>`
     +`<div class="pendukung-popup-latar" data-pendukung-popup hidden>
       <div class="pendukung-popup" id="pendukung-detail-popup" role="dialog" aria-modal="true" aria-labelledby="pendukung-detail-judul">
         <div class="pendukung-popup-kepala"><h2 id="pendukung-detail-judul">${T('Detail gift','Gift details')}</h2></div>
