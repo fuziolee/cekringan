@@ -5884,14 +5884,6 @@ select[aria-invalid="true"]:focus{
   .kontrol-timer-big.alert-size-besar .subathon-clock-text{
     font-size:38px}
 }
-@media(max-width:360px){
-  .overlay-stage .subathon-card.alert-size-besar{
-    width:min(284px,calc(100% - 24px));padding:12px 16px}
-  .overlay-stage .subathon-card.alert-size-besar
-    .subathon-title{font-size:18px;line-height:1.25}
-  .overlay-stage .subathon-card.alert-size-besar
-    .subathon-clock{font-size:34px}
-}
 @media(forced-colors:active){
   .kontrol-timer-big.subathon-clock,
   .kontrol-timer-big.subathon-kontrol-biasa{
@@ -6095,3 +6087,69 @@ select[aria-invalid="true"]:focus{
   padding:2px 4px;font-size:7.5px;line-height:1.05}
 .overlay-stage .held-stack.alert-pendek-8 .held-card{
   padding:2px 4px;font-size:7.5px;line-height:1.05}
+
+/* v284 Overlay Subathon cek23 tampilan saja.
+   Contoh=Tes=asli=Kontrol satu kartu yang sama;
+   catatan Tes di bawah kartu; Kontrol judul di dalam
+   latar gaya, pil keadaan tidak menjepit judul,
+   tombol sama lebar, aturan terbaca per baris. */
+.subathon-test-wrap{position:absolute;top:18px;left:50%;
+  transform:translateX(-50%);width:fit-content;
+  max-width:calc(100vw - 24px);display:grid;
+  justify-items:center;gap:8px}
+.subathon-test-wrap .subathon-card{position:relative;
+  top:auto;left:auto;transform:none}
+.subathon-test-note{margin:0;max-width:340px;
+  background:rgba(15,23,42,.92);color:#fff;
+  border-radius:10px;padding:6px 10px;font-size:11.5px;
+  line-height:1.35;text-align:center}
+.kontrol-subathon-head{display:flex;justify-content:flex-end;
+  min-height:28px}
+.kontrol-subathon-card{position:relative;top:auto;left:auto;
+  transform:none;margin:8px auto 0}
+.kontrol-subathon-card.subathon-gaya-minimal,
+.kontrol-subathon-card.subathon-gaya-biasa.alert-bentuk-tulisan{
+  background:linear-gradient(160deg,#1e293b,#0f172a);
+  border-radius:16px;padding:14px 18px}
+.subathon-card .subathon-clock.subathon-jam-panjang{
+  font-size:30px}
+.subathon-card .subathon-clock.subathon-jam-sangat-panjang{
+  font-size:22px}
+.kontrol-timer-rule{display:grid;gap:3px;margin-top:12px;
+  font-size:13.5px;line-height:1.45}
+.kontrol-timer-rule b{font-size:inherit;white-space:nowrap}
+.kontrol-sub-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kontrol-sub-grid .kontrol-cbtn{min-width:0;width:100%}
+@media(max-width:700px){
+  .kontrol-subathon-card.alert-size-kecil{
+    width:min(220px,calc(100vw - 70px))}
+  .kontrol-subathon-card.alert-size-sedang{
+    width:min(240px,calc(100vw - 70px))}
+  .kontrol-subathon-card.alert-size-besar{
+    width:min(260px,calc(100vw - 70px))}
+}
+@media(max-width:360px){
+  .kontrol-sub-grid{gap:6px}
+  .kontrol-sub-grid .kontrol-cbtn{font-size:11px;
+    padding:0 1px;gap:3px;letter-spacing:-.02em}
+  .kontrol-sub-grid .kontrol-cbtn svg{width:12px;height:12px}
+  .kontrol-timer-rule{font-size:13px}
+}
+@media(forced-colors:active){
+  #overlay-panel-subathon
+    .subathon-preview-card.subathon-gaya-neon{
+    background:Canvas;color:CanvasText;
+    border:1px solid ButtonText;box-shadow:none}
+  #overlay-panel-subathon
+    .subathon-preview-card.subathon-gaya-neon
+    .subathon-title,
+  #overlay-panel-subathon
+    .subathon-preview-card.subathon-gaya-neon
+    .subathon-clock-text{color:CanvasText;text-shadow:none}
+  .kontrol-subathon-card.subathon-gaya-minimal,
+  .kontrol-subathon-card.subathon-gaya-biasa.alert-bentuk-tulisan{
+    background:Canvas;color:CanvasText;
+    border:1px solid ButtonText;box-shadow:none}
+  .subathon-test-note{background:Canvas;color:CanvasText;
+    border:1px solid ButtonText}
+}
