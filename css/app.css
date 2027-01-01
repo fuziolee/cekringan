@@ -6612,3 +6612,43 @@ select[aria-invalid="true"]:focus{
   .kontrol-subathon-card.alert-size-besar.subathon-gaya-buka-kartu{
     width:min(380px,100%);max-width:100%}
 }
+
+/* v292 Overlay Subathon cek29 tampilan saja.
+   1 Contoh Buka kartu Besar sisa 100-999 jam (9 huruf)
+   keluar kolom: lebar minimum digit memaksa stage
+   pratinjau melebar melewati form. Stage/kartu/jam
+   dijepit 100% kolom dan boleh menyusut; digit hanya
+   menyempit sebatas perlu, kartu asli/Tes/Kontrol dan
+   contoh yang sudah muat tidak berubah.
+   2 Pil Besar HP judul 17-19 huruf membungkus dua
+   baris tetapi radius 999px jadi elips telur: radius
+   aman 32px khusus HP, web tetap kapsul penuh.
+   3 Catatan Tes HP tinggi 430-460 terpotong bawah
+   layar: baris catatan boleh menyusut dan digulir di
+   dalam batas wrap, kartu Tes tetap di posisi asli.
+   4 Kartu Besar Kontrol keluar isi panel jendela
+   sempit 320-338 (scrollbar klasik): dijepit 100%
+   isi panel seperti Buka kartu; panel yang muat
+   tetap 260px sama asli. Kolom rapat dan tampilan
+   bagus lain tidak diutak-atik. */
+#overlay-panel-subathon .subathon-preview-head,
+#overlay-panel-subathon .subathon-preview-stage,
+#overlay-panel-subathon .subathon-preview-note,
+#overlay-panel-subathon .subathon-preview-card,
+#overlay-panel-subathon .subathon-preview-card
+  .subathon-clock,
+#overlay-panel-subathon .subathon-preview-card
+  .subathon-flip-group{
+  min-width:0;max-width:100%}
+@media(max-width:700px){
+  .subathon-card.alert-size-besar.subathon-gaya-pil.subathon-judul-panjang-hp{
+    border-radius:32px}
+}
+.subathon-test-wrap{
+  grid-template-rows:auto minmax(0,1fr)}
+.subathon-test-note{
+  min-height:0;overflow-y:auto}
+.kontrol-subathon-card{max-width:100%}
+.kontrol-subathon-card .subathon-title,
+.kontrol-subathon-card .subathon-clock{
+  min-width:0;max-width:100%}
