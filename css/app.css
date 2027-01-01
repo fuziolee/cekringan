@@ -6833,3 +6833,101 @@ body.pendukung-popup-terbuka{overflow:hidden}
   .pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
     padding-top:11px}
 }
+
+/* v294 Pendukung cek2 (user 2027-01-01): 8 temuan
+   tampilan. Tampilan bagus lain tidak diutak-atik,
+   kolom tetap rapat standar. */
+/* 1 Konfirmasi Blokir/Buka blokir di atas popup Detail
+   (popup z-index 110), bisa dilihat dan dipencet. */
+.konfirmasi-mengambang{z-index:120}
+/* 4 Kartu gift: judul + nominal baris pertama, email/
+   judul/pesan/status selebar kartu di bawahnya, tidak
+   terjepit nominal. Nominal tetap kanan baris pertama. */
+.pendukung-item .pendukung-row{display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  column-gap:12px;row-gap:4px;align-items:baseline}
+.pendukung-judul{min-width:0;overflow-wrap:break-word}
+.pendukung-meta{grid-column:1/-1;min-width:0;
+  overflow-wrap:break-word;line-height:1.45}
+/* 8 Alasan Putar ulang mati tampil di kartu (HP). */
+.pendukung-putar-alasan{display:block;margin-top:-4px}
+/* 5 Detail HP: label sempit, nilai lebar; email/link
+   pecah di titik wajar, bukan tengah kata. */
+.pendukung-detail-baris>b{overflow-wrap:break-word}
+.pendukung-detail-baris a{overflow-wrap:break-word}
+@media(max-width:700px){
+  .pendukung-detail-baris{grid-template-columns:96px minmax(0,1fr);
+    gap:8px}
+  .pendukung-detail-baris>span{font-size:13px}
+}
+/* 3 Layar pendek: area aksi popup bisa digeser, isi
+   detail tetap kelihatan, Kirim/Batal terjangkau. */
+.pendukung-popup-isi{flex:1 1 auto}
+.pendukung-popup-aksi{flex:0 1 auto;min-height:0;
+  overflow-y:auto;overscroll-behavior:contain}
+.pendukung-popup:has(.pendukung-lapor:not([hidden]))
+  .pendukung-popup-isi{min-height:64px}
+/* 2 Nama file mutasi panjang HP320: baris membungkus,
+   Hapus tetap di dalam popup. */
+.pendukung-mutasi-baris{flex-wrap:wrap;max-width:100%}
+.pendukung-mutasi-nama{flex:1 1 110px}
+/* 7 Penjelasan Lainnya: keterangan rapat di bawah kolom,
+   kolom tidak bisa ditarik resize. */
+.pendukung-alasan textarea{resize:none}
+.pendukung-lapor [data-pendukung-penjelasan-hint]{
+  margin-top:-1px;line-height:1.35}
+.pendukung-lapor [data-pendukung-penjelasan-hint].error{
+  color:#b91c1c}
+:root[data-theme="gelap"]
+  .pendukung-lapor [data-pendukung-penjelasan-hint].error{
+  color:#fca5a5}
+/* 6 Daftar bawah: satu email satu baris + jumlah,
+   laporan admin jelas gift/email/alasan/status. */
+.pendukung-bawah{margin-top:10px}
+.pendukung-bawah>p{margin:0}
+.pendukung-bawah-daftar{margin:4px 0 0;padding-left:18px;
+  display:grid;gap:4px}
+.pendukung-bawah-daftar li{min-width:0;
+  overflow-wrap:break-word;line-height:1.45}
+
+/* v294 layar pendek lanjutan: isi form Laporkan yang
+   digeser, Kirim/Batal tetap terlihat di bawah popup. */
+.pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+  flex-direction:column;align-items:stretch;
+  flex:1 1 auto;overflow:hidden}
+.pendukung-lapor:not([hidden]){display:flex;
+  flex-direction:column;flex:1 1 auto;min-height:0;width:100%}
+.pendukung-lapor-isi{display:grid;gap:6px;min-height:0;
+  overflow-y:auto;overscroll-behavior:contain;
+  padding-right:2px}
+.pendukung-lapor-tombol{flex:none}
+
+/* v294 judul kartu kiri (warisan .row>b kanan dilepas),
+   nominal saja yang kanan baris pertama. */
+.pendukung-row>.pendukung-judul{text-align:left;white-space:normal}
+
+/* v294 isi kartu rapat ke atas, tidak meregang kosong
+   di kartu pendek sebelah kartu panjang. */
+.pendukung-item .pendukung-row{align-content:start}
+
+
+/* v294 Submenu Pendukung Gift/Blokir/Laporan: pola
+   submenu yang sama, HP satu baris bisa digeser,
+   aktif oranye. Isi rapat standar. */
+.pendukung-tabs{margin-top:10px}
+.pendukung-panel{margin-top:10px}
+.pendukung-panel[hidden]{display:none!important}
+.pendukung-panel>p:first-child{margin-top:0}
+.pendukung-blokir-daftar{padding-left:0;list-style:none}
+.pendukung-blokir-daftar li{display:flex;align-items:center;
+  justify-content:space-between;gap:10px;min-width:0}
+.pendukung-blokir-email{flex:1;min-width:0;
+  overflow-wrap:break-word}
+.pendukung-blokir-daftar .btn{flex:none;min-height:44px}
+@media(max-width:700px){
+  .pendukung-tabs button{flex:0 0 auto;min-width:126px;
+    min-height:44px;font-size:14px;padding:7px 16px}
+}
+@media(max-width:380px){
+  .pendukung-tabs button{min-width:104px;padding:7px 10px}
+}
