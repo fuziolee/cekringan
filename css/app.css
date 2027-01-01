@@ -5948,3 +5948,111 @@ select[aria-invalid="true"]:focus{
   .kontrol-card.aksen-ekstrem-terang .kontrol-timer-big
     .subathon-clock-text{color:CanvasText;text-shadow:none}
 }
+
+
+/* v282 cek terakhir Subathon: permukaan disentuh saja.
+   Link/judul utuh menang specificity, gift besar ikut
+   menyusut, tingkat 6 layar fisik sempit, lebar HP sama,
+   notif/gift besar web pendek lebih lebar supaya isi utuh. */
+.overlay-stage .alert-card.alert-pendek .manual-link,
+.overlay-stage .alert-card.alert-pendek-2 .manual-link,
+.overlay-stage .alert-card.alert-pendek-3 .manual-link,
+.overlay-stage .alert-card.alert-pendek-4 .manual-link,
+.overlay-stage .alert-card.alert-pendek-5 .manual-link,
+.overlay-stage .alert-card.alert-pendek-6 .manual-link,
+.overlay-stage .alert-card.alert-pendek-7 .manual-link,
+.overlay-stage .song-notice.alert-pendek .manual-link,
+.overlay-stage .song-notice.alert-pendek-2 .manual-link,
+.overlay-stage .song-notice.alert-pendek-3 .manual-link,
+.overlay-stage .song-notice.alert-pendek-4 .manual-link,
+.overlay-stage .song-notice.alert-pendek-5 .manual-link,
+.overlay-stage .song-notice.alert-pendek-6 .manual-link,
+.overlay-stage .song-notice.alert-pendek-7 .manual-link{
+  display:block;-webkit-line-clamp:unset;overflow:visible}
+.overlay-stage .song-notice.alert-pendek .song-judul,
+.overlay-stage .song-notice.alert-pendek-2 .song-judul,
+.overlay-stage .song-notice.alert-pendek-3 .song-judul,
+.overlay-stage .song-notice.alert-pendek-4 .song-judul,
+.overlay-stage .song-notice.alert-pendek-5 .song-judul,
+.overlay-stage .song-notice.alert-pendek-6 .song-judul,
+.overlay-stage .song-notice.alert-pendek-7 .song-judul{
+  display:block;-webkit-line-clamp:unset;overflow:visible}
+.overlay-stage .alert-card.alert-pendek-6{padding:3px 5px}
+.overlay-stage .alert-card.alert-pendek-6 .alert-head,
+.overlay-stage .alert-card.alert-pendek-6 .alert-message{
+  font-size:9.5px;line-height:1.12;margin-top:1px}
+.overlay-stage .alert-card.alert-pendek-6 .media-wrap{
+  max-height:8px;overflow:hidden}
+.overlay-stage .song-notice.alert-pendek-6{
+  padding:4px 6px;font-size:9.5px;line-height:1.15}
+.overlay-stage .held-stack.alert-pendek .held-card{
+  padding:12px 14px;font-size:16px}
+.overlay-stage .held-stack.alert-pendek-2 .held-card{
+  padding:10px 12px;font-size:14px}
+.overlay-stage .held-stack.alert-pendek-3 .held-card{
+  padding:8px 10px;font-size:12.5px;line-height:1.25}
+.overlay-stage .held-stack.alert-pendek-4 .held-card{
+  padding:6px 8px;font-size:11.5px;line-height:1.2}
+.overlay-stage .held-stack.alert-pendek-5 .held-card{
+  padding:5px 7px;font-size:10.5px;line-height:1.15}
+.overlay-stage .held-stack.alert-pendek-6 .held-card{
+  padding:4px 6px;font-size:9.5px;line-height:1.12}
+@media(min-width:701px) and (max-height:430px){
+  .overlay-stage .song-notice,
+  .overlay-stage .held-stack{
+    width:min(480px,calc(100vw - 36px))}}
+@media(max-width:700px){
+  .overlay-stage .subathon-card.alert-size-kecil,
+  .subathon-preview-card.alert-size-kecil,
+  .kontrol-timer-big.subathon-clock.alert-size-kecil{
+    width:min(220px,calc(100vw - 70px))}
+  .overlay-stage .subathon-card.alert-size-sedang,
+  .subathon-preview-card.alert-size-sedang,
+  .kontrol-timer-big.subathon-clock.alert-size-sedang{
+    width:min(240px,calc(100vw - 70px))}
+  .overlay-stage .subathon-card.alert-size-besar,
+  .subathon-preview-card.alert-size-besar,
+  .kontrol-timer-big.subathon-clock.alert-size-besar{
+    width:min(260px,calc(100vw - 70px))}
+  .overlay-stage .subathon-card.alert-size-kecil.subathon-gaya-buka-kartu,
+  .subathon-preview-card.alert-size-kecil.subathon-gaya-buka-kartu,
+  .kontrol-timer-big.alert-size-kecil.subathon-gaya-buka-kartu{
+    width:min(220px,calc(100vw - 70px))}
+  .overlay-stage .subathon-card.alert-size-sedang.subathon-gaya-buka-kartu,
+  .subathon-preview-card.alert-size-sedang.subathon-gaya-buka-kartu,
+  .kontrol-timer-big.alert-size-sedang.subathon-gaya-buka-kartu{
+    width:min(240px,calc(100vw - 70px))}
+  .overlay-stage .subathon-card.alert-size-besar.subathon-gaya-buka-kartu,
+  .subathon-preview-card.alert-size-besar.subathon-gaya-buka-kartu,
+  .kontrol-timer-big.alert-size-besar.subathon-gaya-buka-kartu{
+    width:min(260px,calc(100vw - 70px))}
+  #overlay-panel-subathon [data-subathon-preview]:has(
+    .subathon-preview-card.alert-size-kecil){
+    --subathon-preview-lebar:min(220px,calc(100vw - 70px))}
+  #overlay-panel-subathon [data-subathon-preview]:has(
+    .subathon-preview-card.alert-size-sedang){
+    --subathon-preview-lebar:min(240px,calc(100vw - 70px))}
+  #overlay-panel-subathon [data-subathon-preview]:has(
+    .subathon-preview-card.alert-size-besar){
+    --subathon-preview-lebar:min(260px,calc(100vw - 70px))}
+}
+
+.overlay-stage .alert-card.alert-pendek-7{padding:2px 4px}
+.overlay-stage .alert-card.alert-pendek-7 .alert-head,
+.overlay-stage .alert-card.alert-pendek-7 .alert-message{
+  font-size:8.5px;line-height:1.08;margin-top:1px}
+.overlay-stage .alert-card.alert-pendek-7 .media-wrap{
+  max-height:6px;overflow:hidden}
+.overlay-stage .song-notice.alert-pendek-7{
+  padding:3px 5px;font-size:8.5px;line-height:1.1}
+.overlay-stage .held-stack.alert-pendek-7 .held-card{
+  padding:3px 5px;font-size:8.5px;line-height:1.1}
+
+.overlay-stage .alert-card.alert-pendek-7 .manual-link,
+.overlay-stage .song-notice.alert-pendek-7 .manual-link{
+  font-size:8px;line-height:1.05;margin-top:1px}
+.song-card.lagu-pendek-3{padding:4px 9px}
+.song-card.lagu-pendek-3 .song-text b,
+.song-card.lagu-pendek-3 .song-text>span{line-height:1.15}
+.song-card.lagu-pendek-3 .song-timer{margin-top:2px}
+.song-card.lagu-pendek-3 .song-progress{margin-top:2px}
