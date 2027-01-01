@@ -6657,7 +6657,6 @@ select[aria-invalid="true"]:focus{
    detail popup mengambang, Putar ulang, dan Laporkan
    di setiap gift. Kolom tetap rapat; detail tidak
    memanjang daftar. */
-.pendukung-putar-hint{margin:0 0 10px}
 .pendukung-daftar{display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pendukung-item{display:flex;flex-direction:column;gap:10px;
@@ -6997,6 +6996,9 @@ body.pendukung-popup-terbuka{overflow:hidden}
 }
 .pendukung-panel>p{margin:0 0 10px}
 .pendukung-panel>.hint{margin-top:10px}
+/* v297 Tanpa teks penjelasan bawah submenu:
+   isi pertama rapat 10px dari submenu. */
+.pendukung-panel>.pendukung-bawah:first-child{margin-top:0}
 /* 5 Tombol popup sama lebar persis. */
 .pendukung-popup-tombol .btn{min-width:0!important}
 /* 4 Layar pendek: tanda geser jelas, isi Laporkan
