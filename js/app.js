@@ -1,9 +1,10 @@
-// v304 Profil rapi: Akun ke dalam, Langganan, Pengaturan, Keluar HP
-// satu kolom kartu Profil utama, tidak pisah. Klik Akun
-// tampil nama halaman, nama streamer, wilayah. Upload
-// foto pada foto kepala Profil. Pengaturan berurutan Nama
-// halaman, Nama streamer, Dompet, Email, Kata sandi,
-// Tampilan, Bahasa.
+// v305 Profil Bahasa/Tampilan tombol pil langsung di menu:
+// Tampilan Terang/Gelap dan Bahasa Indonesia/English
+// terpilih oranye tanpa masuk halaman. Pencet foto Profil
+// keluar pilihan Upload foto dan Hapus foto. Menu Akun,
+// Langganan, Tampilan, Bahasa, Pengaturan, Keluar HP tanpa
+// teks ringkasan; Pengaturan tinggal Nama halaman, Nama
+// streamer, Dompet, Email, Kata sandi.
 // Kembali sejajar isi kartu, Mode uji terlihat di Profil
 // utama, footer teknis dihapus.
 // v301 Profil gaya OLE Signals satu kolom rapat.
@@ -6436,8 +6437,7 @@ const FORM_SIMPAN={
   'milestone-form':'Milestone',
   'subathon-form':'Subathon',
   'profile-form':'profil',
-  'wallet-form':'dompet',
-  'display-form':'tampilan dan bahasa'};
+  'wallet-form':'dompet'};
 // v222 Menyimpan Milestone hanya menimpa kolom yang benar-
 // benar diubah di tab ini. Kolom yang tidak disentuh
 // mengikuti nilai tersimpan terbaru tab lain, bukan nilai
@@ -8681,38 +8681,33 @@ const pages = {
       tampilan:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z"/>',
       bahasa:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/>',
       keluar:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/>'};
-    const barisMenu=(href,id,judul,ringkas)=>`<a class="profil-menu-baris" href="${href}"><svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon[id]}</svg><span class="profil-menu-teks"><b>${judul}</b><span class="hint">${ringkas}</span></span><span class="profil-menu-panah" aria-hidden="true">›</span></a>`;
+    const barisMenu=(href,id,judul)=>`<a class="profil-menu-baris" href="${href}"><svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon[id]}</svg><span class="profil-menu-teks"><b>${judul}</b></span><span class="profil-menu-panah" aria-hidden="true">›</span></a>`;
     const kepala=`<section class="card profil-kepala">
       <div class="profile-head">
       <form class="profile-form profil-foto-kepala-form" novalidate>
         <input type="hidden" name="profileName" value="${esc(store.profile.name)}">
         <input type="hidden" name="profileSlug" value="${esc(store.profile.slug)}">
-        <label class="profil-foto-kepala" title="${T('Upload foto','Upload photo')}" aria-label="${T('Upload foto','Upload photo')}">
+        <button class="profil-foto-kepala" type="button" data-profil-foto-pencet aria-haspopup="menu" aria-expanded="false" aria-label="${T('Foto profil','Profile photo')}" title="${T('Foto profil','Profile photo')}">
           ${avatarHtml(store)}
           <span class="profil-foto-kamera" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-          <input type="file" name="photoFile" accept="image/*" data-nama-file aria-label="${T('Upload foto','Upload photo')}">
-        </label>
+        </button>
+        <div class="profil-foto-pilihan" role="menu" hidden>
+          <label class="profil-foto-pilihan-baris" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+            <span>${T('Upload foto','Upload photo')}</span>
+            <input type="file" name="photoFile" accept="image/*" data-nama-file aria-label="${T('Upload foto','Upload photo')}">
+          </label>
+          ${adaFoto?`<button class="profil-foto-pilihan-baris profil-foto-pilihan-hapus" type="button" role="menuitem" data-photo-delete>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6"/></svg>
+            <span>${T('Hapus foto','Delete photo')}</span>
+          </button>`:''}
+        </div>
         <span class="hint profil-foto-nama" data-nama-file-teks>${T('Upload foto','Upload photo')}</span>
         <div class="form-result"></div>
       </form>
-      <div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)}</p>${adaFoto?`<button class="btn ghost btn-small profil-hapus-foto" type="button" data-photo-delete>${T('Hapus foto','Delete photo')}</button>`:''}</div></div>
+      <div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)}</p></div></div>
       </section>`;
     const kembali=(href,teks)=>`<p class="profil-kembali"><a href="${href}"><span class="profil-kembali-panah" aria-hidden="true">‹</span><span>${teks}</span></a></p>`;
-    const st=subscriptionStatus(store);
-    const ringkasLangganan=st.aktif
-      ?(store.subscription.plan==='gratis-14-hari'
-        ?T('Gratis 14 hari','Free 14 days')
-        :T('Aktif','Active'))
-        +(st.endsAt?' · '+T('sampai ','until ')
-          +tanggal(st.endsAt,store.account.language):'')
-      :T('Habis','Expired');
-    const ringkasDompet=w.type==='qris-merchant'
-      ?'QRIS merchant · '+esc(qrisNama)
-      :w.type==='qr-bukan-merchant'
-      ?T('QR bukan merchant','Non-merchant QR')+' · '+esc(w.app||'DANA')
-      :w.type==='kripto'
-      ?T('Kripto','Crypto')+' · '+esc(w.network||'')
-      :esc(w.provider||'DANA')+(w.number?' · '+esc(w.number):'');
     // v304 Mode uji hanya akun uji dan terlihat di Profil
     // utama, bukan tersembunyi di Pengaturan. Saat nyala
     // banner di atas sudah menjelaskan, jadi kartu ini
@@ -8735,15 +8730,11 @@ const pages = {
     }else if(menu==='pengaturan'){
       isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
       <section class="card profil-menu-kartu">
-      ${barisMenu('#/profil?menu=nama-halaman','halaman',T('Nama halaman','Page name'),'cekringan.id/'+esc(store.profile.slug))}
-      ${barisMenu('#/profil?menu=nama-streamer','streamer',T('Nama streamer','Streamer name'),esc(store.profile.name))}
-      ${barisMenu('#/profil?menu=dompet','dompet',T('Dompet','Wallet'),ringkasDompet)}
-      ${barisMenu('#/profil?menu=email','email','Email',pendukungEmailHtml(store.account.email))}
-      ${barisMenu('#/profil?menu=sandi','sandi',T('Kata sandi','Password'),T('Ubah kata sandi','Change password'))}
-      ${barisMenu('#/profil?menu=tampilan','tampilan',T('Tampilan','Appearance'),
-        store.account.theme==='gelap'?T('Gelap','Dark'):T('Terang','Light'))}
-      ${barisMenu('#/profil?menu=bahasa','bahasa',T('Bahasa','Language'),
-        en?'English':'Indonesia')}
+      ${barisMenu('#/profil?menu=nama-halaman','halaman',T('Nama halaman','Page name'))}
+      ${barisMenu('#/profil?menu=nama-streamer','streamer',T('Nama streamer','Streamer name'))}
+      ${barisMenu('#/profil?menu=dompet','dompet',T('Dompet','Wallet'))}
+      ${barisMenu('#/profil?menu=email','email','Email')}
+      ${barisMenu('#/profil?menu=sandi','sandi',T('Kata sandi','Password'))}
       </section>`;
     }else if(menu==='email'){
       isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
@@ -8818,33 +8809,25 @@ const pages = {
         <label>${T('Nama penerima','Recipient name')}<input name="walletOwner" maxlength="60" data-batas-huruf="60" value="${esc(w.owner)}" ${nonaktif('bank')} required></label>`)}
         <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan dompet','Save wallet')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
       </form></section>`;
-    }else if(menu==='tampilan'){
-      isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
-      <section class="card"><h2>${T('Tampilan','Appearance')}</h2>
-      <form class="display-form" novalidate>
-        <label>${T('Tema','Theme')}<select name="theme">
-          <option value="terang" ${store.account.theme==='terang'?'selected':''}>${T('Terang','Light')}</option>
-          <option value="gelap" ${store.account.theme==='gelap'?'selected':''}>${T('Gelap','Dark')}</option>
-        </select></label>
-        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan tampilan','Save appearance')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
-      </form></section>`;
-    }else if(menu==='bahasa'){
-      isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
-      <section class="card"><h2>${T('Bahasa','Language')}</h2>
-      <form class="display-form" novalidate>
-        <label>${T('Bahasa','Language')}<select name="language">
-          <option value="id" ${store.account.language==='id'?'selected':''}>Indonesia</option>
-          <option value="en" ${store.account.language==='en'?'selected':''}>English</option>
-        </select></label>
-        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan bahasa','Save language')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
-      </form></section>`;
     }else{
       isi=`<section class="card profil-menu-kartu profil-akun-satu">
-      ${barisMenu('#/profil?menu=akun','akun',T('Akun','Account'),
-        'cekringan.id/'+esc(store.profile.slug)+' · '+esc(wilayah))}
-      ${barisMenu('#/profil?menu=langganan','langganan',T('Langganan','Subscription'),ringkasLangganan)}
-      ${barisMenu('#/profil?menu=pengaturan','pengaturan',T('Pengaturan','Settings'),
-        T('Nama halaman, nama streamer, Dompet, email, kata sandi, tampilan, bahasa','Page name, streamer name, Wallet, email, password, appearance, language'))}
+      ${barisMenu('#/profil?menu=akun','akun',T('Akun','Account'))}
+      ${barisMenu('#/profil?menu=langganan','langganan',T('Langganan','Subscription'))}
+      <div class="profil-menu-baris profil-menu-pil">
+        <svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon.tampilan}</svg>
+        <span class="profil-menu-teks"><b>${T('Tampilan','Appearance')}</b></span>
+        <span class="profil-pil" role="group" aria-label="${T('Tampilan','Appearance')}">
+          <button type="button" class="${store.account.theme!=='gelap'?'on':''}" data-profil-tema="terang" aria-pressed="${store.account.theme!=='gelap'}">${T('Terang','Light')}</button>
+          <button type="button" class="${store.account.theme==='gelap'?'on':''}" data-profil-tema="gelap" aria-pressed="${store.account.theme==='gelap'}">${T('Gelap','Dark')}</button>
+        </span></div>
+      <div class="profil-menu-baris profil-menu-pil">
+        <svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon.bahasa}</svg>
+        <span class="profil-menu-teks"><b>${T('Bahasa','Language')}</b></span>
+        <span class="profil-pil" role="group" aria-label="${T('Bahasa','Language')}">
+          <button type="button" class="${en?'':'on'}" data-profil-bahasa="id" aria-pressed="${!en}">Indonesia</button>
+          <button type="button" class="${en?'on':''}" data-profil-bahasa="en" aria-pressed="${en}">English</button>
+        </span></div>
+      ${barisMenu('#/profil?menu=pengaturan','pengaturan',T('Pengaturan','Settings'))}
       <button class="profil-menu-baris profil-keluar-hp" type="button" data-profil-keluar>
         <svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon.keluar}</svg>
         <span class="profil-menu-teks"><b>${T('Keluar','Sign out')}</b></span></button>
@@ -16180,7 +16163,7 @@ function bind(){
     });
   });
   document.querySelectorAll(
-    '.overlay-panel form,.profile-form,.wallet-form,.display-form'
+    '.overlay-panel form,.profile-form,.wallet-form'
   ).forEach(form=>{
     perbaruiTombolSimpan(form,true);
     const tandai=()=>perbaruiTombolSimpan(form);
@@ -18859,6 +18842,28 @@ function bind(){
     document.querySelector('[data-mode-uji]')
       ?.focus({preventScroll:true});
   }));
+  // v305 Pencet foto Profil keluar pilihan Upload foto dan
+  // Hapus foto; pencet lagi, pencet di luar, atau Esc menutup.
+  document.querySelectorAll('[data-profil-foto-pencet]').forEach(btn=>{
+    const form=btn.closest('.profil-foto-kepala-form');
+    const pilihan=form?.querySelector('.profil-foto-pilihan');
+    if(!pilihan) return;
+    const tutup=()=>{ pilihan.hidden=true;
+      btn.setAttribute('aria-expanded','false'); };
+    btn.addEventListener('click',()=>{
+      const buka=pilihan.hidden;
+      pilihan.hidden=!buka;
+      btn.setAttribute('aria-expanded',String(buka));
+    });
+    form.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&!pilihan.hidden){
+        tutup(); btn.focus({preventScroll:true});
+      }
+    });
+    document.addEventListener('click',event=>{
+      if(!pilihan.hidden&&!form.contains(event.target)) tutup();
+    });
+  });
   document.querySelectorAll('[data-photo-delete]').forEach(btn=>btn.addEventListener('click',()=>{
     mintaKonfirmasiMengambang(btn,{
       judul:'Yakin hapus foto?',
@@ -18880,6 +18885,31 @@ function bind(){
   }));
   document.querySelectorAll('[data-profil-keluar]').forEach(btn=>btn.addEventListener('click',()=>{
     document.querySelector('[data-nav="keluar"]')?.click();
+  }));
+  // v305 Tampilan/Bahasa tombol pil langsung di menu Profil:
+  // sekali pencet langsung berlaku dan tersimpan, tidak
+  // masuk halaman dan tidak ada tombol Simpan.
+  document.querySelectorAll('[data-profil-tema]').forEach(btn=>btn.addEventListener('click',()=>{
+    const store=loadStore();
+    store.account.theme=applyTheme(btn.dataset.profilTema);
+    saveStore(store);
+    if(store.modeUji){ const asli=loadStoreAsli();
+      asli.account.theme=store.account.theme; saveStore(asli); }
+    render();
+    document.querySelector(`[data-profil-tema="${btn.dataset.profilTema}"]`)
+      ?.focus({preventScroll:true});
+  }));
+  document.querySelectorAll('[data-profil-bahasa]').forEach(btn=>btn.addEventListener('click',()=>{
+    const store=loadStore();
+    store.account.language=btn.dataset.profilBahasa==='en'?'en':'id';
+    document.documentElement.lang=store.account.language;
+    try{ localStorage.setItem('cekringan-bahasa',store.account.language); }catch(e){}
+    saveStore(store);
+    if(store.modeUji){ const asli=loadStoreAsli();
+      asli.account.language=store.account.language; saveStore(asli); }
+    render();
+    document.querySelector(`[data-profil-bahasa="${btn.dataset.profilBahasa}"]`)
+      ?.focus({preventScroll:true});
   }));
   document.querySelectorAll('[name=walletType]').forEach(select=>{
     const terapkan=()=>{
@@ -18970,8 +19000,7 @@ function bind(){
         'text-settings-form':'Message','video-settings-form':'Video',
         'song-settings-form':'Song','milestone-form':'Milestone',
         'subathon-form':'Subathon','profile-form':'profile',
-        'wallet-form':'dompet',
-        'display-form':'appearance and language'}[kelasSimpan]
+        'wallet-form':'wallet'}[kelasSimpan]
         ||FORM_SIMPAN[kelasSimpan]):FORM_SIMPAN[kelasSimpan];
       // v223 Keadaan tersimpan saat kartu konfirmasi dibuka
       // dicatat; bila tab lain mengubahnya, konfirmasi
@@ -19338,13 +19367,6 @@ function bind(){
         qrFileName:form.querySelector('[name=qrFile]')?.files[0]?.name||lama.qrFileName||''};
       saveStore(store);
       beriTahuTersimpan('.wallet-form','Berhasil disimpan.',false); return;
-    }
-    if(form.classList.contains('display-form')){
-      const store=loadStore(); const data=new FormData(form);
-      if(data.get('theme')) store.account.theme=applyTheme(data.get('theme'));
-      if(data.get('language')) store.account.language=data.get('language');
-      document.documentElement.lang=store.account.language; saveStore(store);
-      beriTahuTersimpan('.display-form','Berhasil disimpan.',false); return;
     }
     if(form.classList.contains('email-form')){
       const store=loadStore(); const email=String(new FormData(form).get('newEmail')).trim().toLowerCase();
