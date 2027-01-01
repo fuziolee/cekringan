@@ -4738,6 +4738,15 @@ function ensureState(store){
           .includes(r.reason)?r.reason:'bukti-palsu',
         status:['menunggu-admin','terbukti','ditolak']
           .includes(r.status)?r.status:'menunggu-admin',
+        // v295 Penjelasan + mutasi laporan jangan hilang
+        // saat dimuat ulang; Detail Pendukung menampilkannya.
+        explanation:typeof r.explanation==='string'
+          ?r.explanation.slice(0,500):'',
+        mutationFileName:typeof r.mutationFileName==='string'
+          ?r.mutationFileName:'',
+        mutationImage:typeof r.mutationImage==='string'
+          &&r.mutationImage.startsWith('data:image/')
+          ?r.mutationImage:'',
         createdAt:waktuMsSah(r.createdAt)}));
   // v254 Link terbayar pra-v253 belum punya snapshot
   // Milestone: dikunci sekali saat pertama dimuat versi
@@ -4812,6 +4821,95 @@ function ensureState(store){
   return store;
 }
 let storeContoh=null;
+// v295 Mode uji tampilan lengkap: hanya akun uji,
+// data contoh terpisah dari data asli (kunci sendiri),
+// sekali pencet di Profil, Matikan kembali ke data asli.
+const MODE_UJI_EMAIL='cekringan.uji@gmail.com';
+const MODE_UJI_KEY='cekringan-mode-uji';
+const MODE_UJI_DATA_KEY='cekringan-mode-uji-data';
+let storeUji=null;
+function akunBolehModeUji(store){
+  return !!store?.account?.loggedIn
+    &&String(store.account.email||'').trim().toLowerCase()
+      ===MODE_UJI_EMAIL;
+}
+function modeUjiAktif(asli){
+  if(!akunBolehModeUji(asli)) return false;
+  try{ return localStorage.getItem(MODE_UJI_KEY)===MODE_UJI_EMAIL; }
+  catch(e){ return !!storeUji; }
+}
+function buatStoreUji(asli){
+  const sinkronAkun=uji=>{
+    uji.account.id=asli.account.id;
+    uji.account.email=asli.account.email;
+    uji.account.loggedIn=asli.account.loggedIn;
+    uji.account.isAdmin=asli.account.isAdmin;
+    uji.account.language=asli.account.language;
+    uji.account.theme=asli.account.theme;
+    return uji;
+  };
+  if(storeUji) return sinkronAkun(storeUji);
+  let uji=null;
+  try{
+    const mentah=localStorage.getItem(MODE_UJI_DATA_KEY);
+    if(mentah) uji=ensureState(JSON.parse(mentah));
+  }catch(e){ uji=null; }
+  if(!uji||!uji.modeUji){
+    uji=structuredClone(asli);
+    uji.links={}; uji.codes={}; uji.queue=[]; uji.usedRefs=[];
+    uji.songNotice=null; uji.songNoticeQueue=[];
+    uji.overlayTest=null; uji.heldExample=null;
+    uji.overlayTestStatus=null; uji.heldExampleStatus=null;
+    uji.control=structuredClone(STATE_TEMPLATE.control);
+    uji.milestone=structuredClone(STATE_TEMPLATE.milestone);
+    uji.subathon=structuredClone(STATE_TEMPLATE.subathon);
+    uji.blockedEmails=[]; uji.blockedEmailsHidden=[];
+    uji.streamerBlockedEmails=[]; uji.giftReports=[];
+    uji.proofs=[];
+    ensureState(uji);
+    seedModeUji(uji);
+  }
+  uji.modeUji=true;
+  storeUji=sinkronAkun(uji);
+  return storeUji;
+}
+function nyalakanModeUji(){
+  const asli=loadStoreAsli();
+  if(!akunBolehModeUji(asli))
+    return {ok:false,reason:'Mode uji hanya untuk akun uji.'};
+  storeUji=null;
+  try{
+    localStorage.removeItem(MODE_UJI_DATA_KEY);
+    localStorage.setItem(MODE_UJI_KEY,MODE_UJI_EMAIL);
+  }catch(e){
+    return {ok:false,reason:teksGagalSimpanLokal(
+      asli.account.language==='en')};
+  }
+  const uji=buatStoreUji(asli);
+  if(!saveStore(uji)){
+    matikanModeUji();
+    return {ok:false,reason:teksGagalSimpanLokal(
+      asli.account.language==='en')};
+  }
+  return {ok:true};
+}
+function matikanModeUji(){
+  storeUji=null;
+  try{
+    localStorage.removeItem(MODE_UJI_KEY);
+    localStorage.removeItem(MODE_UJI_DATA_KEY);
+  }catch(e){}
+  return {ok:true};
+}
+function modeUjiHtml(store){
+  if(!store?.modeUji) return '';
+  const en=store.account?.language==='en';
+  return `<div class="mode-uji-banner" role="status"><b>${en?'Test mode on':'Mode uji nyala'}</b><span>${en?'Example data marked Uji, not mixed with real data. Turn it off in Profile.':'Data contoh bertanda Uji, tidak campur data asli. Matikan di Profil.'}</span></div>`;
+}
+function modeUjiBadgeHtml(store){
+  if(!store?.modeUji) return '';
+  return `<div class="mode-uji-badge" aria-hidden="true">Uji</div>`;
+}
 function ruteContohAktif(){
   if(typeof location==='undefined') return false;
   const rute=(location.hash.replace('#/','')||'').split('?')[0];
@@ -4864,7 +4962,9 @@ function buatStoreContoh(){
   return storeContoh;
 }
 function loadStore(){
-  return ruteContohAktif()?buatStoreContoh():loadStoreAsli();
+  if(ruteContohAktif()) return buatStoreContoh();
+  const asli=loadStoreAsli();
+  return modeUjiAktif(asli)?buatStoreUji(asli):asli;
 }
 function storeUntukHalaman(contoh=false){
   return contoh?buatStoreContoh():loadStore();
@@ -4881,6 +4981,19 @@ function teksGagalSimpanLokal(en=false){
 }
 function saveStore(store){
   if(store&&store===storeContoh) return true;
+  // v295 Data uji disimpan di kunci sendiri, tidak
+  // pernah menimpa data asli/memoryStore.
+  if(store&&(store===storeUji||store.modeUji)){
+    storeUji=store;
+    if(typeof localStorage==='undefined') return true;
+    try{
+      if(localStorage.getItem(MODE_UJI_KEY)!==MODE_UJI_EMAIL)
+        return true;
+      localStorage.setItem(MODE_UJI_DATA_KEY,
+        JSON.stringify(store));
+      simpanLokalGagal=false; return true;
+    }catch(e){ simpanLokalGagal=true; return false; }
+  }
   Object.assign(memoryStore, store);
   if(typeof localStorage==='undefined') return true;
   try{ localStorage.setItem('cekringan-ronde2', JSON.stringify(store));
@@ -4896,7 +5009,8 @@ function pulihkanStoreDariSnapshot(store,snapshot){
   for(const kunci of Object.keys(store))
     if(!(kunci in snapshot)) delete store[kunci];
   Object.assign(store,structuredClone(snapshot));
-  Object.assign(memoryStore,structuredClone(snapshot));
+  if(store!==storeUji&&!store.modeUji)
+    Object.assign(memoryStore,structuredClone(snapshot));
   simpanLokalGagal=true;
   return store;
 }
@@ -4904,6 +5018,8 @@ function pulihkanStoreDariSnapshot(store,snapshot){
 // browser yang sama. Dipakai saat keluar dan saat akun berganti;
 // tema/bahasa perangkat dipertahankan.
 function resetDataStreamerLokal(store){
+  matikanModeUji();
+  if(store) delete store.modeUji;
   ensureState(store);
   const tema=store.account.theme, bahasa=store.account.language;
   const segar=structuredClone(STATE_TEMPLATE);
@@ -4918,7 +5034,7 @@ function resetDataStreamerLokal(store){
   store.proofs=[];
   store.account={...segar.account,theme:tema,language:bahasa,
     passwordHash:hashLocal('contoh123')};
-  storeContoh=null;
+  storeContoh=null; storeUji=null;
   // v228 Draft di memori dan konfirmasi mengambang milik
   // akun lama tidak boleh bertindak ke akun berikutnya:
   // dibersihkan bersama data streamer saat akun berganti.
@@ -6861,6 +6977,7 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
     // ke keadaan terbaru; antrean dan hitungan hidup ikut
     // keadaan terbaru.
     if(typeof localStorage!=='undefined'&&!ruteContohAktif()
+        &&!store.modeUji
         &&(bagianKolom
           ||localStorage.getItem('cekringan-ronde2')!==mentahAwal
           ||(store._milestoneKonflikAwal||[]).length
@@ -7981,6 +8098,12 @@ async function ensureStreamerProfile(client,user){
 let tokenSinkronSesi=0;
 async function syncSupabaseSession(session){
   const token=++tokenSinkronSesi;
+  // v295 Sesi kosong/bukan akun uji: mode uji mati dulu,
+  // reset akun bekerja pada data asli, bukan data uji.
+  if(!session?.user
+      ||String(session.user.email||'').trim().toLowerCase()
+        !==MODE_UJI_EMAIL)
+    matikanModeUji();
   const store=loadStore();
   if(!session||!session.user){
     if(store.account.id||store.account.loggedIn)
@@ -8103,6 +8226,7 @@ async function resetPasswordSupabase(email,client=getSupabase()){
   return {ok:true};
 }
 async function signOutSupabase(){
+  matikanModeUji();
   const client=getSupabase();
   if(client){
     try{
@@ -8150,6 +8274,9 @@ function alasanGagalSimpan(error){
     :'Belum tersimpan ke server. Periksa koneksi lalu tekan Simpan lagi.';
 }
 async function saveStreamerToSupabase(store,bagian='semua',client=getSupabase()){
+  // v295 Mode uji hanya lokal terpisah: simpan form
+  // tidak mengirim apa pun ke server/data asli.
+  if(store?.modeUji) return {ok:true};
   // v242 Judul/target Milestone masih lokal, tidak ada
   // kolom server untuknya: Simpan judul/target saja tidak
   // boleh gagal hanya karena client Supabase belum termuat,
@@ -8468,7 +8595,7 @@ const pages = {
     return `<div class="page-shell"><section class="auth-sama-card page-card streamer-card">
       <div class="auth-card-head streamer-card-head"><span class="streamer-brand"><span class="brand-dot"></span>Cekringan</span><span class="streamer-auth-actions"><button type="button" class="streamer-lang" data-lang-toggle aria-label="${store.account.language==='en'?'Language: English. Change language':'Bahasa: Indonesia. Ganti bahasa'}" title="${store.account.language==='en'?'Change language':'Ganti bahasa'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/></svg><span>${store.account.language==='en'?'EN':'ID'}</span></button><a href="#/masuk">${store.account.language==='en'?'Sign in':'Masuk'}</a><a class="streamer-daftar" href="#/daftar">${store.account.language==='en'?'Sign up':'Daftar'}</a></span></div>
       <div class="auth-card-body streamer-card-body">
-      <div class="profile-head streamer-head">${avatarHtml(store)}<div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)} · ${store.account.language==='en'?'example streamer page':'contoh halaman streamer'}</p></div></div>
+      ${modeUjiHtml(store)}<div class="profile-head streamer-head">${avatarHtml(store)}<div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)} · ${store.account.language==='en'?'example streamer page':'contoh halaman streamer'}</p></div></div>
       ${(()=>{ const info=infoAntrean(store,tab.id);
         const cekAntrean=cekBatasAntrean(store,tab.id);
         const penuh=!cekAntrean.ok;
@@ -8484,7 +8611,9 @@ const pages = {
   profil(){
     const store=loadStore();
     const w=store.profile.wallet;
-    return `<div class="label">Profil streamer · contoh data</div>
+    const bolehModeUji=akunBolehModeUji(store);
+    const modeUjiNyala=!!store.modeUji;
+    return `${modeUjiHtml(store)}<div class="label">Profil streamer · contoh data</div>
       <section class="card"><h1 class="page-title">Profil</h1>
       <p>Identitas halaman, foto profil, wallet/bank, QRIS, tampilan, bahasa, akun, dan langganan. Nominal, gift besar, dan antrean diatur di menu Overlay.</p>
       <div class="profile-head">${avatarHtml(store)}
@@ -8498,6 +8627,11 @@ const pages = {
         <p><button class="btn" type="submit" disabled>Simpan profil</button></p><div class="form-result"></div>
       </form></section>
       <div class="settings-stack">
+      ${bolehModeUji?`<section class="card mode-uji-card"><h2>Mode uji</h2>
+      <p>${modeUjiNyala?'Mode uji sedang nyala. Gift, antrean, Kontrol Live, Pendukung, Milestone, Subathon, dan overlay terisi data contoh bertanda Uji.':'Sekali pencet, gift Pesan, Video, Lagu, gift besar, antrean, Kontrol Live, Pendukung, Milestone, Subathon, dan overlay terisi contoh lengkap buat uji tampilan.'}</p>
+      <p class="hint">Data contoh terpisah, tidak campur data asli dan tidak dikirim ke server. Matikan mode uji untuk kembali ke data asli.</p>
+      <p><button class="btn${modeUjiNyala?' ghost':''}" type="button" data-mode-uji="${modeUjiNyala?'mati':'nyala'}">${modeUjiNyala?'Matikan mode uji':'Mode uji'}</button></p>
+      <div class="form-result" data-mode-uji-hasil></div></section>`:''}
       <section class="card"><h2>Wallet / bank</h2>
       <p><b>QRIS streamer tetap tujuan gift utama.</b> Wallet/bank ini data tujuan pendukung streamer, misalnya untuk catatan penarikan atau tujuan cadangan.</p>
       <form class="wallet-form" novalidate>
@@ -8603,6 +8737,7 @@ const pages = {
     return `<div class="kontrol-mobile-head"><span class="brand-dot"></span>Cekringan</div>
       <section class="overlay-page"><div class="overlay-body">
       <div class="kontrol-head-row"><h1 class="page-title">Overlay</h1></div>
+      ${modeUjiHtml(store)}
       <div class="overlay-tabs" role="tablist" aria-label="${TP('Sub menu Overlay','Overlay submenu')}">${tabBtn('umum',TP('Umum','General'))}${tabBtn('teks',TP('Pesan','Message'))}${tabBtn('video','Video')}${tabBtn('lagu',TP('Lagu','Song'))}${tabBtn('milestone','Milestone')}${tabBtn('subathon','Subathon')}</div>
       ${panel('umum',`<div class="overlay-grid">
       <section class="card">
@@ -8921,7 +9056,7 @@ pages.pendukung=function(contoh=false){
   const laporan=store.giftReports||[];
   const daftarBlokir=(judul,emails,bisaBuka=false)=>`<div class="pendukung-bawah"><p><b>${judul} (${emails.length})</b></p>${emails.length?`<ul class="pendukung-bawah-daftar pendukung-blokir-daftar">${emails.map((e,i)=>`<li><span class="pendukung-blokir-email">${store.blockedEmailsHidden.includes(e)?T('disembunyikan','hidden'):pendukungEmailHtml(e)}</span>${bisaBuka?`<button class="btn ghost btn-small" type="button" data-pendukung-buka-blokir="${i}">${T('Buka blokir','Unblock')}</button>`:''}</li>`).join('')}</ul>`:`<p class="hint">${T('belum ada','none yet')}</p>`}</div>`;
   const daftarLaporan=`<div class="pendukung-bawah"><p><b>${T('Laporan admin','Admin reports')} (${laporan.length})</b></p>${laporan.length?`<ul class="pendukung-bawah-daftar">${laporan.map(rep=>{const g=rows.find(r=>String(r.id)===String(rep.giftId));const giftLabel=g?`${g.tab==='lagu'?T('Lagu','Song'):g.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(g.name,store.account.language))} · ${rp(g.amount,store.account.language)}`:T('Gift','Gift');const emailLabel=g?pendukungEmailHtml(en&&g.email==='disembunyikan'?'hidden':g.email):(rep.email&&!store.blockedEmailsHidden.includes(rep.email)?pendukungEmailHtml(rep.email):T('disembunyikan','hidden'));return `<li>${giftLabel}<br><span class="hint">${emailLabel} · ${alasanLabel(rep.reason)} · ${statusLabel(rep.status)}</span></li>`;}).join('')}</ul>`:`<p class="hint">${T('belum ada','none yet')}</p>`}</div>`;
-  return `${contoh?`<div class="label">${T('data contoh','example data')}</div>`:''}
+  return `${contoh?`<div class="label">${T('data contoh','example data')}</div>`:''}${modeUjiHtml(store)}
   <section class="card"><h1 class="page-title">${T('Pendukung','Supporters')}</h1>
     <div class="overlay-tabs pendukung-tabs" role="tablist" aria-label="${T('Sub menu Pendukung','Supporters submenu')}">${tabBtn('gift','Gift')}${tabBtn('blokir',T('Blokir','Blocks'))}${tabBtn('laporan',T('Laporan','Reports'))}</div>
     ${panel('gift',`<p>${T('Gift, pengirim, nominal, pesan, dan status video/pesan/lagu. Email yang disembunyikan penonton tidak ditampilkan.','Gifts, senders, amounts, messages, and video/message/song status. Viewer-hidden emails are not shown.')}</p>
@@ -10726,6 +10861,95 @@ function seedContoh(store){
     song:{currentId:'contoh-lagu-1',paused:false,muted:false,refreshNonce:store.control.song.refreshNonce||0,history:['contoh-lagu-0']}};
   return store;
 }
+// v295 Isi contoh lengkap mode uji: Pesan, Video, Lagu,
+// gift besar ditahan, antrean utama+lagu, anonim Someone,
+// gift dilaporkan, Blokir, Laporan, Milestone, Subathon.
+// Semua bertanda modeUji dan id uji-*, bukan contoh-*,
+// supaya Kontrol/overlay memperlakukannya seperti gift
+// yang sedang berjalan di dalam data uji terpisah ini.
+function seedModeUji(store){
+  ensureState(store);
+  seedContoh(store);
+  const now=Date.now();
+  const peta=new Map();
+  store.queue.forEach((q,i)=>{
+    const baru=String(q.id).replace(/^contoh-/,'uji-');
+    peta.set(q.id,baru); q.id=baru;
+    q.modeUji=true;
+    q.payerEmail=q.email;
+    q.total=q.amount+101+i*17;
+    q.queueOrderAt=q.createdAt;
+    q.subathonAddedSeconds=q.amount>DEFAULTS.autoplayLimit
+      ?0:Math.round(q.amount/10000*300);
+    q.subathonPeriodId=1;
+    if(q.tab==='teks'){
+      q.textDurationSeconds=15;
+      q.mediaLink=q.mediaLink
+        ||'https://youtube.com/watch?v=aqz-KE-bpKQ';
+    }
+    if(q.tab==='lagu')
+      q.manualLink=q.manualLink
+        ||'https://youtube.com/watch?v=dQw4w9WgXcQ';
+  });
+  const ganti=id=>peta.get(id)||id;
+  store.control.currentId=ganti(store.control.currentId);
+  store.control.videoHistory=
+    (store.control.videoHistory||[]).map(ganti);
+  store.control.song.currentId=
+    ganti(store.control.song.currentId);
+  store.control.song.history=
+    (store.control.song.history||[]).map(ganti);
+  store.milestone.lastGiftId=ganti(store.milestone.lastGiftId);
+  store.milestone.title='Target live uji';
+  if(store.songNotice)
+    store.songNotice.itemId=ganti(store.songNotice.itemId);
+  store.queue.push(
+    {id:'uji-anonim',tab:'teks',queue:'utama',amount:10000,
+      total:10123,name:'Someone',realName:'Sari Asli Uji',
+      anonymous:true,email:'sari.uji@contoh.id',
+      payerEmail:'sari.uji@contoh.id',
+      message:'Gift anonim uji, tampil Someone',
+      mediaLink:'https://youtube.com/watch?v=aqz-KE-bpKQ',
+      textDurationSeconds:15,status:'selesai',
+      createdAt:now-240000,queueOrderAt:now-240000,
+      finishedAt:now-180000,approved:true,
+      milestoneCounted:true,milestonePeriodId:1,
+      milestoneEntryPeriodId:1,subathonAddedSeconds:300,
+      subathonPeriodId:1,modeUji:true},
+    {id:'uji-dilaporkan',tab:'teks',queue:'utama',
+      amount:25000,total:25077,name:'Dedi Uji',
+      realName:'Dedi Uji',email:'dedi.uji@contoh.id',
+      payerEmail:'dedi.uji@contoh.id',
+      message:'Gift dilaporkan uji',
+      textDurationSeconds:10,status:'dilaporkan',
+      createdAt:now-120000,queueOrderAt:now-120000,
+      approved:false,milestoneCounted:false,
+      milestoneEntryPeriodId:1,subathonAddedSeconds:0,
+      subathonPeriodId:1,modeUji:true});
+  store.streamerBlockedEmails=
+    ['spam.uji@contoh.id','blokir.uji@contoh.id'];
+  store.blockedEmails=
+    ['pemalsu.uji@contoh.id','tersembunyi.uji@contoh.id'];
+  store.blockedEmailsHidden=['tersembunyi.uji@contoh.id'];
+  store.giftReports=[
+    {id:'uji-laporan-1',giftId:'uji-dilaporkan',
+      email:'dedi.uji@contoh.id',reason:'uang-tidak-masuk',
+      status:'menunggu-admin',
+      mutationFileName:'mutasi-uji.png',
+      mutationImage:'data:image/svg+xml;utf8,'
+        +encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#fff7ed"/><text x="20" y="90" font-family="sans-serif" font-size="24" fill="#9a3412">Mutasi uji</text></svg>'),
+      createdAt:now-90000,modeUji:true},
+    {id:'uji-laporan-2',giftId:'uji-lagu-4',
+      email:'dedi@contoh.id',reason:'bukti-palsu',
+      status:'menunggu-admin',createdAt:now-60000,
+      modeUji:true}];
+  store.settings.giftClosed=false;
+  store.subathon.title='Subathon uji';
+  store.modeUji=true;
+  ensureState(store);
+  store.modeUji=true;
+  return store;
+}
 // Kepala alert: nama pengirim dulu, baru nominal
 // ("Budi mengirim Rp10.000"), sama di contoh dan asli.
 function alertHeadHtml(name,amount,language='id'){
@@ -12159,7 +12383,7 @@ pages.overlay=function(contoh=false){
       majukanSongNotice(store,Date.now(),false);
       if(JSON.stringify([store.songNotice,store.songNoticeQueue])
           !==noticeSebelumTes) saveStore(store);
-      return `<div class="overlay-stage overlay-test"  style="--alert-accent:${aksenTampilan({alertAccent:store.overlayTest.appearanceDraft?.alertAccent||store.settings.alertAccent})}" data-overlay-test="${testStep}">${overlayTestHtml(store,testStep)}</div>`; }
+      return `<div class="overlay-stage overlay-test"  style="--alert-accent:${aksenTampilan({alertAccent:store.overlayTest.appearanceDraft?.alertAccent||store.settings.alertAccent})}" data-overlay-test="${testStep}">${modeUjiBadgeHtml(store)}${overlayTestHtml(store,testStep)}</div>`; }
     if(store.overlayTest && store.overlayTest.startedAt && !sibuk && !overlayTestStep(store)){
       store.overlayTest=null;
       store.overlayTestStatus={state:'selesai',at:Date.now()};
@@ -12185,7 +12409,7 @@ pages.overlay=function(contoh=false){
   if(!contoh && !heldGiftsAsli(store).length
       && !alertAsliTampil(store))
     mulaiHeldExample(store);
-  const top=`${milestoneHtml(store)}${subathonHtml(store)}${heldHtml(store)}${songCardHtml(store)}${item?'':songNoticeHtml(store)}`;
+  const top=`${modeUjiBadgeHtml(store)}${milestoneHtml(store)}${subathonHtml(store)}${heldHtml(store)}${songCardHtml(store)}${item?'':songNoticeHtml(store)}`;
   const aksenContohBesar=!contoh&&!heldGiftsAsli(store).length
     ? heldExampleAktif(store)?.appearanceDraft?.alertAccent : null;
   if(!item) return `<div class="overlay-stage ${contoh?'contoh-latar':''}" style="--alert-accent:${aksenTampilan({alertAccent:aksenContohBesar||store.settings.alertAccent})}">${top}</div>`;
@@ -13080,6 +13304,7 @@ pages.kontrol=function(contoh=false){
   return `<div class="kontrol-mobile-head"><span class="brand-dot"></span>Cekringan</div>
   <section class="card kontrol-card ${kelasAksenEkstrem(store.settings)}" style="--alert-accent:${aksenTampilan(store.settings)}"><div class="kontrol-body">
     <div class="kontrol-head-row"><h1 class="page-title">${T('Kontrol Live','Live Control')}</h1>${contoh?`<span class="kontrol-contoh">${T('data contoh','example data')}</span>`:''}</div>
+    ${modeUjiHtml(store)}
     <div class="kontrol-summary">
       <div class="kontrol-stat"><span class="kontrol-stat-label">${T('Antrean utama','Main queue')}</span>${(()=>{const info=infoAntrean(store,'teks',Date.now(),contoh);const bagian=[];if(playing)bagian.push(T('1 gift sedang diputar','1 gift now playing'));else if(current)bagian.push(T('termasuk 1 menunggu tampil','including 1 waiting to show'));if(info.heldCount)bagian.push(T('termasuk gift besar','including large gifts'));if(info.unpaidCount)bagian.push(`${info.unpaidCount} ${en?(info.unpaidCount===1?'unpaid link':'unpaid links'):'link belum dibayar'}`);if(info.paidReservedCount)bagian.push(`${info.paidReservedCount} ${en?(info.paidReservedCount===1?'paid gift not queued yet':'paid gifts not queued yet'):'gift terbayar belum masuk'}`);const totalMenunggu=info.waitingCount+info.heldCount;return `<b>${totalMenunggu} ${en?(totalMenunggu===1?'gift waiting':'gifts waiting'):'gift menunggu'}</b><span class="kontrol-stat-note">${bagian.length?bagian.join(' · '):T('kosong','empty')}</span>`;})()}</div>
       <div class="kontrol-stat"><span class="kontrol-stat-label">${T('Antrean lagu','Song queue')}</span>${store.settings.songOn?(()=>{const info=infoAntrean(store,'lagu',Date.now(),contoh);const bagian=[];if(songPlaying)bagian.push(songPausedByVideo(store)&&store.control.song.paused?T('1 lagu dijeda streamer, video juga diputar','1 song paused by streamer, a video is also playing'):songPausedByVideo(store)?T('1 lagu berhenti sementara, video diputar','1 song paused while a video plays'):store.control.song.paused?T('1 lagu dijeda (sedang diputar)','1 song paused (now playing)'):T('1 lagu sedang diputar','1 song now playing'));else if(song)bagian.push(T('termasuk 1 menunggu tampil','including 1 waiting to show'));if(info.heldCount)bagian.push(T('termasuk gift besar','including large gifts'));if(info.unpaidCount)bagian.push(`${info.unpaidCount} ${en?(info.unpaidCount===1?'unpaid link':'unpaid links'):'link belum dibayar'}`);if(info.paidReservedCount)bagian.push(`${info.paidReservedCount} ${en?(info.paidReservedCount===1?'paid gift not queued yet':'paid gifts not queued yet'):'gift terbayar belum masuk'}`);const totalLaguMenunggu=info.waitingCount+info.heldCount;return `<b>${totalLaguMenunggu} ${en?(totalLaguMenunggu===1?'song waiting':'songs waiting'):'lagu menunggu'}</b><span class="kontrol-stat-note">${bagian.length?bagian.join(' · '):T('kosong','empty')}</span>`;})():(()=>{const info=infoAntrean(store,'lagu',Date.now(),contoh);const bagian=[];const totalLaguMati=info.waitingCount+info.heldCount;if(totalLaguMati)bagian.push(`${totalLaguMati} ${en?(totalLaguMati===1?'song waiting':'songs waiting'):'lagu menunggu'}`);if(songPlaying)bagian.push(store.control.song.paused?T('1 lagu dijeda karena Lagu mati','1 song paused because Song is off'):T('1 lagu sedang diputar','1 song now playing'));if(info.unpaidCount)bagian.push(`${info.unpaidCount} ${en?(info.unpaidCount===1?'unpaid link':'unpaid links'):'link belum dibayar'}`);if(info.paidReservedCount)bagian.push(`${info.paidReservedCount} ${en?(info.paidReservedCount===1?'paid gift not queued yet':'paid gifts not queued yet'):'gift terbayar belum masuk'}`);return `<b>${T('Belum aktif','Off')}</b><span class="kontrol-stat-note">${bagian.length?bagian.join(' · ')+' · ':''}${T('aktifkan di Overlay Lagu','turn on in Song overlay')}</span>`;})()}</div>
@@ -18415,6 +18640,18 @@ function bind(){
     // sendiri di luar tombol Simpan.
     applyTheme(select.value);
   }));
+  document.querySelectorAll('[data-mode-uji]').forEach(btn=>btn.addEventListener('click',()=>{
+    const hasil=btn.dataset.modeUji==='nyala'
+      ?nyalakanModeUji():matikanModeUji();
+    if(!hasil.ok){
+      const tempat=document.querySelector('[data-mode-uji-hasil]');
+      if(tempat) tempat.innerHTML=notice(hasil.reason);
+      return;
+    }
+    render();
+    document.querySelector('[data-mode-uji]')
+      ?.focus({preventScroll:true});
+  }));
   document.querySelectorAll('[data-photo-delete]').forEach(btn=>btn.addEventListener('click',()=>{
     mintaKonfirmasiMengambang(btn,{
       judul:'Yakin hapus foto?',
@@ -18811,9 +19048,11 @@ function bind(){
       if(!hasilSimpanSub){
         // Simpan gagal tidak menghentikan timer yang
         // tersimpan masih berjalan.
-        const kini=loadStoreAsli().subathon;
+        const kini=store.modeUji?subSebelumSimpan
+          :loadStoreAsli().subathon;
         store.subathon={...subSebelumSimpan,...kini};
-        Object.assign(memoryStore,structuredClone(store));
+        if(!store.modeUji)
+          Object.assign(memoryStore,structuredClone(store));
         form._perbaruiSubathon?.();
       }
       return;
@@ -20211,6 +20450,16 @@ if(typeof document!=='undefined'){
     if(e.key&&(e.key.startsWith(OVERLAY_HEARTBEAT_PREFIX)||e.key.startsWith(KONTROL_HEARTBEAT_PREFIX))){
       perbaruiStatusOverlayDiPengaturan(); return;
     }
+    if(e.key===MODE_UJI_KEY||e.key===MODE_UJI_DATA_KEY){
+      storeUji=null;
+      const ruteUji=(location.hash.replace('#/','')||'')
+        .split('?')[0];
+      applyTheme(loadStore().account.theme);
+      if(ruteUji.startsWith('overlay')){
+        updateNav(loadStore(),ruteUji); syncOverlay();
+      }else render();
+      return;
+    }
     if(e.key!=='cekringan-ronde2') return;
     tutupKonfirmasiBasi();
     tutupPemberitahuanBasi();
@@ -20320,4 +20569,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,akunBolehModeUji,modeUjiAktif,buatStoreUji,nyalakanModeUji,matikanModeUji,seedModeUji,modeUjiHtml,MODE_UJI_EMAIL,MODE_UJI_KEY,MODE_UJI_DATA_KEY,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
