@@ -6963,3 +6963,61 @@ body.pendukung-popup-terbuka{overflow:hidden}
   .overlay-stage:has(>.mode-uji-badge) .alert-card.alert-pos-atas{top:48px}
   .overlay-stage:has(>.mode-uji-badge) .subathon-card{top:138px}
 }
+
+/* v296 Pendukung cek3: 6 temuan tampilan. Hanya
+   Pendukung; tampilan bagus lain tidak diutak-atik,
+   kolom rapat selaras halaman lain. */
+/* 1+2 Submenu 3 tab muat satu baris utuh HP dan
+   sama lebar di medium/web, tanpa digeser. */
+.pendukung-tabs{overflow:hidden}
+.pendukung-tabs button{flex:1 1 0;min-width:0;
+  padding-inline:8px}
+@media(max-width:700px){
+  .pendukung-tabs button{flex:1 1 0;min-width:0;
+    padding-inline:4px}
+}
+/* 3 Blokir: kartu rapat sejajar seperti Gift,
+   email dan Buka blokir satu baris tengah. */
+.pendukung-blokir-daftar{display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pendukung-blokir-daftar li{padding:10px 14px;
+  border:1px solid var(--line,#e5e7eb);border-radius:14px}
+@media(max-width:900px){
+  .pendukung-blokir-daftar{grid-template-columns:minmax(0,1fr)}
+}
+/* 6 Laporan: daftar kartu rapi seperti Gift,
+   bukan bullet polos. */
+.pendukung-laporan-daftar{padding-left:0;list-style:none;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pendukung-laporan-daftar li{display:grid;gap:4px;
+  align-content:start;padding:14px;
+  border:1px solid var(--line,#e5e7eb);border-radius:14px}
+@media(max-width:900px){
+  .pendukung-laporan-daftar{grid-template-columns:minmax(0,1fr)}
+}
+.pendukung-panel>p{margin:0 0 10px}
+.pendukung-panel>.hint{margin-top:10px}
+/* 5 Tombol popup sama lebar persis. */
+.pendukung-popup-tombol .btn{min-width:0!important}
+/* 4 Layar pendek: tanda geser jelas, isi Laporkan
+   bisa digeser, Kirim/Batal tetap di bawah. */
+.pendukung-lapor-geser{display:none}
+.pendukung-lapor-isi{scrollbar-width:thin;
+  scrollbar-color:#f97316 transparent}
+@media(max-height:560px){
+  .pendukung-lapor-geser{display:block;flex:none;
+    color:#c2410c;font-weight:700}
+  :root[data-theme="gelap"] .pendukung-lapor-geser{color:#fdba74}
+  .pendukung-popup-kepala{padding-top:12px;padding-bottom:8px}
+  .pendukung-popup:has(.pendukung-lapor:not([hidden]))
+    .pendukung-popup-isi{min-height:40px}
+  .pendukung-lapor .pendukung-alasan textarea{min-height:56px}
+}
+@media(max-height:560px){
+  .pendukung-popup:has(.pendukung-lapor:not([hidden]))
+    .pendukung-popup-isi{flex:0 1 auto;max-height:118px;
+    min-height:0}
+  .pendukung-lapor-isi{min-height:96px}
+  .pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+    padding-bottom:10px}
+}
