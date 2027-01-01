@@ -1,3 +1,4 @@
+// v301 Profil gaya OLE Signals satu kolom rapat.
 // v300 Pendukung fix cek5: judul lagu dan pesan
 // gift di kartu dipisah jelas, judul yang mengulang
 // kepala kartu tidak ditampilkan lagi.
@@ -950,16 +951,28 @@ function validateProfileSettings({profileName,profileSlug}={}){
       reason:'Nama halaman 3-20 karakter: huruf kecil, angka, tanda hubung (tidak di awal/akhir).'};
   return {ok:true,profileName:nama.value,profileSlug:slug};
 }
-function validateWalletSettings({walletOwner,walletNumber,walletProvider}={}){
-  const nama=validateNamaWajib('Nama pemilik',walletOwner,'walletOwner',60);
-  if(!nama.ok) return nama;
-  if(adaEmoji(walletNumber))
-    return {ok:false,field:'walletNumber',
-      reason:alasanEmoji('Nomor wallet / bank')};
-  if(adaEmoji(walletProvider))
-    return {ok:false,field:'walletProvider',
-      reason:alasanEmoji('Penyedia wallet / bank')};
-  return {ok:true,walletOwner:nama.value};
+function validateWalletSettings({walletType,walletOwner,walletNumber,walletProvider,walletApp,walletNetwork,walletAddress}={}){
+  const type=['qris-merchant','qr-bukan-merchant','kripto','bank'].includes(walletType)?walletType:'bank';
+  if(type==='bank'){
+    const nama=validateNamaWajib('Nama penerima',walletOwner,'walletOwner',60);
+    if(!nama.ok) return nama;
+    if(!String(walletNumber||'').trim())
+      return {ok:false,field:'walletNumber',reason:'Nomor penerima wajib diisi.'};
+    if(adaEmoji(walletNumber))
+      return {ok:false,field:'walletNumber',reason:alasanEmoji('Nomor penerima')};
+    if(adaEmoji(walletProvider))
+      return {ok:false,field:'walletProvider',reason:alasanEmoji('Bank / e-wallet')};
+    return {ok:true,type,walletOwner:nama.value};
+  }
+  if(type==='kripto'){
+    if(!String(walletAddress||'').trim())
+      return {ok:false,field:'walletAddress',reason:'Alamat wallet wajib diisi.'};
+    if(adaEmoji(walletAddress)||adaEmoji(walletNetwork))
+      return {ok:false,field:'walletAddress',reason:alasanEmoji('Alamat wallet')};
+  }
+  if(type==='qr-bukan-merchant'&&adaEmoji(walletApp))
+    return {ok:false,field:'walletApp',reason:alasanEmoji('Aplikasi')};
+  return {ok:true,type,walletOwner:String(walletOwner||'').trim()};
 }
 // v214 Target Milestone satu validator: format titik ribuan
 // sama kolom nominal lain, tidak diam-diam jadi nominal lain.
@@ -3008,7 +3021,7 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,son
     alertShape:DEFAULTS.alertShape,alertAccent:DEFAULTS.alertAccent,alertTextSize:DEFAULTS.alertTextSize,alertPosition:DEFAULTS.alertPosition,alertHorizontalPosition:DEFAULTS.alertHorizontalPosition,
     alertAnimation:DEFAULTS.alertAnimation,alertSound:DEFAULTS.alertSound,alertSoundVolume:DEFAULTS.alertSoundVolume},
   profile:{name:'RakaPlay',slug:'rakaplay',photo:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><rect width="240" height="240" fill="url(#g)"/><circle cx="120" cy="92" r="42" fill="#fff" opacity=".92"/><path d="M42 240c8-58 42-84 78-84s70 26 78 84z" fill="#fff" opacity=".92"/></svg>'),
-    wallet:{provider:'DANA',number:'0812-3456-7890',owner:'RakaPlay Contoh'},qrisName:'',qrisCity:'',qrisProvider:'',qrisMerchantId:''},
+    wallet:{type:'bank',provider:'DANA',number:'0812-3456-7890',owner:'RakaPlay Contoh',app:'DANA',network:'TRON (TRC20)',address:'',qrisFileName:'',qrFileName:''},qrisName:'',qrisCity:'',qrisProvider:'',qrisMerchantId:''},
   account:{id:null,email:'raka@contoh.id',passwordHash:null,pendingEmail:null,emailCode:null,language:'id',theme:'terang',loggedIn:false,isAdmin:false},
   milestone:{title:DEFAULTS.milestoneTitle,target:DEFAULTS.milestoneTarget,collected:0,giftCount:0,lastGiftAmount:null,lastGiftName:null,lastGiftId:null,periodId:1,periodStartedAt:null},
   subathon:{enabled:false,running:false,started:false,title:DEFAULTS.subathonTitle,startSeconds:3600,periodStartSeconds:3600,remainingSeconds:3600,addedSeconds:0,manualAddedSeconds:0,manualGrossAddedSeconds:0,historicalAddedSeconds:0,periodId:1,periodStartedAt:null,
@@ -6415,7 +6428,7 @@ const FORM_SIMPAN={
   'milestone-form':'Milestone',
   'subathon-form':'Subathon',
   'profile-form':'profil',
-  'wallet-form':'wallet / bank',
+  'wallet-form':'dompet',
   'display-form':'tampilan dan bahasa'};
 // v222 Menyimpan Milestone hanya menimpa kolom yang benar-
 // benar diubah di tab ini. Kolom yang tidak disentuh
@@ -6630,7 +6643,7 @@ function validasiFormSimpan(form){
     valid=validateProfileSettings({profileName:data.get('profileName'),
       profileSlug:data.get('profileSlug')});
   else if(form.classList.contains('wallet-form'))
-    valid=validateWalletSettings({walletOwner:data.get('walletOwner')});
+    valid=validateWalletSettings({walletType:data.get('walletType'),walletOwner:data.get('walletOwner'),walletNumber:data.get('walletNumber'),walletProvider:data.get('walletProvider'),walletApp:data.get('walletApp'),walletNetwork:data.get('walletNetwork'),walletAddress:data.get('walletAddress')});
   else if(form.classList.contains('milestone-form')){
     // v221 Judul dan target sama-sama tidak sah: kedua error
     // tampil sekaligus, error target tidak hilang ditimpa
@@ -8615,77 +8628,166 @@ const pages = {
       </div></section></div>`;
   },
   profil(){
+    // v301 Profil menu di dalam halaman: atas foto + nama
+    // + nama halaman selebar penuh, menu Akun, Langganan,
+    // Pengaturan. Isi tampil di dalam Profil, ada kembali.
+    // Pengaturan isi Dompet + Tampilan dan bahasa. Dompet
+    // pilihan Penerima 4: QRIS merchant, QR bukan merchant,
+    // Kripto, Bank/e-wallet. Inggris penuh, contoh jujur,
+    // kolom rapat, Upload tombol sendiri.
     const store=loadStore();
-    const w=store.profile.wallet;
+    const w={type:'bank',provider:'DANA',number:'',owner:'',
+      app:'DANA',network:'TRON (TRC20)',address:'',
+      qrisFileName:'',qrFileName:'',...(store.profile.wallet||{})};
+    const en=store.account.language==='en';
+    const T=(id,enT)=>en?enT:id;
+    const menu=new URLSearchParams(
+      (typeof location!=='undefined'
+        ?location.hash.split('?')[1]||'':'')).get('menu');
     const bolehModeUji=akunBolehModeUji(store);
     const modeUjiNyala=!!store.modeUji;
-    return `${modeUjiHtml(store)}<div class="label">Profil streamer · contoh data</div>
-      <section class="card"><h1 class="page-title">Profil</h1>
-      <p>Identitas halaman, foto profil, wallet/bank, QRIS, tampilan, bahasa, akun, dan langganan. Nominal, gift besar, dan antrean diatur di menu Overlay.</p>
+    const adaFoto=!!store.profile.photo;
+    const qrisNama=store.profile.qrisName
+      ?((namaBisaDibacakan(store.profile.qrisName)
+        ||adaEmoji(store.profile.qrisName))
+        ?store.profile.qrisName
+        :T('Nama QRIS belum terbaca','QRIS name not read yet'))
+      :T('Belum diunggah','Not uploaded yet');
+    const unggah=(name,teks,sudah='')=>`<label class="profil-unggah"><span class="btn ghost btn-small profil-unggah-tombol">${teks}</span><input type="file" name="${name}" accept="image/*" data-nama-file><span class="hint profil-unggah-nama" data-nama-file-teks>${esc(sudah||T('Belum ada file','No file chosen'))}</span></label>`;
+    const ikon={
+      akun:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-3.8 3.7-6 7.5-6s6.7 2.2 7.5 6"/>',
+      langganan:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+      pengaturan:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',
+      dompet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16.5 15h.01"/>',
+      tampilan:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z"/>',
+      keluar:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/>'};
+    const barisMenu=(href,id,judul,ringkas)=>`<a class="profil-menu-baris" href="${href}"><svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon[id]}</svg><span class="profil-menu-teks"><b>${judul}</b><span class="hint">${ringkas}</span></span><span class="profil-menu-panah" aria-hidden="true">›</span></a>`;
+    const kepala=`<section class="card profil-kepala">
       <div class="profile-head">${avatarHtml(store)}
-      <div><h2>${esc(store.profile.name)}</h2><p class="hint">cekringan.id/${esc(store.profile.slug)} · contoh nama halaman</p></div></div>
+      <div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)}</p></div></div>
+      </section>`;
+    const kembali=(href,teks)=>`<p class="profil-kembali"><a href="${href}">‹ ${teks}</a></p>`;
+    const st=subscriptionStatus(store);
+    const ringkasLangganan=st.aktif
+      ?(store.subscription.plan==='gratis-14-hari'
+        ?T('Gratis 14 hari','Free 14 days')
+        :T('Aktif','Active'))
+        +(st.endsAt?' · '+T('sampai ','until ')
+          +tanggal(st.endsAt,store.account.language):'')
+      :T('Habis','Expired');
+    const ringkasDompet=w.type==='qris-merchant'
+      ?'QRIS merchant · '+esc(qrisNama)
+      :w.type==='qr-bukan-merchant'
+      ?T('QR bukan merchant','Non-merchant QR')+' · '+esc(w.app||'DANA')
+      :w.type==='kripto'
+      ?T('Kripto','Crypto')+' · '+esc(w.network||'')
+      :esc(w.provider||'DANA')+(w.number?' · '+esc(w.number):'');
+    let isi='';
+    if(menu==='akun'){
+      isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
+      <section class="card"><h2>${T('Akun','Account')}</h2>
       <form class="profile-form" novalidate>
-        <label>Foto profil<input type="file" name="photoFile" accept="image/*"></label>
-        <p class="hint">Pratinjau foto tampil di sini dan halaman streamer. Di versi live foto disimpan di server.</p>
-        <p><button class="btn ghost btn-small" type="button" data-photo-delete>Hapus foto profil</button></p>
-        <label>Nama streamer<input name="profileName" maxlength="30" data-batas-huruf="30" value="${esc(store.profile.name)}" required></label>
-        <label>Nama halaman<input name="profileSlug" maxlength="20" data-batas-huruf="20" pattern="[a-z0-9-]+" value="${esc(store.profile.slug)}" required></label>
-        <p><button class="btn" type="submit" disabled>Simpan profil</button></p><div class="form-result"></div>
-      </form></section>
-      <div class="settings-stack">
-      ${bolehModeUji?`<section class="card mode-uji-card"><h2>Mode uji</h2>
-      <p>${modeUjiNyala?'Mode uji sedang nyala. Gift, antrean, Kontrol Live, Pendukung, Milestone, Subathon, dan overlay terisi data contoh bertanda Uji.':'Sekali pencet, gift Pesan, Video, Lagu, gift besar, antrean, Kontrol Live, Pendukung, Milestone, Subathon, dan overlay terisi contoh lengkap buat uji tampilan.'}</p>
-      <p class="hint">Data contoh terpisah, tidak campur data asli dan tidak dikirim ke server. Matikan mode uji untuk kembali ke data asli.</p>
-      <p><button class="btn${modeUjiNyala?' ghost':''}" type="button" data-mode-uji="${modeUjiNyala?'mati':'nyala'}">${modeUjiNyala?'Matikan mode uji':'Mode uji'}</button></p>
-      <div class="form-result" data-mode-uji-hasil></div></section>`:''}
-      <section class="card"><h2>Wallet / bank</h2>
-      <p><b>QRIS streamer tetap tujuan gift utama.</b> Wallet/bank ini data tujuan pendukung streamer, misalnya untuk catatan penarikan atau tujuan cadangan.</p>
+        <div class="profil-foto-baris">${unggah('photoFile',T('Upload foto','Upload photo'))}${adaFoto?`<button class="btn ghost btn-small" type="button" data-photo-delete>${T('Hapus foto','Delete photo')}</button>`:''}</div>
+        <label>${T('Nama streamer','Streamer name')}<input name="profileName" maxlength="30" data-batas-huruf="30" value="${esc(store.profile.name)}" required></label>
+        <label>${T('Nama halaman','Page name')}<input name="profileSlug" maxlength="20" data-batas-huruf="20" pattern="[a-z0-9-]+" value="${esc(store.profile.slug)}" required></label>
+        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan profil','Save profile')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
+      </form>
+      <div class="row"><span>Email</span><b>${pendukungEmailHtml(store.account.email)}</b></div>
+      <form class="email-form" novalidate>
+        <label>${T('Email baru','New email')}<input name="newEmail" type="email" maxlength="254" data-batas-huruf="254" required placeholder="${T('email-baru@contoh.id','new-email@example.com')}"></label>
+        <p class="profil-simpan"><button class="btn ghost" type="submit">${T('Kirim kode verifikasi','Send verification code')}</button></p><div class="form-result"></div>
+      </form>
+      ${store.account.pendingEmail?`<form class="email-verify-form" novalidate>
+        <div class="notice">${T('Kode verifikasi contoh untuk','Example verification code for')} ${esc(store.account.pendingEmail)}: <b>${esc(store.account.emailCode)}</b>. ${T('Di versi live kode dikirim ke email baru.','In the live version the code is sent to the new email.')}</div>
+        <label>${T('Kode verifikasi','Verification code')}<input name="emailCode" inputmode="numeric" maxlength="6" data-batas-huruf="6" required></label>
+        <p class="profil-simpan"><button class="btn" type="submit">${T('Verifikasi dan ubah email','Verify and change email')}</button></p><div class="form-result"></div>
+      </form>`:''}
+      <form class="password-form" novalidate>
+        <label>${T('Kata sandi lama','Current password')}<input name="oldPassword" type="password" required></label>
+        <label>${T('Kata sandi baru','New password')}<input name="newPassword" type="password" minlength="8" required></label>
+        <label>${T('Ulangi kata sandi baru','Repeat new password')}<input name="repeatPassword" type="password" minlength="8" required></label>
+        <p class="profil-simpan"><button class="btn" type="submit">${T('Ubah kata sandi','Change password')}</button></p><div class="form-result"></div>
+      </form></section>`;
+    }else if(menu==='langganan'){
+      isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
+      ${langgananHtml(store)}`;
+    }else if(menu==='pengaturan'){
+      isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
+      <section class="card profil-menu-kartu">
+      ${barisMenu('#/profil?menu=dompet','dompet',T('Dompet','Wallet'),ringkasDompet)}
+      ${barisMenu('#/profil?menu=tampilan','tampilan',T('Tampilan dan bahasa','Appearance and language'),
+        (store.account.theme==='gelap'?T('Gelap','Dark'):T('Terang','Light'))
+        +' · '+(en?'English':'Indonesia'))}
+      </section>
+      ${bolehModeUji?`<section class="card mode-uji-card"><h2>${T('Mode uji','Test mode')}</h2>
+      <p class="hint">${modeUjiNyala
+        ?T('Mode uji nyala. Data contoh bertanda Uji, tidak campur data asli.','Test mode is on. Example data is marked Uji, not mixed with real data.')
+        :T('Sekali pencet, semua halaman terisi contoh lengkap buat uji tampilan. Data contoh terpisah, tidak dikirim ke server.','One tap fills every page with complete examples for display testing. Example data stays separate and is not sent to the server.')}</p>
+      <p class="profil-simpan"><button class="btn${modeUjiNyala?' ghost':''}" type="button" data-mode-uji="${modeUjiNyala?'mati':'nyala'}">${modeUjiNyala?T('Matikan mode uji','Turn off test mode'):T('Mode uji','Test mode')}</button></p>
+      <div class="form-result" data-mode-uji-hasil></div></section>`:''}`;
+    }else if(menu==='dompet'){
+      const bagian=(id,inner)=>`<div data-dompet-bagian="${id}" ${w.type===id?'':'hidden'}>${inner}</div>`;
+      const nonaktif=id=>w.type===id?'':'disabled';
+      isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
+      <section class="card"><h2>${T('Dompet','Wallet')}</h2>
       <form class="wallet-form" novalidate>
-        <label>Bank / e-wallet<select name="walletProvider">
-          ${['DANA','OVO','GoPay','ShopeePay','BRI','BCA','Mandiri','BNI'].map(x=>`<option ${w.provider===x?'selected':''}>${x}</option>`).join('')}
+        <label>${T('Penerima','Recipient')}<select name="walletType">
+          <option value="qris-merchant" ${w.type==='qris-merchant'?'selected':''}>QRIS merchant</option>
+          <option value="qr-bukan-merchant" ${w.type==='qr-bukan-merchant'?'selected':''}>${T('QR bukan merchant','Non-merchant QR')}</option>
+          <option value="kripto" ${w.type==='kripto'?'selected':''}>${T('Kripto','Crypto')}</option>
+          <option value="bank" ${w.type==='bank'?'selected':''}>Bank / e-wallet</option>
         </select></label>
-        <label>Nomor rekening / HP<input name="walletNumber" inputmode="tel" value="${esc(w.number)}" required></label>
-        <label>Nama pemilik<input name="walletOwner" maxlength="60" data-batas-huruf="60" value="${esc(w.owner)}" required></label>
-        <p><button class="btn" type="submit" disabled>Simpan wallet / bank</button></p><div class="form-result"></div>
-      </form></section>
-      <section class="card"><h2>QRIS streamer</h2>
-      <p>Unggah QRIS menyusul ronde pembayaran. Sesudah diunggah, web menampilkan nama penerima, kota, penyedia, dan ID merchant/NMID dari QRIS supaya streamer yakin itu miliknya. Tidak ada verifikasi pembayaran kecil.</p>
-      <div class="row"><span><b>Nama di QRIS${store.profile.qrisName?'':' contoh'}</b></span><b>${esc(!store.profile.qrisName?MERCHANT.name:(namaBisaDibacakan(store.profile.qrisName)||adaEmoji(store.profile.qrisName))?store.profile.qrisName:'Nama QRIS belum terbaca')}${adaEmoji(store.profile.qrisName)?' <span class="error">(emoji tidak boleh)</span>':''}</b></div>
-      <div class="row"><span><b>Kota</b></span><b>${esc(store.profile.qrisCity||MERCHANT.city)}</b></div>
-      <div class="notice">Gift penonton dibayar ke QRIS ini lewat link gift khusus. Wallet/bank di atas bukan pengganti QRIS tujuan gift.</div></section>
-      <section class="card"><h2>Tampilan dan bahasa</h2>
+        ${bagian('qris-merchant',`
+        <div class="row"><span>${T('Nama di QRIS','Name on QRIS')}</span><b>${esc(qrisNama)}${adaEmoji(store.profile.qrisName)?` <span class="error">(${T('emoji tidak boleh','emoji not allowed')})</span>`:''}</b></div>
+        <div class="row"><span>${T('Kota','City')}</span><b>${esc(store.profile.qrisCity||'-')}</b></div>
+        <p class="profil-foto-baris">${unggah('qrisFile',T('Upload QRIS','Upload QRIS'),w.qrisFileName)}</p>`)}
+        ${bagian('qr-bukan-merchant',`
+        <label>${T('Aplikasi','App')}<select name="walletApp" ${nonaktif('qr-bukan-merchant')}>
+          ${['DANA','OVO','GoPay','ShopeePay','LinkAja','BRI','BCA','Mandiri','BNI'].map(x=>`<option ${w.app===x?'selected':''}>${x}</option>`).join('')}
+        </select></label>
+        <p class="profil-foto-baris">${unggah('qrFile',T('Upload QR','Upload QR'),w.qrFileName)}</p>`)}
+        ${bagian('kripto',`
+        <label>${T('Jaringan','Network')}<select name="walletNetwork" ${nonaktif('kripto')}>
+          ${['TRON (TRC20)','BNB Smart Chain (BEP20)','Ethereum (ERC20)','Solana','Polygon'].map(x=>`<option ${w.network===x?'selected':''}>${x}</option>`).join('')}
+        </select></label>
+        <label>${T('Alamat wallet','Wallet address')}<input name="walletAddress" maxlength="120" data-batas-huruf="120" value="${esc(w.address)}" ${nonaktif('kripto')} required></label>`)}
+        ${bagian('bank',`
+        <label>Bank / e-wallet<select name="walletProvider" ${nonaktif('bank')}>
+          ${['BCA','BRI','BNI','Mandiri','CIMB Niaga','Danamon','Permata','BSI','Jago','SeaBank','Blu','DANA','OVO','GoPay','ShopeePay','LinkAja',T('Lainnya','Other')].map(x=>`<option ${w.provider===x?'selected':''}>${x}</option>`).join('')}
+        </select></label>
+        <label>${T('Nomor penerima','Recipient number')}<input name="walletNumber" inputmode="tel" maxlength="40" data-batas-huruf="40" value="${esc(w.number)}" ${nonaktif('bank')} required></label>
+        <label>${T('Nama penerima','Recipient name')}<input name="walletOwner" maxlength="60" data-batas-huruf="60" value="${esc(w.owner)}" ${nonaktif('bank')} required></label>`)}
+        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan dompet','Save wallet')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
+      </form></section>`;
+    }else if(menu==='tampilan'){
+      isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
+      <section class="card"><h2>${T('Tampilan dan bahasa','Appearance and language')}</h2>
       <form class="display-form" novalidate>
-        <label>Tema tampilan<select name="theme">
-          <option value="terang" ${store.account.theme==='terang'?'selected':''}>Terang</option>
-          <option value="gelap" ${store.account.theme==='gelap'?'selected':''}>Gelap</option>
+        <label>${T('Tema','Theme')}<select name="theme">
+          <option value="terang" ${store.account.theme==='terang'?'selected':''}>${T('Terang','Light')}</option>
+          <option value="gelap" ${store.account.theme==='gelap'?'selected':''}>${T('Gelap','Dark')}</option>
         </select></label>
-        <p class="hint">Tema langsung terlihat. Tekan Simpan tampilan dan bahasa untuk menyimpannya. Warna aksen tetap orange.</p>
-        <label>Bahasa tampilan<select name="language">
+        <label>${T('Bahasa','Language')}<select name="language">
           <option value="id" ${store.account.language==='id'?'selected':''}>Indonesia</option>
           <option value="en" ${store.account.language==='en'?'selected':''}>English</option>
         </select></label>
-        <p class="hint">Pilihan bahasa tersimpan. Terjemahan penuh menyusul; saat ini belum semua teks berubah.</p>
-        <p><button class="btn" type="submit" disabled>Simpan tampilan dan bahasa</button></p><div class="form-result"></div>
-      </form></section>
-      <section class="card"><h2>Akun: email dan kata sandi</h2>
-      <p class="hint">Akun terhubung Supabase. Ubah email dan kata sandi diproses server.</p>
-      <div class="row"><span><b>Email sekarang</b></span><b>${esc(store.account.email)}</b></div>
-      <form class="email-form" novalidate>
-        <label>Email baru<input name="newEmail" type="email" maxlength="254" data-batas-huruf="254" required placeholder="email-baru@contoh.id"></label>
-        <p><button class="btn ghost" type="submit">Kirim kode verifikasi email baru</button></p><div class="form-result"></div>
-      </form>
-      ${store.account.pendingEmail?`<form class="email-verify-form" novalidate>
-        <div class="notice">Kode verifikasi contoh untuk ${esc(store.account.pendingEmail)}: <b>${esc(store.account.emailCode)}</b>. Di versi live kode dikirim ke email baru.</div>
-        <label>Kode verifikasi<input name="emailCode" inputmode="numeric" maxlength="6" data-batas-huruf="6" required></label>
-        <p><button class="btn" type="submit">Verifikasi dan ubah email</button></p><div class="form-result"></div>
-      </form>`:''}
-      <form class="password-form" novalidate>
-        <label>Kata sandi lama<input name="oldPassword" type="password" required></label>
-        <label>Kata sandi baru<input name="newPassword" type="password" minlength="8" required></label>
-        <label>Ulangi kata sandi baru<input name="repeatPassword" type="password" minlength="8" required></label>
-        <p><button class="btn" type="submit">Ubah kata sandi</button></p><div class="form-result"></div>
-      </form></section>
-      ${langgananHtml(store)}
+        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan tampilan dan bahasa','Save appearance and language')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
+      </form></section>`;
+    }else{
+      isi=`<section class="card profil-menu-kartu">
+      ${barisMenu('#/profil?menu=akun','akun',T('Akun','Account'),pendukungEmailHtml(store.account.email))}
+      ${barisMenu('#/profil?menu=langganan','langganan',T('Langganan','Subscription'),ringkasLangganan)}
+      ${barisMenu('#/profil?menu=pengaturan','pengaturan',T('Pengaturan','Settings'),
+        T('Dompet','Wallet')+' · '+T('Tampilan dan bahasa','Appearance and language'))}
+      <button class="profil-menu-baris profil-keluar-hp" type="button" data-profil-keluar>
+        <svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon.keluar}</svg>
+        <span class="profil-menu-teks"><b>${T('Keluar','Sign out')}</b></span>
+        <span class="profil-menu-panah" aria-hidden="true">›</span></button>
+      </section>`;
+    }
+    return `<div class="profil-ole profil-menu">${modeUjiHtml(store)}
+      ${kepala}
+      ${isi}
       </div>`;
   },
   overlaySettings(tab){
@@ -8962,30 +9064,53 @@ const pages = {
       </div></section>`;
   }
 };
-function tanggal(ms){ return ms?new Date(ms).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'selamanya'; }
+function tanggal(ms,language){
+  const en=language==='en';
+  return ms?new Date(ms).toLocaleDateString(en?'en-GB':'id-ID',
+    {day:'numeric',month:'long',year:'numeric'})
+    :(en?'forever':'selamanya');
+}
 function langgananHtml(store){
-  const st=subscriptionStatus(store); const inv=store.subscription.invoice;
-  return `<section class="card"><h2>Langganan</h2>
-    <div class="row"><span><b>${st.label}</b><br><span class="hint">Gratis 14 hari pertama, lalu Rp29.000/bulan. Tanpa potongan gift dan tanpa fee penarikan.</span></span>
-    <b>${st.aktif?(st.endsAt?'Sampai '+tanggal(st.endsAt):'Selamanya'):'Mati'}</b></div>
-    ${st.peringatan?'<div class="notice"><b>Pengingat:</b> langganan habis dalam seminggu. Perpanjang supaya fitur mediashare tidak mati.</div>':''}
-    ${!st.aktif?'<div class="notice"><b>Langganan habis dan langsung mati</b> tanpa tenggang. Bayar untuk menyalakan lagi.</div>':''}
+  // v301 Langganan Profil: Inggris penuh, Gratis 14 hari
+  // tidak dobel, tombol rapi, Upload bukti tombol sendiri.
+  const st=subscriptionStatus(store);
+  const inv=store.subscription.invoice;
+  const en=store.account.language==='en';
+  const T=(id,enT)=>en?enT:id;
+  const label=st.aktif
+    ?(store.subscription.plan==='promo-selamanya'
+      ?T('Promo gratis selamanya','Free promo forever')
+      :store.subscription.plan==='gratis-14-hari'
+        ?T('Gratis 14 hari pertama','First 14 days free')
+        :store.subscription.plan==='promo'
+          ?T('Promo gratis dari admin','Free promo from admin')
+          :T('Berbayar Rp29.000/bulan','Paid Rp29,000/month'))
+    :T('Langganan habis, fitur mati','Subscription expired, features off');
+  const sampai=st.aktif
+    ?(st.endsAt?T('Sampai ','Until ')+tanggal(st.endsAt,store.account.language)
+      :T('Selamanya','Forever'))
+    :T('Mati','Off');
+  return `<section class="card"><h2>${T('Langganan','Subscription')}</h2>
+    <div class="row"><span><b>${label}</b><br><span class="hint">${T('Lalu Rp29.000/bulan. Potongan gift 0%.','Then Rp29,000/month. 0% gift cut.')}</span></span>
+    <b>${sampai}</b></div>
+    ${st.peringatan?`<div class="notice"><b>${T('Pengingat:','Reminder:')}</b> ${T('langganan habis dalam seminggu. Perpanjang supaya fitur tidak mati.','your subscription ends within a week. Renew so features stay on.')}</div>`:''}
+    ${!st.aktif?`<div class="notice"><b>${T('Langganan habis dan langsung mati','Subscription expired and switched off')}</b> ${T('tanpa tenggang. Bayar untuk menyalakan lagi.','with no grace period. Pay to turn it back on.')}</div>`:''}
     ${inv&&inv.status==='menunggu-bayar'?`
-      <p>Bayar ke QRIS Cekringan contoh di bawah. QRIS contoh sintetis pengujian lokal, bukan QRIS asli.</p>
-      <div class="row"><span>Langganan 1 bulan</span><b>${rp(inv.amount)}</b></div>
-      <div class="row"><span>Angka unik</span><b>${rp(inv.suffix)}</b></div>
-      <div class="row"><span>Total bayar</span><b>${rp(inv.total)}</b></div>
+      <p class="hint">${T('Bayar ke QRIS Cekringan di bawah. Ini QRIS contoh pengujian lokal, bukan QRIS asli.','Pay to the Cekringan QRIS below. This is a local test example QRIS, not a real one.')}</p>
+      <div class="row"><span>${T('Langganan 1 bulan','1 month subscription')}</span><b>${rp(inv.amount,store.account.language)}</b></div>
+      <div class="row"><span>${T('Angka unik','Unique digits')}</span><b>${rp(inv.suffix,store.account.language)}</b></div>
+      <div class="row"><span>${T('Total bayar','Total to pay')}</span><b>${rp(inv.total,store.account.language)}</b></div>
       <div class="qr-box">${qrSvg(inv.qrisPayload)}</div>
       <form class="sub-proof-form" novalidate>
-        <label>Unggah bukti pembayaran<input type="file" name="proofFile" accept="image/*"></label>
+        <label class="profil-unggah"><span class="btn ghost btn-small profil-unggah-tombol">${T('Upload bukti','Upload proof')}</span><input type="file" name="proofFile" accept="image/*" data-nama-file><span class="hint profil-unggah-nama" data-nama-file-teks>${T('Belum ada file','No file chosen')}</span></label>
         <div class="proof-preview"></div>
-        <label>Teks hasil OCR bukti (pengujian lokal)<textarea name="proofText" rows="6" required placeholder="Tempel teks hasil OCR bukti di sini"></textarea></label>
-        <p class="hint">Di versi live OCR dan anti-editan berjalan di server. Gambar bukti cocok langsung dihapus; bukti ditolak disimpan 30 hari untuk admin lalu dihapus.</p>
-        <p><button class="btn ghost" type="button" data-sub-proof-example>Isi contoh hasil OCR yang cocok</button>
-        <button class="btn" type="submit">Periksa bukti dan perpanjang</button></p>
+        <label>${T('Teks hasil OCR bukti (pengujian lokal)','Proof OCR text (local testing)')}<textarea name="proofText" rows="6" required placeholder="${T('Tempel teks hasil OCR bukti di sini','Paste the proof OCR text here')}"></textarea></label>
+        <p class="hint">${T('Bukti cocok langsung dihapus. Bukti ditolak disimpan 30 hari untuk admin lalu dihapus.','Matching proof is deleted right away. Rejected proof is kept 30 days for admin, then deleted.')}</p>
+        <p class="profil-simpan profil-dua-tombol"><button class="btn ghost" type="button" data-sub-proof-example>${T('Isi contoh OCR','Fill example OCR')}</button>
+        <button class="btn" type="submit">${T('Periksa bukti','Check proof')}</button></p>
         <div class="form-result"></div>
       </form>`
-    :`<p><button class="btn" type="button" data-sub-pay>Bayar langganan Rp29.000</button></p><div class="form-result"></div>`}
+    :`<p class="profil-simpan"><button class="btn" type="button" data-sub-pay>${T('Bayar langganan Rp29.000','Pay subscription Rp29,000')}</button></p><div class="form-result"></div>`}
   </section>`;
 }
 // v213 Email panjang Pendukung: titik pecah sesudah @,
@@ -18679,6 +18804,30 @@ function bind(){
         beriTahuTersimpan('.profile-form','Berhasil dihapus.',true,true,btn);
       }});
   }));
+  // v301 Upload Profil tombol sendiri: nama file tampil
+  // di samping tombol, bahasa mengikuti tampilan.
+  document.querySelectorAll('[data-nama-file]').forEach(input=>input.addEventListener('change',()=>{
+    const teks=input.closest('.profil-unggah')
+      ?.querySelector('[data-nama-file-teks]');
+    if(teks) teks.textContent=input.files[0]?.name
+      ||(loadStore().account.language==='en'
+        ?'No file chosen':'Belum ada file');
+  }));
+  document.querySelectorAll('[data-profil-keluar]').forEach(btn=>btn.addEventListener('click',()=>{
+    document.querySelector('[data-nav="keluar"]')?.click();
+  }));
+  document.querySelectorAll('[name=walletType]').forEach(select=>{
+    const terapkan=()=>{
+      const form=select.closest('.wallet-form'); if(!form) return;
+      form.querySelectorAll('[data-dompet-bagian]').forEach(bagian=>{
+        const tampil=bagian.dataset.dompetBagian===select.value;
+        bagian.hidden=!tampil;
+        bagian.querySelectorAll('input,select,textarea').forEach(el=>{ el.disabled=!tampil; });
+      });
+    };
+    terapkan();
+    select.addEventListener('change',terapkan);
+  });
   document.querySelectorAll('[name=photoFile]').forEach(input=>input.addEventListener('change',()=>{
     const file=input.files[0]; if(!file) return;
     const img=new Image(); const url=URL.createObjectURL(file);
@@ -18756,7 +18905,7 @@ function bind(){
         'text-settings-form':'Message','video-settings-form':'Video',
         'song-settings-form':'Song','milestone-form':'Milestone',
         'subathon-form':'Subathon','profile-form':'profile',
-        'wallet-form':'wallet / bank',
+        'wallet-form':'dompet',
         'display-form':'appearance and language'}[kelasSimpan]
         ||FORM_SIMPAN[kelasSimpan]):FORM_SIMPAN[kelasSimpan];
       // v223 Keadaan tersimpan saat kartu konfirmasi dibuka
@@ -19107,11 +19256,21 @@ function bind(){
     }
     if(form.classList.contains('wallet-form')){
       const store=loadStore(); const data=new FormData(form);
-      const valid=validateWalletSettings({walletOwner:data.get('walletOwner'),
-        walletNumber:data.get('walletNumber'),
-        walletProvider:data.get('walletProvider')});
+      const valid=validateWalletSettings({walletType:data.get('walletType'),
+        walletOwner:data.get('walletOwner'),walletNumber:data.get('walletNumber'),
+        walletProvider:data.get('walletProvider'),walletApp:data.get('walletApp'),
+        walletNetwork:data.get('walletNetwork'),walletAddress:data.get('walletAddress')});
       if(!valid.ok){ tampilkanErrorKolom(form,valid); return; }
-      store.profile.wallet={provider:String(data.get('walletProvider')),number:String(data.get('walletNumber')).trim(),owner:valid.walletOwner};
+      const lama=store.profile.wallet||{};
+      store.profile.wallet={...lama,type:valid.type,
+        provider:String(data.get('walletProvider')||lama.provider||'DANA'),
+        number:String(data.get('walletNumber')||lama.number||'').trim(),
+        owner:valid.type==='bank'?valid.walletOwner:(lama.owner||''),
+        app:String(data.get('walletApp')||lama.app||'DANA'),
+        network:String(data.get('walletNetwork')||lama.network||'TRON (TRC20)'),
+        address:String(data.get('walletAddress')||lama.address||'').trim(),
+        qrisFileName:form.querySelector('[name=qrisFile]')?.files[0]?.name||lama.qrisFileName||'',
+        qrFileName:form.querySelector('[name=qrFile]')?.files[0]?.name||lama.qrFileName||''};
       saveStore(store);
       beriTahuTersimpan('.wallet-form','Berhasil disimpan.',false); return;
     }
