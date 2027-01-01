@@ -6652,3 +6652,184 @@ select[aria-invalid="true"]:focus{
 .kontrol-subathon-card .subathon-title,
 .kontrol-subathon-card .subathon-clock{
   min-width:0;max-width:100%}
+
+/* v293 Pendukung: tiap gift satu kolom/kartu sendiri,
+   detail popup mengambang, Putar ulang, dan Laporkan
+   di setiap gift. Kolom tetap rapat; detail tidak
+   memanjang daftar. */
+.pendukung-putar-hint{margin:0 0 10px}
+.pendukung-daftar{display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pendukung-item{display:flex;flex-direction:column;gap:10px;
+  min-width:0;padding:14px;
+  border:1px solid var(--line,#e5e7eb);border-radius:14px}
+.pendukung-item .pendukung-row{flex:1;gap:12px;padding:0;
+  border-bottom:0}
+.pendukung-aksi{display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch;gap:8px;padding:0}
+.pendukung-aksi .btn{width:100%;min-width:0;min-height:44px;
+  padding:6px;font-size:13.5px;text-align:center}
+.pendukung-laporkan{color:#b91c1c}
+:root[data-theme="gelap"] .pendukung-laporkan{color:#fca5a5}
+.pendukung-laporkan:disabled{color:var(--muted,#64748b)}
+@media(max-width:900px){
+  .pendukung-daftar{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+  .pendukung-aksi .btn{font-size:12.5px;padding:6px 2px}
+}
+@media(max-width:380px){
+  .pendukung-aksi .btn{font-size:11.5px}
+}
+body.pendukung-popup-terbuka{overflow:hidden}
+.pendukung-popup-latar{position:fixed;inset:0;z-index:110;
+  display:grid;place-items:center;padding:18px;
+  background:rgba(15,23,42,.48)}
+.pendukung-popup-latar[hidden]{display:none!important}
+.pendukung-popup{display:flex;flex-direction:column;
+  width:min(560px,100%);max-height:calc(100dvh - 36px);
+  background:#fff;color:var(--ink);border:1px solid var(--line);
+  border-radius:20px;box-shadow:0 24px 64px rgba(15,23,42,.28)}
+.pendukung-popup-kepala{flex:none;padding:20px 22px 12px;
+  border-bottom:1px solid var(--line)}
+.pendukung-popup-kepala h2{margin:0}
+.pendukung-popup-isi{min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;padding:16px 22px}
+.pendukung-popup-aksi{display:flex;flex:none;flex-wrap:wrap;
+  align-items:center;gap:8px;padding:14px 22px 20px;
+  border-top:1px solid var(--line)}
+.pendukung-popup-aksi .hint{flex:1;min-width:180px}
+:root[data-theme="gelap"] .pendukung-popup{
+  background:#121e33;border-color:#243550}
+.pendukung-detail{display:grid;gap:4px}
+.pendukung-detail-baris{display:grid;
+  grid-template-columns:150px minmax(0,1fr);gap:10px;
+  align-items:baseline}
+.pendukung-detail-baris>span{color:var(--muted,#64748b)}
+.pendukung-detail-baris>b{min-width:0;overflow-wrap:anywhere;
+  font-weight:600}
+@media(max-width:700px){
+  .pendukung-popup-latar{padding:12px}
+  .pendukung-popup{max-height:calc(100dvh - 24px);border-radius:18px}
+  .pendukung-popup-kepala{padding:18px 18px 12px}
+  .pendukung-popup-isi{padding:14px 18px}
+  .pendukung-popup-aksi{padding:12px 18px 18px}
+  .pendukung-detail-baris{grid-template-columns:118px minmax(0,1fr);
+    gap:8px}
+  .pendukung-popup-aksi .hint{flex-basis:100%}
+}
+
+/* v293 Blokir/Laporkan di popup Detail Pendukung */
+.pendukung-aksi{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pendukung-alasan{display:grid;gap:5px;flex:1 1 100%;min-width:0}
+.pendukung-alasan span{font-size:13px;color:var(--muted,#64748b)}
+.pendukung-alasan select{width:100%;min-height:44px}
+.pendukung-popup-tombol{display:grid;flex:1 1 100%;
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pendukung-popup-tombol .btn{width:100%;min-width:0;min-height:44px;
+  padding:6px 4px;font-size:13.5px;text-align:center}
+@media(max-width:700px){
+  .pendukung-popup-tombol{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* v293 alasan laporan hanya sesudah pencet Laporkan */
+.pendukung-lapor{display:grid;gap:8px;flex:1 1 100%;min-width:0}
+.pendukung-lapor[hidden]{display:none!important}
+.pendukung-lapor .pendukung-alasan{flex:none}
+.pendukung-lapor-tombol{display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pendukung-lapor-tombol .btn{width:100%;min-width:0;min-height:44px;
+  padding:6px 4px;font-size:13.5px;text-align:center}
+
+/* v293 popup Detail tanpa Putar ulang: Blokir/Laporkan/Tutup */
+.pendukung-popup-tombol{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){
+  .pendukung-popup-tombol{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pendukung-popup-tombol .btn{font-size:12.5px;padding:6px 2px}
+}
+
+/* v293 Laporkan lengkap: penjelasan Lainnya + upload mutasi */
+.pendukung-alasan[hidden]{display:none!important}
+.pendukung-alasan textarea{width:100%;min-height:76px;resize:vertical}
+.pendukung-mutasi-baris{display:flex;align-items:center;gap:8px;min-width:0}
+.pendukung-mutasi-baris .btn{flex:none;min-height:44px}
+.pendukung-mutasi-nama{flex:1;min-width:0;overflow-wrap:anywhere}
+.pendukung-lapor-tombol .btn:disabled{background:#e2e8f0;border-color:#e2e8f0;color:#94a3b8;box-shadow:none;cursor:not-allowed}
+
+/* v293 alasan laporan rapat (user 2027-01-01):
+   jarak judul Alasan laporan, pilihan, upload
+   mutasi, Kirim/Batal rapat standar kolom, tidak
+   longgar. Label ke kolom tetap 5px, kolom ke
+   petunjuk 4px, antar bagian 6px, padding area
+   Laporkan atas 10px bawah 14px. Tombol Upload
+   tetap pendek, tampilan lain tidak diutak-atik. */
+.pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+  padding-top:10px;padding-bottom:14px}
+.pendukung-lapor{gap:6px}
+.pendukung-lapor .pendukung-alasan{gap:5px}
+.pendukung-lapor .pendukung-alasan>span{line-height:1.25}
+.pendukung-lapor [data-pendukung-mutasi-hint]{
+  margin-top:-1px;line-height:1.35}
+@media(max-width:700px){
+  .pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+    padding-top:10px;padding-bottom:14px}
+}
+
+/* v293 atas Alasan laporan rapat (user 2027-01-01):
+   saat Laporkan terbuka, jarak detail terakhir ke
+   garis lalu ke Alasan laporan rapat standar 10px
+   (isi bawah 4px + garis 1px + aksi atas 5px),
+   tidak kosong longgar. Lainnya tetap. */
+.pendukung-popup:has(.pendukung-lapor:not([hidden]))
+  .pendukung-popup-isi{padding-bottom:4px}
+.pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+  padding-top:5px}
+@media(max-width:700px){
+  .pendukung-popup:has(.pendukung-lapor:not([hidden]))
+    .pendukung-popup-isi{padding-bottom:4px}
+  .pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+    padding-top:5px}
+}
+
+/* v293 Alasan laporan mentok atas (user 2027-01-01):
+   label global membawa margin-top:20px yang belum
+   dinolkan, jadi garis ke huruf Alasan laporan
+   terlihat kosong walau padding aksi sudah 5px.
+   Margin label laporan dinolkan dan padding atas
+   aksi 2px: garis ke huruf terlihat 5px. */
+.pendukung-lapor .pendukung-alasan{margin-top:0}
+.pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+  padding-top:2px}
+@media(max-width:700px){
+  .pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+    padding-top:2px}
+}
+
+/* v293 Alasan laporan longgar sedikit (user 2027-01-01):
+   5px terlihat terlalu rapat/kacau, dilonggarkan
+   sedikit jadi 10px terlihat dari garis bawah
+   Laporan admin ke huruf Alasan laporan, tidak
+   longgar berlebihan. Padding atas aksi 2px -> 7px. */
+.pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+  padding-top:7px}
+@media(max-width:700px){
+  .pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+    padding-top:7px}
+}
+
+/* v293 Laporan longgar lagi (user 2027-01-01):
+   longgarkan sedikit lagi dua sisi garis:
+   bawah Laporan admin ke garis 4px -> 8px,
+   garis ke huruf Alasan laporan 10px -> 14px
+   terlihat (padding atas aksi 7px -> 11px). */
+.pendukung-popup:has(.pendukung-lapor:not([hidden]))
+  .pendukung-popup-isi{padding-bottom:8px}
+.pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+  padding-top:11px}
+@media(max-width:700px){
+  .pendukung-popup:has(.pendukung-lapor:not([hidden]))
+    .pendukung-popup-isi{padding-bottom:8px}
+  .pendukung-popup-aksi:has(.pendukung-lapor:not([hidden])){
+    padding-top:11px}
+}
