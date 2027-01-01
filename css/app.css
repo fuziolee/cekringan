@@ -6931,3 +6931,35 @@ body.pendukung-popup-terbuka{overflow:hidden}
 @media(max-width:380px){
   .pendukung-tabs button{min-width:104px;padding:7px 10px}
 }
+
+/* v295 Mode uji: banner rapat standar, badge overlay
+   kecil supaya data contoh jelas bertanda Uji. */
+.mode-uji-banner{display:flex;flex-wrap:wrap;gap:4px 10px;
+  align-items:baseline;background:#fff7ed;
+  border:1px solid #fed7aa;color:#9a3412;border-radius:12px;
+  padding:10px 14px;margin:0 0 14px;line-height:1.45}
+.mode-uji-banner b{color:#c2410c}
+:root[data-theme="gelap"] .mode-uji-banner{
+  background:#3a2413;border-color:#7c4a12;color:#fed7aa}
+:root[data-theme="gelap"] .mode-uji-banner b{color:#fdba74}
+.kontrol-body>.mode-uji-banner{margin-bottom:10px}
+.overlay-body>.mode-uji-banner{margin-bottom:10px}
+.mode-uji-card p{margin:10px 0 0}
+.mode-uji-card .hint{margin-top:4px}
+.mode-uji-badge{position:absolute;top:14px;left:14px;
+  z-index:5;background:#f97316;color:#fff;font-weight:800;
+  font-size:13px;line-height:1;padding:7px 11px;
+  border-radius:999px;pointer-events:none}
+.streamer-card-body>.mode-uji-banner{margin-bottom:10px}
+/* v295 Badge Uji tidak menimpa kartu atas overlay:
+   kartu atas turun khusus saat badge ada. */
+.overlay-stage:has(>.mode-uji-badge) .milestone-card,
+.overlay-stage:has(>.mode-uji-badge) .subathon-card,
+.overlay-stage:has(>.mode-uji-badge) .held-stack,
+.overlay-stage:has(>.mode-uji-badge) .alert-card.alert-pos-atas{top:54px}
+@media(max-width:700px){
+  .overlay-stage:has(>.mode-uji-badge) .milestone-card,
+  .overlay-stage:has(>.mode-uji-badge) .held-stack,
+  .overlay-stage:has(>.mode-uji-badge) .alert-card.alert-pos-atas{top:48px}
+  .overlay-stage:has(>.mode-uji-badge) .subathon-card{top:138px}
+}
