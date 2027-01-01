@@ -8426,6 +8426,8 @@ function updateNav(store,route=''){
   document.body.classList.toggle('streamer-mode',route==='streamer');
   document.body.classList.toggle('kontrol-mode',route==='kontrol' || route==='kontrol-contoh');
   document.body.classList.toggle('overlay-settings-mode',route==='pengaturan-overlay');
+  document.body.classList.toggle('pendukung-mode',route==='pendukung' || route==='pendukung-contoh');
+  document.body.classList.toggle('profil-mode',route==='profil' || route==='profil-contoh' || route==='pengaturan');
   document.body.classList.toggle('contoh-mode',!store.account.loggedIn && route.endsWith('-contoh'));
   const items=navItems(store,route);
   const navTerpilih=navTerpilihDariRute(route);
@@ -8439,7 +8441,15 @@ function updateNav(store,route=''){
     el.hidden=!store.account.loggedIn && el.dataset.navGroup!=='akun';
   });
   const nav=document.querySelector('.sidebar nav');
-  if(nav) nav.style.setProperty('--nav-count',items.length);
+  if(nav){
+    nav.style.setProperty('--nav-count',items.length);
+    // v302 Keluar HP pindah ke dalam Profil dan disembunyikan
+    // dari nav bawah: kolomnya jangan ikut dihitung, supaya
+    // Kontrol/Overlay/Dukung/Profil sama lebar, blok oranye
+    // terpilih tidak lebih besar dari sel nav lain.
+    nav.style.setProperty('--nav-count-hp',
+      items.filter(item=>item!=='keluar').length||1);
+  }
   // v207 Sidebar/footer ikut bahasa pilihan, termasuk label
   // pendek nav bawah HP (data-short).
   const enNav=store.account.language==='en';
