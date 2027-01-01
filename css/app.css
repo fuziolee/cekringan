@@ -7079,3 +7079,91 @@ body.pendukung-popup-terbuka{overflow:hidden}
   margin-top:-6px;margin-bottom:3px;line-height:1.2}
 .pendukung-someone-detail{display:block;
   margin-top:-2px;line-height:1.2}
+
+/* v301 Profil gaya OLE Signals: satu kolom bersih,
+   atas foto + nama + nama halaman, bawahnya rapat
+   QRIS, Wallet, Tampilan dan bahasa, Akun, Langganan.
+   Tanpa submenu, tanpa terbuka-tutup, tanpa dua kolom.
+   Hanya Profil; tampilan bagus lain tidak diutak-atik. */
+.profil-ole{max-width:720px;margin:0 auto;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.profil-ole .card{margin-bottom:0;padding:14px 18px}
+.profil-ole h2{font-size:18px;margin:0 0 4px}
+.profil-ole .hint{margin-top:4px;line-height:1.45}
+.profil-ole label{margin-top:10px}
+.profil-ole input,.profil-ole textarea,.profil-ole select{
+  margin-top:5px}
+.profil-ole form>p.profil-simpan{margin-top:10px}
+.profil-ole .btn{min-height:44px}
+.profil-ole .btn-small{min-height:44px}
+.profil-kepala .profile-head{margin:0 0 4px;gap:14px}
+.profil-kepala .avatar{width:64px;height:64px;font-size:27px}
+.profil-kepala h1.page-title{font-size:27px;margin:0;
+  line-height:1.2;overflow-wrap:anywhere}
+.profil-kepala .profile-head .hint{margin-top:2px}
+.profil-foto-baris{display:flex;align-items:center;
+  flex-wrap:wrap;gap:10px;margin-top:10px}
+.profil-unggah{display:inline-flex;align-items:center;
+  gap:10px;margin-top:0;cursor:pointer;min-width:0}
+.profil-unggah input[type=file]{position:absolute;
+  width:1px;height:1px;min-height:0;margin:0;padding:0;
+  opacity:0;overflow:hidden}
+.profil-unggah:focus-within .profil-unggah-tombol{
+  outline:3px solid rgba(249,115,22,.45);outline-offset:2px}
+.profil-unggah-nama{margin-top:0;min-width:0;
+  overflow-wrap:anywhere;line-height:1.35}
+.profil-ole .row{flex-wrap:nowrap;align-items:center;
+  gap:14px;padding:10px 0}
+.profil-ole .row>span:first-child{flex:1 1 auto;min-width:0}
+.profil-ole .mode-uji-banner{margin-bottom:0}
+.profil-ole .row>b{flex:0 1 auto;margin-left:auto;text-align:right;
+  white-space:normal;min-width:0;overflow-wrap:anywhere}
+.profil-ole .row .hint{margin-top:2px}
+.profil-ole .notice{margin-top:10px;padding:12px 14px}
+.profil-ole .qr-box{margin:10px 0;padding:14px}
+.profil-dua-tombol{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:700px){
+  .profil-ole .card{padding:14px}
+  .profil-kepala .avatar{width:56px;height:56px;font-size:24px}
+  .profil-kepala h1.page-title{font-size:24px}
+  .profil-dua-tombol .btn{flex:1 1 0}
+}
+@media(forced-colors:active){
+  .profil-unggah:focus-within .profil-unggah-tombol{
+    outline:2px solid Highlight}
+}
+
+/* v301 Profil menu di dalam halaman, selebar penuh
+   selaras Kontrol/Overlay/Pendukung. */
+.profil-ole{max-width:none;width:100%;margin:0}
+.profil-menu-kartu{padding:0!important;overflow:hidden}
+.profil-menu-baris{display:flex;align-items:center;gap:14px;
+  width:100%;min-height:64px;padding:12px 18px;
+  color:inherit;text-decoration:none;background:none;
+  border:0;border-bottom:1px solid var(--line,#e5e7eb);
+  font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+.profil-menu-baris:last-child{border-bottom:0}
+.profil-menu-baris:hover{background:rgba(249,115,22,.06)}
+.profil-menu-baris:focus-visible{outline:3px solid rgba(249,115,22,.45);
+  outline-offset:-3px}
+.profil-menu-ikon{width:24px;height:24px;flex:0 0 24px;color:#f97316}
+.profil-menu-teks{flex:1 1 auto;min-width:0;display:grid;gap:2px}
+.profil-menu-teks b{font-size:16px;line-height:1.3}
+.profil-menu-teks .hint{margin-top:0;overflow-wrap:anywhere}
+.profil-menu-panah{flex:0 0 auto;font-size:26px;line-height:1;
+  color:#98a2b3}
+.profil-kembali{margin:0}
+.profil-kembali a{color:#ea580c;font-weight:700;
+  text-decoration:none}
+.profil-keluar-hp{display:none;color:#dc2626}
+.profil-keluar-hp .profil-menu-ikon{color:#dc2626}
+@media(max-width:700px){
+  .profil-menu-baris{padding:12px 14px}
+  .profil-keluar-hp{display:flex}
+  [data-nav="keluar"]{display:none!important}
+}
+@media(forced-colors:active){
+  .profil-menu-baris:focus-visible{outline:2px solid Highlight}
+  .profil-menu-ikon,.profil-keluar-hp,
+  .profil-keluar-hp .profil-menu-ikon{color:CanvasText}
+}
