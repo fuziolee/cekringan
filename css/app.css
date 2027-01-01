@@ -6153,3 +6153,72 @@ select[aria-invalid="true"]:focus{
   .subathon-test-note{background:Canvas;color:CanvasText;
     border:1px solid ButtonText}
 }
+
+/* v286 Overlay Subathon cek24 tampilan saja.
+   Kartu Tes selebar asli semua gaya/ukuran (judul
+   kosong/pendek tidak menyusut, jam tidak meluber);
+   catatan Tes di bawah kartu tidak menimpa; contoh
+   Neon aksen gelap bertepi putih sama asli; Kontrol
+   Buka kartu HP dan Minimal sama ukuran asli. */
+.subathon-test-wrap .subathon-card.alert-size-kecil{
+  width:min(240px,calc(100vw - 24px))}
+.subathon-test-wrap .subathon-card.alert-size-sedang{
+  width:min(270px,calc(100vw - 24px))}
+.subathon-test-wrap .subathon-card.alert-size-besar{
+  width:min(300px,calc(100vw - 24px))}
+.subathon-test-wrap
+  .subathon-card.alert-size-kecil.subathon-gaya-buka-kartu{
+  width:min(300px,calc(100vw - 24px))}
+.subathon-test-wrap
+  .subathon-card.alert-size-sedang.subathon-gaya-buka-kartu{
+  width:min(340px,calc(100vw - 24px))}
+.subathon-test-wrap
+  .subathon-card.alert-size-besar.subathon-gaya-buka-kartu{
+  width:min(380px,calc(100vw - 24px))}
+.subathon-test-note{position:relative;z-index:1}
+#overlay-panel-subathon
+  .subathon-preview-card.subathon-gaya-neon.aksen-ekstrem-gelap{
+  border-color:rgba(255,255,255,.45)}
+#overlay-panel-subathon
+  .subathon-preview-card.subathon-gaya-neon.aksen-ekstrem-gelap
+  .subathon-clock-text{
+  text-shadow:1px 0 0 rgba(255,255,255,.92),
+    -1px 0 0 rgba(255,255,255,.92),
+    0 1px 0 rgba(255,255,255,.92),
+    0 -1px 0 rgba(255,255,255,.92),
+    0 0 14px rgba(255,255,255,.55)}
+.kontrol-subathon-card.subathon-gaya-minimal{
+  padding:4px 8px}
+.kontrol-subathon-card.subathon-gaya-biasa.alert-bentuk-tulisan.alert-size-kecil{
+  padding:12px 16px}
+.kontrol-subathon-card.subathon-gaya-biasa.alert-bentuk-tulisan.alert-size-sedang{
+  padding:14px 20px}
+.kontrol-subathon-card.subathon-gaya-biasa.alert-bentuk-tulisan.alert-size-besar{
+  padding:16px 22px}
+@media(max-width:700px){
+  .subathon-test-wrap{top:102px;gap:12px}
+  .subathon-test-wrap .subathon-card.alert-size-kecil,
+  .subathon-test-wrap
+    .subathon-card.alert-size-kecil.subathon-gaya-buka-kartu{
+    width:min(220px,calc(100vw - 24px))}
+  .subathon-test-wrap .subathon-card.alert-size-sedang,
+  .subathon-test-wrap
+    .subathon-card.alert-size-sedang.subathon-gaya-buka-kartu{
+    width:min(240px,calc(100vw - 24px))}
+  .subathon-test-wrap .subathon-card.alert-size-besar,
+  .subathon-test-wrap
+    .subathon-card.alert-size-besar.subathon-gaya-buka-kartu{
+    width:min(260px,calc(100vw - 24px))}
+  .kontrol-subathon-card.alert-size-kecil.subathon-gaya-buka-kartu{
+    width:min(220px,100%)}
+  .kontrol-subathon-card.alert-size-sedang.subathon-gaya-buka-kartu{
+    width:min(240px,100%)}
+  .kontrol-subathon-card.alert-size-besar.subathon-gaya-buka-kartu{
+    width:min(260px,100%)}
+  .kontrol-subathon-card.subathon-gaya-biasa.alert-bentuk-tulisan.alert-size-kecil{
+    padding:10px 14px}
+  .kontrol-subathon-card.subathon-gaya-biasa.alert-bentuk-tulisan.alert-size-sedang{
+    padding:12px 16px}
+  .kontrol-subathon-card.subathon-gaya-biasa.alert-bentuk-tulisan.alert-size-besar{
+    padding:14px 18px}
+}
