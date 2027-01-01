@@ -1,3 +1,7 @@
+// v289 Kolom Overlay Subathon rapat lagi (user
+// 2027-01-01): slot petunjuk/error dua baris yang
+// dicadangkan terus dilepas, jarak kembali standar;
+// logika tidak berubah, hanya CSS.
 // v288 Overlay Subathon cek26 tampilan saja: panel
 // tidak jingkrak lebar menengah/HP, Tes sama asli,
 // Kontrol manual jujur sesudah render.
