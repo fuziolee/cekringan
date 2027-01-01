@@ -1,3 +1,6 @@
+// v290 Tombol Reset waktu Kontrol Subathon saja:
+// isi tombol tengah dan muat semua lebar, ikon
+// tidak kepotong; logika tidak berubah, hanya CSS.
 // v289 Kolom Overlay Subathon rapat lagi (user
 // 2027-01-01): slot petunjuk/error dua baris yang
 // dicadangkan terus dilepas, jarak kembali standar;
@@ -12861,7 +12864,7 @@ pages.kontrol=function(contoh=false){
             ${(sub.startSeconds||3600)!==(sub.periodStartSeconds??sub.startSeconds??3600)?`<span>${T('Reset ke','Reset to')} <b>${angkaRibuan(sub.startSeconds||3600,store.account.language)} ${en&&(sub.startSeconds||3600)===1?'second':T('detik','seconds')}</b></span>`:''}
           </div>
           <div class="kontrol-sub-grid">
-            ${subBtn('mulai',sub.started&&!sub.running&&sub.remainingSeconds>0?T('Lanjut','Resume'):T('Mulai','Start'),'play',sub.running,sub.running||sub.remainingSeconds<=0,{toggle:true,describedby:sub.remainingSeconds<=0?'subathon-disabled-reason':''})}${subBtn('pause','Pause','pause',sub.started&&!sub.running&&sub.remainingSeconds>0,!sub.running,{toggle:true})}<button type="button" class="kontrol-cbtn" data-subathon-reset ${!sub.running&&!sub.started&&sub.remainingSeconds===(sub.startSeconds||3600)&&!sub.addedSeconds&&!sub.manualAddedSeconds&&!sub.manualGrossAddedSeconds&&!sub.historicalAddedSeconds&&sub.periodStartSeconds===(sub.startSeconds||3600)?'disabled':''}>${kontrolIcon('reset')}${T('Reset waktu','Reset time')}</button>
+            ${subBtn('mulai',sub.started&&!sub.running&&sub.remainingSeconds>0?T('Lanjut','Resume'):T('Mulai','Start'),'play',sub.running,sub.running||sub.remainingSeconds<=0,{toggle:true,describedby:sub.remainingSeconds<=0?'subathon-disabled-reason':''})}${subBtn('pause','Pause','pause',sub.started&&!sub.running&&sub.remainingSeconds>0,!sub.running,{toggle:true})}<button type="button" class="kontrol-cbtn" data-subathon-reset ${!sub.running&&!sub.started&&sub.remainingSeconds===(sub.startSeconds||3600)&&!sub.addedSeconds&&!sub.manualAddedSeconds&&!sub.manualGrossAddedSeconds&&!sub.historicalAddedSeconds&&sub.periodStartSeconds===(sub.startSeconds||3600)?'disabled':''}>${kontrolIcon('reset')}<span>${T('Reset waktu','Reset time')}</span></button>
           </div>
           ${alasanSubathon?`<p class="kontrol-panel-note" id="subathon-disabled-reason">${alasanSubathon}</p>`:''}
           <div class="kontrol-manual">
