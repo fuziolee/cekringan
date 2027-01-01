@@ -7422,3 +7422,31 @@ button.profil-foto-kepala{border:0;padding:0;background:none;
   box-shadow:none;margin-top:0;height:48px;padding-left:2px}
 .profil-unggah-nama{order:1}
 .profil-unggah .field-error{order:2}
+
+/* v307 Foto Profil: pilihan Upload/Hapus mengambang kecil
+   di bawah foto, jangan dorong menu. Error upload selebar
+   kartu rapat di bawah pilihan. Hanya foto Profil. */
+.profil-kepala{position:relative}
+.profil-foto-pilihan{position:absolute;top:86px;left:18px;
+  width:240px;min-width:0;margin-top:0;z-index:6;
+  box-shadow:0 10px 28px rgba(15,23,42,.16)}
+.profil-foto-catatan{margin:4px 12px 8px}
+.profil-foto-hasil{position:absolute;left:18px;right:18px;
+  z-index:6}
+.profil-foto-hasil:empty{display:none}
+.profil-foto-hasil .error{width:100%;max-width:none;
+  box-sizing:border-box;
+  margin:0;padding:10px 12px;
+  background:#fef2f2;border:1px solid #fecaca;border-radius:10px;
+  box-shadow:0 10px 28px rgba(15,23,42,.12)}
+:root[data-theme="gelap"] .profil-foto-hasil .error{
+  background:#3b1d24;border-color:#7f1d1d}
+@media(max-width:700px){
+  .profil-foto-pilihan{top:78px;left:14px;
+    width:min(240px,calc(100vw - 28px))}
+  .profil-foto-hasil{left:14px;right:14px}
+}
+@media(forced-colors:active){
+  .profil-foto-hasil .error{background:Canvas;
+    border-color:CanvasText;color:CanvasText}
+}
