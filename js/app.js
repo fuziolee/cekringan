@@ -1483,8 +1483,7 @@ function teksKalkulatorSubathon(opsi={}){
   // v280 +0 selalu menyebut sebabnya: nominal terlalu
   // kecil untuk 1 detik, atau maksimal tambah penuh.
   const sebabNol=tanpa=>tanpa>0
-    ?(en?'maximum added from gifts is full'
-      :'maksimal tambah dari gift penuh')
+    ?(en?'gift maximum is full':'maksimal penuh')
     :(en?'amount too small to add 1 second'
       :'nominal terlalu kecil untuk menambah 1 detik');
   const detikTeks=n=>en
@@ -1500,8 +1499,8 @@ function teksKalkulatorSubathon(opsi={}){
   let teks=en?`Added time: ${detikTeks(detik)}`
     :`Waktu bertambah: ${detikTeks(detik)}`;
   teks+=detik<tanpaMaks?(en
-    ?`, maximum added from gifts is full; without it ${detikTeks(tanpaMaks)}.`
-    :`, maksimal tambah dari gift penuh; tanpa maksimal tambah dari gift ${detikTeks(tanpaMaks)}.`)
+    ?`, gift maximum is full; without it ${detikTeks(tanpaMaks)}.`
+    :`, maksimal penuh; tanpa maksimal ${detikTeks(tanpaMaks)}.`)
     :detik===0?', '+sebabNol(tanpaMaks)+'.':'.';
   if(opsi.berubah)
     teks+=opsi.tersimpanEnabled?(en
@@ -11559,8 +11558,8 @@ function overlayTestHtml(store,step){
   if(subDraftEfektif){
     if(!subDraftEfektif.enabled&&tersimpan.enabled)
       catatanTes.push(enTes
-        ?'Unsaved off; viewers see '+formatClock(tersimpan.remainingSeconds)
-        :'Belum disimpan mati; penonton melihat kartu tersimpan '+formatClock(tersimpan.remainingSeconds));
+        ?'Unsaved off; viewers see the saved card'
+        :'Belum disimpan mati; penonton melihat kartu tersimpan');
     else if(!subDraftEfektif.enabled)
       catatanTes.push(enTes
         ?'Subathon off; not shown'
@@ -11592,12 +11591,12 @@ function overlayTestHtml(store,step){
           :'Waktu awal belum disimpan tidak mengubah sisa');
       else if(subDraftEfektif.enabled)
         catatanTes.push(enTes
-          ?`After saving: ${formatClock(sisaTesSubathon(store))}`
-          :`Sesudah simpan: ${formatClock(sisaTesSubathon(store))}`);
+          ?'Unsaved start applies after saving'
+          :'Waktu awal belum disimpan berlaku sesudah Simpan');
     }
     if(berubahTes.length) catatanTes.push(enTes
-      ?`Unsaved: ${berubahTes.join(', ')}; viewers see the saved card${berubahTes.includes('start')&&!tersimpan.started?' '+formatClock(tersimpan.remainingSeconds):''}`
-      :`Belum disimpan: ${berubahTes.join(', ')}; penonton melihat kartu tersimpan${berubahTes.includes('waktu awal')&&!tersimpan.started?' '+formatClock(tersimpan.remainingSeconds):''}`);
+      ?`Unsaved: ${berubahTes.join(', ')}; viewers see the saved card`
+      :`Belum disimpan: ${berubahTes.join(', ')}; penonton melihat kartu tersimpan`);
   }
   if(catatanLainTanpaSubathon.length)
     catatanTes.push(enTes
@@ -11728,7 +11727,7 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
   // tipografi menyusut bertingkat, pesan tetap utuh, bukan
   // terpotong. Ditentukan sebelum ruang penggerak diukur.
   stage.querySelectorAll('.alert-card,.song-notice,.held-stack').forEach(el=>{
-    el.classList.remove('alert-pendek','alert-pendek-2','alert-pendek-3','alert-pendek-4','alert-pendek-5','alert-pendek-6','alert-pendek-7');
+    el.classList.remove('alert-pendek','alert-pendek-2','alert-pendek-3','alert-pendek-4','alert-pendek-5','alert-pendek-6','alert-pendek-7','alert-pendek-8');
   });
   // v209 Penyusutan alert dari ruang bebas sesudah kartu
   // tetap + gift besar + lantai inti lagu dihitung, bukan
@@ -11764,6 +11763,11 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
       if(el.scrollHeight>target) el.classList.add('alert-pendek-6');
       susutMedia();
       if(el.scrollHeight>target) el.classList.add('alert-pendek-7');
+      susutMedia();
+      // v283 Layar 320px tinggi + judul Subathon 40:
+      // satu tingkat lagi supaya alert bawaan duduk di
+      // bawah jam Subathon, bukan menutupnya.
+      if(el.scrollHeight>target) el.classList.add('alert-pendek-8');
       susutMedia();
     });
   };
@@ -11842,7 +11846,7 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
             '.song-now,.song-timer,.song-progress,'
             +'.song-held-count')]
             .reduce((a,el)=>a+el.offsetHeight,28)));
-        const ruangAlert=Math.max(48,
+        const ruangAlert=Math.max(24,
           rectStage.height-bawahTetap-intiLagu-tepi*2);
         susutkanAlert(Math.floor(ruangAlert/1.04));
         penggerakBawaan.forEach(el=>{
@@ -11853,9 +11857,16 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
           ...penggerakBawaan.map(el=>el.offsetHeight));
         const jarakAnimasi=Math.ceil(tinggiPenggerak*.06)+6;
         const ruangLagu=parseFloat(lagu.style.maxHeight)||0;
-        lagu.style.maxHeight=Math.max(
-          Math.min(intiLagu,ruangLagu),
-          ruangLagu-tinggiPenggerak-12-jarakAnimasi)+'px';
+        // v283 Tinggi lagu nyata ikut dibatasi ruang di
+        // bawah Subathon: alert tidak naik menutup jam
+        // hanya karena kartu lagu lebih tinggi dari inti.
+        const ruangLaguBoleh=Math.max(0,
+          rectStage.height-bawahTetap-tinggiPenggerak
+          -jarakAnimasi-tepi*2-12);
+        lagu.style.maxHeight=Math.min(
+          Math.max(Math.min(intiLagu,ruangLagu),
+            ruangLagu-tinggiPenggerak-12-jarakAnimasi),
+          ruangLaguBoleh)+'px';
         penggerakBawaan.forEach(el=>{
           el.dataset.dudukAtasLagu='1';
           el.style.top='auto';
@@ -11871,7 +11882,7 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
         +'.song-notice.alert-pos-bawah.alert-samping-kanan,'
         +'.held-stack.alert-pos-bawah.alert-samping-kanan')];
       if(penggerakBawaan.length&&(milestone||subathon)){
-        const ruang=Math.max(48,
+        const ruang=Math.max(24,
           rectStage.height-bawahTetap-tepi);
         susutkanAlert(Math.floor(ruang/1.04));
         penggerakBawaan.forEach(el=>{
@@ -12661,7 +12672,7 @@ pages.kontrol=function(contoh=false){
             </div>
           </div>
           ${(()=>{const calon=held.map(q=>{const sn=normalkanSnapshotSubathon(q.subathonSnapshot);const layak=sn?sn.eligible&&sn.periodId===(sub.periodId||1):!q.subathonLewat&&!(q.subathonSnapshot!==undefined&&q.subathonSnapshot!==null)&&sub.enabled;if(!layak)return 0;const aturan=sn||{ruleAmount:sub.ruleAmount,ruleSeconds:sub.ruleSeconds,maxAddedSeconds:sub.maxAddedSeconds};return subathonAddedSeconds(store,q.amount,aturan);});const akan=calon.filter(n=>n>0).length;const tidak=held.length-akan;const bagian=[];if(held.length)bagian.push(en?`${held.length} large ${held.length===1?'gift':'gifts'} held.`:`${held.length} gift besar ditahan.`);const sisaMaks=sub.maxAddedSeconds>0?Math.max(0,sub.maxAddedSeconds-sub.addedSeconds):Infinity;const berebut=akan>1&&calon.reduce((a,n)=>a+n,0)>sisaMaks;if(berebut)bagian.push(en?'Adding depends on approval order; together they exceed the remaining gift maximum.':'Menambah tergantung urutan persetujuan; totalnya melebihi sisa maksimal tambah dari gift.');else if(akan&&tidak)bagian.push(en?'Some add time after approval, some do not.':'Sebagian menambah sesudah disetujui, sebagian tidak.');else if(akan)bagian.push(en?'Adds time after approval.':'Menambah sesudah disetujui.');else if(tidak)bagian.push(en?'None adds time even if approved.':'Tidak ada yang menambah walau disetujui.');return bagian.length?`<p class="kontrol-panel-note">${bagian.join(' ')}</p>`:'';})()}
-          <p class="kontrol-panel-note">${T('Manual tidak kena maksimal tambah dari gift.','Manual is not limited by the gift maximum.')} ${!sub.started?T('Timer belum mulai.','Timer not started yet.'):sub.remainingSeconds<=0?T('Tambah membuat timer jalan lagi.','Adding makes the timer run again.'):sub.running?T('Timer tetap berjalan.','Timer keeps running.'):T('Timer tetap dijeda.','Timer stays paused.')} <a href="#/pengaturan-overlay?tab=subathon">${T('Atur di Overlay','Set in Overlay')}</a></p>
+          <p class="kontrol-panel-note">${sub.maxAddedSeconds>0?T('Manual tidak kena maksimal tambah dari gift.','Manual is not limited by the gift maximum.')+' ':''}${sub.remainingSeconds<=0&&sub.started?T('Tambah membuat timer jalan lagi.','Adding makes the timer run again.')+' ':''}<a href="#/pengaturan-overlay?tab=subathon">${T('Atur di Overlay','Set in Overlay')}</a></p>
         </div>
       </section>`)}
   </div></section>`;
@@ -14957,7 +14968,9 @@ function tandaiLewatBatas(input,paksa=null){
         const enP=loadStore().account?.language==='en';
         statis.textContent=enP
           ?`Max ${angkaRibuan(paksa.batas,
-              input.closest('.milestone-form')?'en':'id')}.`
+              input.closest('.milestone-form,.subathon-form')
+              ||['subathonSeconds','subathonCalc']
+                .includes(input.name)?'en':'id')}.`
           :`Maksimal ${angkaRibuan(paksa.batas)}.`;
         statis.hidden=false;
         const petunjuk=wadah.querySelector('.field-hint');
@@ -15661,8 +15674,13 @@ function bind(){
       const posisi=input.selectionStart??mentah.length;
       const digitSebelum=mentah.slice(0,posisi)
         .replace(/[^0-9]/g,'').length;
-      input.removeAttribute('aria-invalid');
-      input.classList.remove('input-tidak-sah');
+      // v283 Nilai lama sah sesudah sisipan ditolak:
+      // tanda merah + pesan Maksimal tetap sampai
+      // ketikan sah berikutnya membersihkannya.
+      if(input.dataset.batasPaksa!=='1'){
+        input.removeAttribute('aria-invalid');
+        input.classList.remove('input-tidak-sah');
+      }
       const digits=mentah.replace(/[^0-9]/g,'');
       input.value=digits?angkaRibuan(digits,enSubathon?'en':'id'):'';
       let terlihat=0, kursor=input.value.length;
@@ -17044,12 +17062,19 @@ function bind(){
           errorEl.hidden=true;
           input.closest('label')?.appendChild(errorEl);
         }
+        // v283 Sisipan lewat batas ditolak utuh: pesan
+        // Maksimal di kolomnya jangan dihapus perbarui
+        // draft (nilai lama memang sah, mis. 0 = tanpa
+        // maksimal), nanti penolakan terlihat diam-diam.
+        const batasPaksa=input?.dataset.batasPaksa==='1';
         if(input){
-          input.classList.toggle('input-tidak-sah',!!salah);
-          if(salah) input.setAttribute('aria-invalid','true');
+          input.classList.toggle('input-tidak-sah',
+            !!salah||batasPaksa);
+          if(salah||batasPaksa)
+            input.setAttribute('aria-invalid','true');
           else input.removeAttribute('aria-invalid');
         }
-        if(errorEl){
+        if(errorEl&&!batasPaksa){
           setTeksEl(errorEl,salah?salah.reason:'');
           errorEl.hidden=!salah;
         }
@@ -17057,7 +17082,7 @@ function bind(){
           ?.querySelector('.field-hint');
         // v267 Error Judul sejajar error sebelah: hint
         // hitungan sembunyi saat error tampil.
-        if(petunjuk) petunjuk.hidden=!!salah;
+        if(petunjuk) petunjuk.hidden=!!salah||batasPaksa;
       }
       // Kalkulator mengikuti draft; mati/tidak sah disebut
       // jujur, maksimal tambah menjelaskan penyusutan.
@@ -17069,13 +17094,16 @@ function bind(){
           store.account.language);
         const dukunganSah=dukungan!==null&&dukungan>=500
           &&dukungan<=10000000&&dukungan%500===0;
+        const calcBatasPaksa=
+          calcInput.dataset.batasPaksa==='1';
         calcInput.classList.toggle('input-tidak-sah',
-          !dukunganSah);
-        if(dukunganSah) calcInput.removeAttribute('aria-invalid');
+          !dukunganSah||calcBatasPaksa);
+        if(dukunganSah&&!calcBatasPaksa)
+          calcInput.removeAttribute('aria-invalid');
         else calcInput.setAttribute('aria-invalid','true');
         const calcError=form.querySelector(
           '[data-subathon-calc-error]');
-        if(calcError){
+        if(calcError&&!calcBatasPaksa){
           setTeksEl(calcError,dukunganSah?'':(en
             ?'Use Rp500–Rp10,000,000, in Rp500 steps.'
             :'Pakai Rp500–Rp10.000.000, kelipatan Rp500.'));
