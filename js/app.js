@@ -1,3 +1,11 @@
+// v304 Profil rapi: Akun ke dalam, Langganan, Pengaturan, Keluar HP
+// satu kolom kartu Profil utama, tidak pisah. Klik Akun
+// tampil nama halaman, nama streamer, wilayah. Upload
+// foto pada foto kepala Profil. Pengaturan berurutan Nama
+// halaman, Nama streamer, Dompet, Email, Kata sandi,
+// Tampilan, Bahasa.
+// Kembali sejajar isi kartu, Mode uji terlihat di Profil
+// utama, footer teknis dihapus.
 // v301 Profil gaya OLE Signals satu kolom rapat.
 // v300 Pendukung fix cek5: judul lagu dan pesan
 // gift di kartu dipisah jelas, judul yang mengulang
@@ -3022,7 +3030,7 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,son
     alertAnimation:DEFAULTS.alertAnimation,alertSound:DEFAULTS.alertSound,alertSoundVolume:DEFAULTS.alertSoundVolume},
   profile:{name:'RakaPlay',slug:'rakaplay',photo:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><rect width="240" height="240" fill="url(#g)"/><circle cx="120" cy="92" r="42" fill="#fff" opacity=".92"/><path d="M42 240c8-58 42-84 78-84s70 26 78 84z" fill="#fff" opacity=".92"/></svg>'),
     wallet:{type:'bank',provider:'DANA',number:'0812-3456-7890',owner:'RakaPlay Contoh',app:'DANA',network:'TRON (TRC20)',address:'',qrisFileName:'',qrFileName:''},qrisName:'',qrisCity:'',qrisProvider:'',qrisMerchantId:''},
-  account:{id:null,email:'raka@contoh.id',passwordHash:null,pendingEmail:null,emailCode:null,language:'id',theme:'terang',loggedIn:false,isAdmin:false},
+  account:{id:null,email:'raka@contoh.id',region:'Indonesia',passwordHash:null,pendingEmail:null,emailCode:null,language:'id',theme:'terang',loggedIn:false,isAdmin:false},
   milestone:{title:DEFAULTS.milestoneTitle,target:DEFAULTS.milestoneTarget,collected:0,giftCount:0,lastGiftAmount:null,lastGiftName:null,lastGiftId:null,periodId:1,periodStartedAt:null},
   subathon:{enabled:false,running:false,started:false,title:DEFAULTS.subathonTitle,startSeconds:3600,periodStartSeconds:3600,remainingSeconds:3600,addedSeconds:0,manualAddedSeconds:0,manualGrossAddedSeconds:0,historicalAddedSeconds:0,periodId:1,periodStartedAt:null,
     ruleAmount:DEFAULTS.subathonRuleAmount,ruleSeconds:DEFAULTS.subathonRuleSeconds,
@@ -8450,7 +8458,7 @@ function updateNav(store,route=''){
     nav.style.setProperty('--nav-count-hp',
       items.filter(item=>item!=='keluar').length||1);
   }
-  // v207 Sidebar/footer ikut bahasa pilihan, termasuk label
+  // v207 Sidebar ikut bahasa pilihan, termasuk label
   // pendek nav bawah HP (data-short).
   const enNav=store.account.language==='en';
   const labelNav={streamer:['Halaman streamer','Streamer page','Streamer','Streamer'],
@@ -8469,10 +8477,6 @@ function updateNav(store,route=''){
     el.dataset.short=enNav?L[3]:L[2];
   });
   if(nav) nav.setAttribute('aria-label',enNav?'Main menu':'Menu utama');
-  const footer=document.querySelector('.footer p');
-  if(footer) footer.textContent=enNav
-    ?'Streamer account connected to Supabase, registration is not open yet. Gifts and queues are still local testing; proof OCR and server real-time are coming.'
-    :'Akun streamer terhubung Supabase, pendaftaran belum dibuka. Gift dan antrean masih pengujian lokal; OCR bukti dan real-time server menyusul.';
   document.title=enNav
     ?'Cekringan — Viewer gifts straight to the streamer'
     :'Cekringan — Gift penonton langsung ke streamer';
@@ -8657,6 +8661,7 @@ const pages = {
     const bolehModeUji=akunBolehModeUji(store);
     const modeUjiNyala=!!store.modeUji;
     const adaFoto=!!store.profile.photo;
+    const wilayah=store.account.region||store.profile.region||'Indonesia';
     const qrisNama=store.profile.qrisName
       ?((namaBisaDibacakan(store.profile.qrisName)
         ||adaEmoji(store.profile.qrisName))
@@ -8668,15 +8673,31 @@ const pages = {
       akun:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-3.8 3.7-6 7.5-6s6.7 2.2 7.5 6"/>',
       langganan:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
       pengaturan:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',
+      email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+      sandi:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15h.01"/>',
+      halaman:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/>',
+      streamer:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-3.8 3.7-6 7.5-6s6.7 2.2 7.5 6"/>',
       dompet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16.5 15h.01"/>',
       tampilan:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z"/>',
+      bahasa:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/>',
       keluar:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/>'};
     const barisMenu=(href,id,judul,ringkas)=>`<a class="profil-menu-baris" href="${href}"><svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon[id]}</svg><span class="profil-menu-teks"><b>${judul}</b><span class="hint">${ringkas}</span></span><span class="profil-menu-panah" aria-hidden="true">›</span></a>`;
     const kepala=`<section class="card profil-kepala">
-      <div class="profile-head">${avatarHtml(store)}
-      <div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)}</p></div></div>
+      <div class="profile-head">
+      <form class="profile-form profil-foto-kepala-form" novalidate>
+        <input type="hidden" name="profileName" value="${esc(store.profile.name)}">
+        <input type="hidden" name="profileSlug" value="${esc(store.profile.slug)}">
+        <label class="profil-foto-kepala" title="${T('Upload foto','Upload photo')}" aria-label="${T('Upload foto','Upload photo')}">
+          ${avatarHtml(store)}
+          <span class="profil-foto-kamera" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+          <input type="file" name="photoFile" accept="image/*" data-nama-file aria-label="${T('Upload foto','Upload photo')}">
+        </label>
+        <span class="hint profil-foto-nama" data-nama-file-teks>${T('Upload foto','Upload photo')}</span>
+        <div class="form-result"></div>
+      </form>
+      <div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)}</p>${adaFoto?`<button class="btn ghost btn-small profil-hapus-foto" type="button" data-photo-delete>${T('Hapus foto','Delete photo')}</button>`:''}</div></div>
       </section>`;
-    const kembali=(href,teks)=>`<p class="profil-kembali"><a href="${href}">‹ ${teks}</a></p>`;
+    const kembali=(href,teks)=>`<p class="profil-kembali"><a href="${href}"><span class="profil-kembali-panah" aria-hidden="true">‹</span><span>${teks}</span></a></p>`;
     const st=subscriptionStatus(store);
     const ringkasLangganan=st.aktif
       ?(store.subscription.plan==='gratis-14-hari'
@@ -8692,17 +8713,42 @@ const pages = {
       :w.type==='kripto'
       ?T('Kripto','Crypto')+' · '+esc(w.network||'')
       :esc(w.provider||'DANA')+(w.number?' · '+esc(w.number):'');
+    // v304 Mode uji hanya akun uji dan terlihat di Profil
+    // utama, bukan tersembunyi di Pengaturan. Saat nyala
+    // banner di atas sudah menjelaskan, jadi kartu ini
+    // tidak mengulang teks yang sama; cukup judul + tombol.
+    const kartuModeUji=bolehModeUji?`<section class="card mode-uji-card profil-mode-uji">
+      <div class="profil-mode-uji-baris"><div><h2>${T('Mode uji','Test mode')}</h2>${modeUjiNyala?'':`<p class="hint">${T('Sekali pencet, semua halaman terisi contoh lengkap buat uji tampilan. Data contoh terpisah, tidak dikirim ke server.','One tap fills every page with complete examples for display testing. Example data stays separate and is not sent to the server.')}</p>`}</div>
+      <button class="btn${modeUjiNyala?' ghost':''}" type="button" data-mode-uji="${modeUjiNyala?'mati':'nyala'}">${modeUjiNyala?T('Matikan mode uji','Turn off test mode'):T('Mode uji','Test mode')}</button></div>
+      <div class="form-result" data-mode-uji-hasil></div></section>`:'';
     let isi='';
     if(menu==='akun'){
       isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
-      <section class="card"><h2>${T('Akun','Account')}</h2>
-      <form class="profile-form" novalidate>
-        <div class="profil-foto-baris">${unggah('photoFile',T('Upload foto','Upload photo'))}${adaFoto?`<button class="btn ghost btn-small" type="button" data-photo-delete>${T('Hapus foto','Delete photo')}</button>`:''}</div>
-        <label>${T('Nama streamer','Streamer name')}<input name="profileName" maxlength="30" data-batas-huruf="30" value="${esc(store.profile.name)}" required></label>
-        <label>${T('Nama halaman','Page name')}<input name="profileSlug" maxlength="20" data-batas-huruf="20" pattern="[a-z0-9-]+" value="${esc(store.profile.slug)}" required></label>
-        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan profil','Save profile')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
-      </form>
-      <div class="row"><span>Email</span><b>${pendukungEmailHtml(store.account.email)}</b></div>
+      <section class="card profil-akun-isi"><h2>${T('Akun','Account')}</h2>
+        <div class="row"><span>${T('Nama halaman','Page name')}</span><b>cekringan.id/${esc(store.profile.slug)}</b></div>
+        <div class="row"><span>${T('Nama streamer','Streamer name')}</span><b>${esc(store.profile.name)}</b></div>
+        <div class="row"><span>${T('Wilayah','Region')}</span><b>${esc(wilayah)}</b></div>
+      </section>`;
+    }else if(menu==='langganan'){
+      isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
+      ${langgananHtml(store)}`;
+    }else if(menu==='pengaturan'){
+      isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
+      <section class="card profil-menu-kartu">
+      ${barisMenu('#/profil?menu=nama-halaman','halaman',T('Nama halaman','Page name'),'cekringan.id/'+esc(store.profile.slug))}
+      ${barisMenu('#/profil?menu=nama-streamer','streamer',T('Nama streamer','Streamer name'),esc(store.profile.name))}
+      ${barisMenu('#/profil?menu=dompet','dompet',T('Dompet','Wallet'),ringkasDompet)}
+      ${barisMenu('#/profil?menu=email','email','Email',pendukungEmailHtml(store.account.email))}
+      ${barisMenu('#/profil?menu=sandi','sandi',T('Kata sandi','Password'),T('Ubah kata sandi','Change password'))}
+      ${barisMenu('#/profil?menu=tampilan','tampilan',T('Tampilan','Appearance'),
+        store.account.theme==='gelap'?T('Gelap','Dark'):T('Terang','Light'))}
+      ${barisMenu('#/profil?menu=bahasa','bahasa',T('Bahasa','Language'),
+        en?'English':'Indonesia')}
+      </section>`;
+    }else if(menu==='email'){
+      isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
+      <section class="card"><h2>Email</h2>
+      <div class="row"><span>${T('Email sekarang','Current email')}</span><b>${pendukungEmailHtml(store.account.email)}</b></div>
       <form class="email-form" novalidate>
         <label>${T('Email baru','New email')}<input name="newEmail" type="email" maxlength="254" data-batas-huruf="254" required placeholder="${T('email-baru@contoh.id','new-email@example.com')}"></label>
         <p class="profil-simpan"><button class="btn ghost" type="submit">${T('Kirim kode verifikasi','Send verification code')}</button></p><div class="form-result"></div>
@@ -8712,29 +8758,32 @@ const pages = {
         <label>${T('Kode verifikasi','Verification code')}<input name="emailCode" inputmode="numeric" maxlength="6" data-batas-huruf="6" required></label>
         <p class="profil-simpan"><button class="btn" type="submit">${T('Verifikasi dan ubah email','Verify and change email')}</button></p><div class="form-result"></div>
       </form>`:''}
+      </section>`;
+    }else if(menu==='sandi'){
+      isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
+      <section class="card"><h2>${T('Kata sandi','Password')}</h2>
       <form class="password-form" novalidate>
         <label>${T('Kata sandi lama','Current password')}<input name="oldPassword" type="password" required></label>
         <label>${T('Kata sandi baru','New password')}<input name="newPassword" type="password" minlength="8" required></label>
         <label>${T('Ulangi kata sandi baru','Repeat new password')}<input name="repeatPassword" type="password" minlength="8" required></label>
         <p class="profil-simpan"><button class="btn" type="submit">${T('Ubah kata sandi','Change password')}</button></p><div class="form-result"></div>
       </form></section>`;
-    }else if(menu==='langganan'){
-      isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
-      ${langgananHtml(store)}`;
-    }else if(menu==='pengaturan'){
-      isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
-      <section class="card profil-menu-kartu">
-      ${barisMenu('#/profil?menu=dompet','dompet',T('Dompet','Wallet'),ringkasDompet)}
-      ${barisMenu('#/profil?menu=tampilan','tampilan',T('Tampilan dan bahasa','Appearance and language'),
-        (store.account.theme==='gelap'?T('Gelap','Dark'):T('Terang','Light'))
-        +' · '+(en?'English':'Indonesia'))}
-      </section>
-      ${bolehModeUji?`<section class="card mode-uji-card"><h2>${T('Mode uji','Test mode')}</h2>
-      <p class="hint">${modeUjiNyala
-        ?T('Mode uji nyala. Data contoh bertanda Uji, tidak campur data asli.','Test mode is on. Example data is marked Uji, not mixed with real data.')
-        :T('Sekali pencet, semua halaman terisi contoh lengkap buat uji tampilan. Data contoh terpisah, tidak dikirim ke server.','One tap fills every page with complete examples for display testing. Example data stays separate and is not sent to the server.')}</p>
-      <p class="profil-simpan"><button class="btn${modeUjiNyala?' ghost':''}" type="button" data-mode-uji="${modeUjiNyala?'mati':'nyala'}">${modeUjiNyala?T('Matikan mode uji','Turn off test mode'):T('Mode uji','Test mode')}</button></p>
-      <div class="form-result" data-mode-uji-hasil></div></section>`:''}`;
+    }else if(menu==='nama-halaman'){
+      isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
+      <section class="card"><h2>${T('Nama halaman','Page name')}</h2>
+      <form class="profile-form" novalidate>
+        <input type="hidden" name="profileName" value="${esc(store.profile.name)}">
+        <label>${T('Nama halaman','Page name')}<input name="profileSlug" maxlength="20" data-batas-huruf="20" pattern="[a-z0-9-]+" value="${esc(store.profile.slug)}" required></label>
+        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan nama halaman','Save page name')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
+      </form></section>`;
+    }else if(menu==='nama-streamer'){
+      isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
+      <section class="card"><h2>${T('Nama streamer','Streamer name')}</h2>
+      <form class="profile-form" novalidate>
+        <input type="hidden" name="profileSlug" value="${esc(store.profile.slug)}">
+        <label>${T('Nama streamer','Streamer name')}<input name="profileName" maxlength="30" data-batas-huruf="30" value="${esc(store.profile.name)}" required></label>
+        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan nama streamer','Save streamer name')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
+      </form></section>`;
     }else if(menu==='dompet'){
       const bagian=(id,inner)=>`<div data-dompet-bagian="${id}" ${w.type===id?'':'hidden'}>${inner}</div>`;
       const nonaktif=id=>w.type===id?'':'disabled';
@@ -8771,29 +8820,35 @@ const pages = {
       </form></section>`;
     }else if(menu==='tampilan'){
       isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
-      <section class="card"><h2>${T('Tampilan dan bahasa','Appearance and language')}</h2>
+      <section class="card"><h2>${T('Tampilan','Appearance')}</h2>
       <form class="display-form" novalidate>
         <label>${T('Tema','Theme')}<select name="theme">
           <option value="terang" ${store.account.theme==='terang'?'selected':''}>${T('Terang','Light')}</option>
           <option value="gelap" ${store.account.theme==='gelap'?'selected':''}>${T('Gelap','Dark')}</option>
         </select></label>
+        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan tampilan','Save appearance')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
+      </form></section>`;
+    }else if(menu==='bahasa'){
+      isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
+      <section class="card"><h2>${T('Bahasa','Language')}</h2>
+      <form class="display-form" novalidate>
         <label>${T('Bahasa','Language')}<select name="language">
           <option value="id" ${store.account.language==='id'?'selected':''}>Indonesia</option>
           <option value="en" ${store.account.language==='en'?'selected':''}>English</option>
         </select></label>
-        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan tampilan dan bahasa','Save appearance and language')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
+        <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan bahasa','Save language')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
       </form></section>`;
     }else{
-      isi=`<section class="card profil-menu-kartu">
-      ${barisMenu('#/profil?menu=akun','akun',T('Akun','Account'),pendukungEmailHtml(store.account.email))}
+      isi=`<section class="card profil-menu-kartu profil-akun-satu">
+      ${barisMenu('#/profil?menu=akun','akun',T('Akun','Account'),
+        'cekringan.id/'+esc(store.profile.slug)+' · '+esc(wilayah))}
       ${barisMenu('#/profil?menu=langganan','langganan',T('Langganan','Subscription'),ringkasLangganan)}
       ${barisMenu('#/profil?menu=pengaturan','pengaturan',T('Pengaturan','Settings'),
-        T('Dompet','Wallet')+' · '+T('Tampilan dan bahasa','Appearance and language'))}
+        T('Nama halaman, nama streamer, Dompet, email, kata sandi, tampilan, bahasa','Page name, streamer name, Wallet, email, password, appearance, language'))}
       <button class="profil-menu-baris profil-keluar-hp" type="button" data-profil-keluar>
         <svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon.keluar}</svg>
-        <span class="profil-menu-teks"><b>${T('Keluar','Sign out')}</b></span>
-        <span class="profil-menu-panah" aria-hidden="true">›</span></button>
-      </section>`;
+        <span class="profil-menu-teks"><b>${T('Keluar','Sign out')}</b></span></button>
+      </section>${kartuModeUji}`;
     }
     return `<div class="profil-ole profil-menu">${modeUjiHtml(store)}
       ${kepala}
@@ -19286,8 +19341,8 @@ function bind(){
     }
     if(form.classList.contains('display-form')){
       const store=loadStore(); const data=new FormData(form);
-      store.account.theme=applyTheme(data.get('theme'));
-      store.account.language=data.get('language');
+      if(data.get('theme')) store.account.theme=applyTheme(data.get('theme'));
+      if(data.get('language')) store.account.language=data.get('language');
       document.documentElement.lang=store.account.language; saveStore(store);
       beriTahuTersimpan('.display-form','Berhasil disimpan.',false); return;
     }
