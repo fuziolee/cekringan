@@ -1,3 +1,5 @@
+// v285 Bantuan menit Subathon: pengaturan tetap detik,
+// petunjuk kecil menyebut setara menitnya.
 // v284 Overlay Subathon cek23 tampilan saja: kartu
 // contoh=Tes=asli=Kontrol, Kontrol jujur/simpel.
 const $ = (s, el=document) => el.querySelector(s);
@@ -1467,6 +1469,54 @@ function nilaiSubathonTampil(value,language='id'){
       :String(value).replace('.',',');
   }
   return String(value);
+}
+// v285 Bantuan menit satu sumber untuk Waktu awal, Waktu
+// bertambah, Maksimal tambah, dan manual Kontrol. Angka
+// tetap detik; bukan kelipatan 60 disebut menit + detik.
+function bantuanMenitSubathon(seconds,language='id'){
+  const en=language==='en';
+  const n=parseNominalKetat(seconds,language);
+  if(n===null||n<0) return '';
+  const detik=en?`${angkaRibuan(n,'en')} ${jamakEn(n,'second')}`
+    :`${angkaRibuan(n)} detik`;
+  if(n<60) return detik+(en?' · under 1 minute'
+    :' · di bawah 1 menit');
+  const menit=Math.floor(n/60), sisa=n%60;
+  const setara=(en?`${angkaRibuan(menit,'en')} ${jamakEn(menit,'minute')}`
+    :`${angkaRibuan(menit)} menit`)
+    +(sisa?(en?` ${sisa} ${jamakEn(sisa,'second')}`
+      :` ${sisa} detik`):'');
+  return `${detik} = ${setara}`;
+}
+function petunjukDetikSubathon(kolom,nilai,language='id'){
+  const en=language==='en';
+  const n=parseNominalKetat(nilai,language);
+  const rentang=en?'1–86,400':'1–86.400';
+  if(kolom==='maxAddedSeconds'){
+    if(n!==null&&n>0) return bantuanMenitSubathon(n,language)
+      +' · '+(en?'0 = no maximum':'0 = tanpa maksimal');
+    return en?'0 = no maximum · max 604,800'
+      :'0 = tanpa maksimal · maks 604.800';
+  }
+  if(kolom==='startSeconds') return (n!==null&&n>0
+    ?bantuanMenitSubathon(n,language)+' · '+rentang
+    :rentang)+' · '+(en?'on Reset time/before start'
+      :'saat Reset waktu/sebelum mulai');
+  if(kolom==='ruleSeconds') return n!==null&&n>0
+    ?bantuanMenitSubathon(n,language)+' · '+rentang:rentang;
+  if(kolom==='subathonSeconds') return n!==null&&n>0
+    ?bantuanMenitSubathon(n,language):'';
+  return '';
+}
+function perbaruiBantuanManualSubathon(input){
+  const petunjuk=input?.closest('label')
+    ?.querySelector('[data-subathon-manual-hint]');
+  if(!petunjuk) return;
+  const bahasa=loadStore().account.language;
+  const teks=petunjukDetikSubathon(
+    'subathonSeconds',input.value,bahasa);
+  setTeksEl(petunjuk,teks);
+  petunjuk.hidden=!teks;
 }
 // v274 Satu teks kalkulator untuk render awal dan
 // sesudah ketik, satu nama maksimal tambah dari gift.
@@ -8562,12 +8612,12 @@ const pages = {
         <p class="field-warning subathon-conflict-note" role="status" data-subathon-conflict hidden></p>
         <div class="overlay-two">
         <label><span class="field-label-text">${TP('Judul Subathon','Subathon title')} ${tandaOpsional(enPesan)}</span><input name="title" data-batas-huruf="40" data-batas-hitung="judul-milestone" aria-label="${TP('Judul Subathon','Subathon title')}" value="${esc(store.subathon.title||'')}" placeholder="${TP('Kosong = hanya jam','Empty = clock only')}" aria-describedby="subathon-title-hint subathon-title-error"><small class="field-hint" id="subathon-title-hint"><span data-subathon-title-count>${panjangJudulSubathon(store.subathon.title)}/${MAKS_JUDUL_SUBATHON}</span> ${TP('huruf','characters')}</small><small class="error field-error" id="subathon-title-error" data-static-error role="alert" data-subathon-title-error hidden></small></label>
-        <label><span class="field-label-text">${TP('Waktu awal','Starting time')} <span class="label-nobr">${TP('(detik)','(seconds)')} ${tandaWajib(enPesan)}</span></span><input name="startSeconds" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="86400" value="${esc(nilaiSubathonTampil(detikSubathonDari(store.subathon,'startSeconds','startMinutes')??store.subathon.startSeconds,store.account.language))}" required aria-describedby="subathon-start-hint subathon-start-error"><small class="field-hint" id="subathon-start-hint">${TP('1–86.400 · saat Reset waktu/sebelum mulai','1–86,400 · on Reset time/before start')}</small><small class="error field-error" id="subathon-start-error" data-static-error role="alert" data-subathon-start-error hidden></small></label>
+        <label><span class="field-label-text">${TP('Waktu awal','Starting time')} <span class="label-nobr">${TP('(detik)','(seconds)')} ${tandaWajib(enPesan)}</span></span><input name="startSeconds" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="86400" value="${esc(nilaiSubathonTampil(detikSubathonDari(store.subathon,'startSeconds','startMinutes')??store.subathon.startSeconds,store.account.language))}" required aria-describedby="subathon-start-hint subathon-start-error"><small class="field-hint" id="subathon-start-hint">${esc(petunjukDetikSubathon('startSeconds',detikSubathonDari(store.subathon,'startSeconds','startMinutes')??store.subathon.startSeconds,store.account.language))}</small><small class="error field-error" id="subathon-start-error" data-static-error role="alert" data-subathon-start-error hidden></small></label>
         </div>
         <div class="overlay-three">
         <label><span class="field-label-text">${TP('Setiap gift sebesar','Every gift of')} <span class="label-nobr">(Rp) ${tandaWajib(enPesan)}</span></span><input name="ruleAmount" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="10000000" value="${esc(nilaiSubathonTampil(store.subathon.ruleAmount,store.account.language))}" required aria-describedby="subathon-amount-hint subathon-amount-error"><small class="field-hint" id="subathon-amount-hint">${TP('Rp500–Rp10.000.000 · kelipatan Rp500','Rp500–Rp10,000,000 · multiples of Rp500')}</small><small class="error field-error" id="subathon-amount-error" data-static-error role="alert" data-subathon-amount-error hidden></small></label>
-        <label><span class="field-label-text">${TP('Waktu bertambah','Time added')} <span class="label-nobr">${TP('(detik)','(seconds)')} ${tandaWajib(enPesan)}</span></span><input name="ruleSeconds" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="86400" value="${esc(nilaiSubathonTampil(store.subathon.ruleSeconds,store.account.language))}" required aria-describedby="subathon-seconds-hint subathon-seconds-error"><small class="field-hint" id="subathon-seconds-hint">${TP('1–86.400','1–86,400')}</small><small class="error field-error" id="subathon-seconds-error" data-static-error role="alert" data-subathon-seconds-error hidden></small></label>
-        <label><span class="field-label-text">${TP('Maksimal tambah dari gift','Maximum added from gifts')} <span class="label-nobr">${TP('(detik)','(seconds)')} ${tandaWajib(enPesan)}</span></span><input name="maxAddedSeconds" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="604800" value="${esc(nilaiSubathonTampil(store.subathon.maxAddedSeconds,store.account.language))}" required aria-describedby="subathon-max-hint subathon-max-error"><small class="field-hint" id="subathon-max-hint">${TP('0 = tanpa maksimal tambah dari gift · maks 604.800','0 = no maximum added from gifts · max 604,800')}</small><small class="error field-error" id="subathon-max-error" data-static-error role="alert" data-subathon-max-error hidden></small></label>
+        <label><span class="field-label-text">${TP('Waktu bertambah','Time added')} <span class="label-nobr">${TP('(detik)','(seconds)')} ${tandaWajib(enPesan)}</span></span><input name="ruleSeconds" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="86400" value="${esc(nilaiSubathonTampil(store.subathon.ruleSeconds,store.account.language))}" required aria-describedby="subathon-seconds-hint subathon-seconds-error"><small class="field-hint" id="subathon-seconds-hint">${esc(petunjukDetikSubathon('ruleSeconds',store.subathon.ruleSeconds,store.account.language))}</small><small class="error field-error" id="subathon-seconds-error" data-static-error role="alert" data-subathon-seconds-error hidden></small></label>
+        <label><span class="field-label-text">${TP('Maksimal tambah dari gift','Maximum added from gifts')} <span class="label-nobr">${TP('(detik)','(seconds)')} ${tandaWajib(enPesan)}</span></span><input name="maxAddedSeconds" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="604800" value="${esc(nilaiSubathonTampil(store.subathon.maxAddedSeconds,store.account.language))}" required aria-describedby="subathon-max-hint subathon-max-error"><small class="field-hint" id="subathon-max-hint">${esc(petunjukDetikSubathon('maxAddedSeconds',store.subathon.maxAddedSeconds,store.account.language))}</small><small class="error field-error" id="subathon-max-error" data-static-error role="alert" data-subathon-max-error hidden></small></label>
         <label><span class="field-label-text">${TP('Gaya jam','Clock style')}</span><select name="clockStyle" aria-label="${TP('Gaya jam','Clock style')}" aria-describedby="subathon-clock-style-hint">${GAYA_JAM_SUBATHON.map(v=>`<option value="${v}"${normalkanGayaJamSubathon(store.subathon.clockStyle)===v?' selected':''}>${labelGayaJamSubathon(v,store.account.language)}</option>`).join('')}</select><small class="field-hint" id="subathon-clock-style-hint">${TP('Biasa ikut Bentuk alert; lain bentuk sendiri.','Normal follows Alert shape; others keep theirs.')}</small></label>
         </div>
         <span class="sr-only" role="status" data-subathon-preview-live></span><div data-subathon-preview>${subathonPreviewHtml(subDraftAwal,store.account.language,set,store.subathon)}</div>
@@ -12676,7 +12726,7 @@ pages.kontrol=function(contoh=false){
           </div>
           ${alasanSubathon?`<p class="kontrol-panel-note" id="subathon-disabled-reason">${alasanSubathon}</p>`:''}
           <div class="kontrol-manual">
-            <label>${T('Tambah/kurang manual (detik, 1 sampai 86.400)','Manual add/subtract (seconds, 1 to 86,400)')}<input name="subathonSeconds" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="86400" value="300" aria-describedby="subathon-manual-error"><small class="error field-error" id="subathon-manual-error" data-static-error role="alert" data-subathon-manual-error hidden></small></label>
+            <label>${T('Tambah/kurang manual (detik, 1 sampai 86.400)','Manual add/subtract (seconds, 1 to 86,400)')}<input name="subathonSeconds" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="86400" value="300" aria-describedby="subathon-manual-hint subathon-manual-error"><small class="field-hint" id="subathon-manual-hint" data-subathon-manual-hint>${esc(petunjukDetikSubathon('subathonSeconds',300,store.account.language))}</small><small class="error field-error" id="subathon-manual-error" data-static-error role="alert" data-subathon-manual-error hidden></small></label>
             <div class="kontrol-manual-btns">
               <button class="btn" type="button" data-subathon-control="tambah">+ ${T('Tambah','Add')}</button>
               <button class="btn ghost" type="button" data-subathon-control="kurang" ${sub.remainingSeconds<=0?'disabled aria-describedby="subathon-disabled-reason"':''}>− ${T('Kurang','Subtract')}</button>
@@ -15695,6 +15745,9 @@ function bind(){
           if(err){ err.textContent=validateSubathonManual(
             mentah,loadStore().account.language).reason;
             err.hidden=false; }
+          const petunjukManual=input.closest('label')
+            ?.querySelector('[data-subathon-manual-hint]');
+          if(petunjukManual) petunjukManual.hidden=true;
         }
         return;
       }
@@ -15725,6 +15778,8 @@ function bind(){
       }
       const digits=mentah.replace(/[^0-9]/g,'');
       input.value=digits?angkaRibuan(digits,enSubathon?'en':'id'):'';
+      // v285 Bantuan menit manual mengikuti angka kini.
+      if(manualSubathon) perbaruiBantuanManualSubathon(input);
       let terlihat=0, kursor=input.value.length;
       for(let i=0;i<input.value.length;i++){
         if(/[0-9]/.test(input.value[i])) terlihat++;
@@ -17111,6 +17166,12 @@ function bind(){
         }
         const petunjuk=input?.closest('label')
           ?.querySelector('.field-hint');
+        // v285 Bantuan menit mengikuti angka draft kini,
+        // termasuk menit + detik untuk bukan kelipatan 60.
+        if(petunjuk&&['startSeconds','ruleSeconds',
+            'maxAddedSeconds'].includes(kolom))
+          setTeksEl(petunjuk,petunjukDetikSubathon(
+            kolom,mentah[kolom],store.account.language));
         // v267 Error Judul sejajar error sebelah: hint
         // hitungan sembunyi saat error tampil.
         if(petunjuk) petunjuk.hidden=!!salah||batasPaksa;
@@ -19359,4 +19420,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
