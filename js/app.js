@@ -1,3 +1,5 @@
+// v310 Tampilan Bahasa Profil: baris pil 56px sama
+// baris menu lain, pil tetap mudah dipencet.
 // v309 Kepala Profil: nama kosong Belum diisi bukan
 // Streamer, nama halaman kosong Belum diisi bukan
 // cekringan.id/ setengah, selaras Akun. Hanya kepala.
