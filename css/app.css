@@ -6222,3 +6222,159 @@ select[aria-invalid="true"]:focus{
   .kontrol-subathon-card.subathon-gaya-biasa.alert-bentuk-tulisan.alert-size-besar{
     padding:14px 18px}
 }
+
+/* v287 Overlay Subathon cek25 tampilan saja.
+   Panel tidak jingkrak, Simpan tidak sah beda nonaktif,
+   lebar 701-800 lega, forced-colors panel rapi, fokus
+   hanya tombol Simpan, pratinjau tengah, Tes HP/pendek
+   sama asli, Pil jam panjang tetap di dalam kartu. */
+/* 4 Simpan tidak sah: bisa diklik ke error, bukan nonaktif. */
+#overlay-panel-subathon .subathon-save-row
+  .btn.simpan-belum-sah:not(:disabled){
+  background:#fff7ed;border:2px solid #dc2626;
+  color:#b91c1c;opacity:1;cursor:pointer}
+:root[data-theme="gelap"] #overlay-panel-subathon
+  .subathon-save-row .btn.simpan-belum-sah:not(:disabled){
+  background:#2a1215;border-color:#f87171;color:#fecaca}
+/* 7 Statistik keadaan tersimpan, bukan draft. */
+#overlay-panel-subathon .subathon-stats-label{
+  margin:10px 0 4px;font-size:12px;font-weight:800;
+  letter-spacing:.04em;text-transform:uppercase;
+  color:var(--muted)}
+#overlay-panel-subathon .subathon-stats{margin-top:0}
+/* 10 Fokus sesudah berhasil: kotak hanya tombol Simpan. */
+#overlay-panel-subathon .subathon-save-row:focus{
+  outline:none;box-shadow:none}
+#overlay-panel-subathon
+  .subathon-save-row[data-fokus-simpan="1"]:focus
+  button[type="submit"]{
+  outline:3px solid rgba(249,115,22,.55);
+  outline-offset:2px}
+/* 11 Pratinjau web tengah, catatan kosong tidak menyisakan
+   jarak; jarak kartu ke statistik tetap 10px. */
+#overlay-panel-subathon [data-subathon-preview]{
+  display:grid;justify-items:center}
+#overlay-panel-subathon .subathon-preview-head,
+#overlay-panel-subathon .subathon-preview-stage,
+#overlay-panel-subathon .subathon-preview-note{
+  margin-left:auto;margin-right:auto}
+#overlay-panel-subathon .subathon-preview-note:empty{
+  display:none}
+#overlay-panel-subathon .subathon-preview-note{
+  min-height:0;margin-top:6px;text-align:center}
+/* 17 Pil jam panjang tetap di dalam latar, judul tengah. */
+.subathon-card.subathon-gaya-pil .subathon-title{
+  width:100%;text-align:center}
+.subathon-card.subathon-gaya-pil.subathon-jam-panjang
+  .subathon-clock{font-size:26px}
+.subathon-card.subathon-gaya-pil
+  .subathon-jam-sangat-panjang,
+.kontrol-subathon-card.subathon-gaya-pil
+  .subathon-jam-sangat-panjang{font-size:20px}
+.kontrol-subathon-card.subathon-gaya-pil
+  .subathon-clock-text{max-width:100%}
+/* 15 Buka kartu Tes layar pendek selebar asli. */
+.overlay-stage.overlay-pendek .subathon-test-wrap
+  .subathon-card.subathon-gaya-buka-kartu{
+  width:min(340px,calc(100vw - 24px))}
+.overlay-stage.overlay-pendek .subathon-test-wrap
+  .subathon-card .subathon-clock{font-size:20px}
+.overlay-stage.overlay-sangat-pendek .subathon-test-wrap
+  .subathon-card.subathon-gaya-buka-kartu{
+  width:min(320px,calc(100vw - 24px))}
+.overlay-stage.overlay-sangat-pendek .subathon-test-wrap
+  .subathon-card .subathon-clock{font-size:16px}
+/* 8 Lebar 701-800: kolom Subathon satu-satu, tidak sesak. */
+@media(min-width:701px) and (max-width:860px){
+  #overlay-panel-subathon .subathon-form .overlay-two,
+  #overlay-panel-subathon .subathon-form .overlay-three{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:none;row-gap:10px}
+  #overlay-panel-subathon .subathon-form
+    .overlay-three>label{
+    display:block;grid-column:auto;grid-row:auto;
+    margin-top:0}
+  #overlay-panel-subathon .subathon-stats{
+    grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* 16 Contoh Buka kartu selebar asli, tengah kolom. */
+  #overlay-panel-subathon
+    .subathon-preview-card.alert-size-sedang
+    .subathon-clock,
+  #overlay-panel-subathon
+    .subathon-preview-card.alert-size-besar
+    .subathon-clock{max-width:none}
+  #overlay-panel-subathon
+    .subathon-preview-card.alert-size-kecil.subathon-gaya-buka-kartu{
+    width:300px;max-width:none}
+  #overlay-panel-subathon
+    .subathon-preview-card.alert-size-sedang.subathon-gaya-buka-kartu{
+    width:340px;max-width:none}
+  #overlay-panel-subathon
+    .subathon-preview-card.alert-size-besar.subathon-gaya-buka-kartu{
+    width:380px;max-width:none}
+  #overlay-panel-subathon .subathon-preview-stage{
+    overflow:visible}
+}
+@media(max-width:700px){
+  /* 3 Slot hint/error dua baris: error tidak menggeser. */
+  #overlay-panel-subathon .subathon-form label
+    .field-hint,
+  #overlay-panel-subathon .subathon-form label
+    .field-error{
+    min-height:2.7em;line-height:1.35}
+  #overlay-panel-subathon
+    [data-subathon-calc-error][hidden]{
+    display:block;visibility:hidden}
+  /* 12+14 Tes HP: jarak catatan 12px, lebar sama asli
+     (100vw-70px), kartu tengah. */
+  .subathon-test-wrap{gap:12px;justify-items:center}
+  .subathon-test-wrap .subathon-card.alert-size-kecil,
+  .subathon-test-wrap
+    .subathon-card.alert-size-kecil.subathon-gaya-buka-kartu{
+    width:min(220px,calc(100vw - 70px))}
+  .subathon-test-wrap .subathon-card.alert-size-sedang,
+  .subathon-test-wrap
+    .subathon-card.alert-size-sedang.subathon-gaya-buka-kartu{
+    width:min(240px,calc(100vw - 70px))}
+  .subathon-test-wrap .subathon-card.alert-size-besar,
+  .subathon-test-wrap
+    .subathon-card.alert-size-besar.subathon-gaya-buka-kartu{
+    width:min(260px,calc(100vw - 70px))}
+  /* 17 Pil Kontrol HP jam sangat panjang menyusut cukup. */
+  .kontrol-subathon-card.subathon-gaya-pil
+    .subathon-jam-panjang{font-size:24px}
+  .kontrol-subathon-card.subathon-gaya-pil
+    .subathon-jam-sangat-panjang{font-size:19px}
+}
+/* 13 Catatan Tes layar sangat pendek tidak terpotong. */
+@media(max-height:360px){
+  .subathon-test-wrap{top:8px;gap:6px;
+    max-height:calc(100vh - 16px)}
+  .subathon-test-note{font-size:10.5px;line-height:1.25;
+    padding:4px 8px;max-height:34vh;overflow-y:auto}
+}
+/* 9 Forced-colors panel Subathon. */
+@media(forced-colors:active){
+  #overlay-panel-subathon .subathon-form .btn:disabled{
+    background:Canvas;color:GrayText;
+    border:1px solid GrayText;forced-color-adjust:none}
+  #overlay-panel-subathon .subathon-save-row
+    .btn.simpan-belum-sah:not(:disabled){
+    background:ButtonFace;color:ButtonText;
+    border:2px solid Highlight;forced-color-adjust:none}
+  #overlay-panel-subathon .subathon-form
+    input[aria-invalid="true"]{
+    border:2px solid Highlight;
+    outline:1px solid Highlight;outline-offset:1px}
+  #overlay-panel-subathon .subathon-activate-toggle
+    .switch-track{box-sizing:border-box;overflow:visible}
+  #overlay-panel-subathon .subathon-activate-toggle
+    .switch-track::after{
+    box-sizing:border-box;width:16px;height:16px;
+    top:2px;left:2px}
+  #overlay-panel-subathon .subathon-activate-toggle
+    .switch input:checked+.switch-track::after{
+    transform:translateX(22px)}
+  #overlay-panel-subathon .subathon-stats-label{
+    color:CanvasText}
+}
