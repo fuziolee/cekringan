@@ -6596,3 +6596,19 @@ select[aria-invalid="true"]:focus{
   .kontrol-sub-grid [data-subathon-reset] span{
     width:min-content;text-align:center}
 }
+
+/* v291 Buka kartu Kontrol Subathon lebar 701-720
+   muat di dalam panel (user 2027-01-01): lebar tetap
+   380px/max-width:none dari v288 keluar panel yang
+   isinya hanya 334px di 701px. Dijepit 100% isi
+   panel seperti contoh; di lebar yang muat tetap
+   300/340/380 sama asli/Tes/contoh, kartu asli dan
+   tampilan bagus lain tidak diutak-atik. */
+@media(min-width:701px){
+  .kontrol-subathon-card.alert-size-kecil.subathon-gaya-buka-kartu{
+    width:min(300px,100%);max-width:100%}
+  .kontrol-subathon-card.alert-size-sedang.subathon-gaya-buka-kartu{
+    width:min(340px,100%);max-width:100%}
+  .kontrol-subathon-card.alert-size-besar.subathon-gaya-buka-kartu{
+    width:min(380px,100%);max-width:100%}
+}
