@@ -1,3 +1,6 @@
+// v307 Foto Profil: pilihan Upload/Hapus mengambang
+// kecil di bawah foto, error selebar kartu, Batal hapus
+// kembali ke pilihan terbuka. Hanya foto Profil.
 // v306 Profil step by step satu per satu: foto, Akun,
 // Langganan, Tampilan, Bahasa, Nama halaman, Nama
 // streamer, Dompet, Email, Kata sandi, Mode uji, Keluar.
@@ -8707,11 +8710,11 @@ const pages = {
       bahasa:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/>',
       keluar:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/>'};
     const barisMenu=(href,id,judul)=>`<a class="profil-menu-baris" href="${href}"><svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon[id]}</svg><span class="profil-menu-teks"><b>${judul}</b></span><span class="profil-menu-panah" aria-hidden="true">›</span></a>`;
-    // v306 Kepala Profil: pencet foto membuka pilihan
-    // Upload/Hapus DI DALAM kartu di bawah kepala (alur
-    // halaman, mendorong menu), tidak melayang menutup
-    // nama halaman/menu. Tanpa tulisan Upload foto dua
-    // baris; tanda kamera di foto sudah cukup.
+    // v307 Kepala Profil: pencet foto membuka pilihan
+    // Upload/Hapus MENGAMBANG kecil di bawah foto (yang
+    // sudah bagus, jangan didorong jadi alur kartu).
+    // Error upload selebar kartu rapat di bawah pilihan.
+    // Tanpa tulisan Upload foto dua baris.
     const kepala=`<section class="card profil-kepala">
       <div class="profile-head">
       <form class="profile-form profil-foto-kepala-form" novalidate>
@@ -8721,7 +8724,6 @@ const pages = {
           ${avatarHtml(store)}
           <span class="profil-foto-kamera" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
         </button>
-        <div class="form-result"></div>
       </form>
       <div class="profil-kepala-teks"><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)}</p></div></div>
       <div class="profil-foto-pilihan" role="menu" hidden>
@@ -8736,6 +8738,7 @@ const pages = {
         </button>`:''}
         <p class="hint profil-foto-catatan">${T('Foto tersimpan di perangkat ini. Simpan foto ke server menyusul.','Photo is stored on this device. Server photo storage is coming later.')}</p>
       </div>
+      <div class="form-result profil-foto-hasil"></div>
       </section>`;
     const kembali=(href,teks)=>`<p class="profil-kembali"><a href="${href}"><span class="profil-kembali-panah" aria-hidden="true">‹</span><span>${teks}</span></a></p>`;
     // v304 Mode uji hanya akun uji dan terlihat di Profil
@@ -19069,11 +19072,15 @@ function bind(){
     const pilihan=btn.closest('.profil-kepala')
       ?.querySelector('.profil-foto-pilihan');
     if(!pilihan) return;
+    const hasilFoto=btn.closest('.profil-kepala')
+      ?.querySelector('.profil-foto-hasil');
     const tutup=()=>{ pilihan.hidden=true;
+      if(hasilFoto) hasilFoto.innerHTML='';
       btn.setAttribute('aria-expanded','false'); };
     btn.addEventListener('click',()=>{
       const buka=pilihan.hidden;
       pilihan.hidden=!buka;
+      if(hasilFoto) hasilFoto.innerHTML='';
       btn.setAttribute('aria-expanded',String(buka));
     });
     btn.closest('.profil-kepala')
@@ -19083,6 +19090,9 @@ function bind(){
       }
     });
     document.addEventListener('click',event=>{
+      // v307 Klik Batal/Ya pada konfirmasi hapus bukan klik
+      // luar: Batal kembali ke pilihan yang masih terbuka.
+      if(event.target.closest?.('.konfirmasi-mengambang')) return;
       if(!pilihan.hidden&&!btn.closest('.profil-kepala')?.contains(event.target)) tutup();
     });
   });
@@ -19156,9 +19166,20 @@ function bind(){
   document.querySelectorAll('[name=photoFile]').forEach(input=>input.addEventListener('change',()=>{
     const file=input.files[0]; if(!file) return;
     const en=loadStore().account.language==='en';
-    const hasil=document.querySelector('.profil-foto-kepala-form .form-result');
+    const hasil=document.querySelector('.profil-foto-hasil');
     const gagal=pesan=>{
-      if(hasil) hasil.innerHTML=`<p class="error" role="alert">${esc(pesan)}</p>`;
+      if(hasil){
+        hasil.innerHTML=`<p class="error" role="alert">${esc(pesan)}</p>`;
+        // v307 Error selebar kartu, rapat di bawah pilihan
+        // mengambang, bukan terjepit kolom foto sempit.
+        const pilihan=input.closest('.profil-foto-pilihan');
+        const kepala=input.closest('.profil-kepala');
+        if(pilihan&&kepala){
+          const pr=pilihan.getBoundingClientRect();
+          const kr=kepala.getBoundingClientRect();
+          hasil.style.top=(pr.bottom-kr.top+6)+'px';
+        }
+      }
       input.value='';
     };
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)){
