@@ -1,3 +1,6 @@
+// v308 Akun Profil: label satu baris, nilai panjang
+// menyesuaikan di kanan; nilai kosong jujur Belum diisi,
+// bukan link setengah/Streamer/Indonesia. Hanya Akun.
 // v307 Foto Profil: pilihan Upload/Hapus mengambang
 // kecil di bawah foto, error selebar kartu, Batal hapus
 // kembali ke pilihan terbuka. Hanya foto Profil.
@@ -8689,7 +8692,8 @@ const pages = {
     const bolehModeUji=akunBolehModeUji(store);
     const modeUjiNyala=!!store.modeUji;
     const adaFoto=!!store.profile.photo;
-    const wilayah=store.account.region||store.profile.region||'Indonesia';
+    // v308 Wilayah kosong jangan ditutup bawaan Indonesia.
+    const wilayah=String(store.account.region||store.profile.region||'').trim();
     const qrisNama=store.profile.qrisName
       ?((namaBisaDibacakan(store.profile.qrisName)
         ||adaEmoji(store.profile.qrisName))
@@ -8751,11 +8755,22 @@ const pages = {
       <div class="form-result" data-mode-uji-hasil></div></section>`:'';
     let isi='';
     if(menu==='akun'){
+      // v308 Nilai kosong jujur Belum diisi: nama halaman
+      // kosong bukan link setengah cekringan.id/, nama
+      // streamer kosong (ditutup Streamer oleh perapian
+      // data lama saat nama halaman juga kosong) dan
+      // wilayah kosong bukan bawaan yang menyamar.
+      const slugAkun=String(store.profile.slug||'').trim();
+      let namaAkun=String(store.profile.name||'').trim();
+      if(namaAkun==='Streamer'&&!slugAkun) namaAkun='';
+      const kosongAkun=T('Belum diisi','Not filled in yet');
+      const nilaiAkun=v=>v?`<b>${esc(v)}</b>`
+        :`<b class="profil-akun-kosong">${kosongAkun}</b>`;
       isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
       <section class="card profil-akun-isi"><h2>${T('Akun','Account')}</h2>
-        <div class="row"><span>${T('Nama halaman','Page name')}</span><b>cekringan.id/${esc(store.profile.slug)}</b></div>
-        <div class="row"><span>${T('Nama streamer','Streamer name')}</span><b>${esc(store.profile.name)}</b></div>
-        <div class="row"><span>${T('Wilayah','Region')}</span><b>${esc(wilayah)}</b></div>
+        <div class="row"><span>${T('Nama halaman','Page name')}</span>${nilaiAkun(slugAkun?'cekringan.id/'+slugAkun:'')}</div>
+        <div class="row"><span>${T('Nama streamer','Streamer name')}</span>${nilaiAkun(namaAkun)}</div>
+        <div class="row"><span>${T('Wilayah','Region')}</span>${nilaiAkun(wilayah)}</div>
       </section>`;
     }else if(menu==='langganan'){
       isi=`${kembali('#/profil',T('Kembali ke Profil','Back to Profile'))}
