@@ -1,3 +1,7 @@
+// v292 Overlay Subathon cek29 tampilan saja:
+// contoh Buka kartu 9 huruf di dalam kolom, Pil HP
+// Besar tidak elips, catatan Tes tidak terpotong,
+// kartu Besar Kontrol muat isi panel sempit.
 // v291 Dropdown Enter memilih + Buka kartu Kontrol
 // lebar 701-720 muat panel; tampilan bagus lain tetap.
 // v290 Tombol Reset waktu Kontrol Subathon saja:
@@ -10877,7 +10881,7 @@ function milestoneHtml(store,judulApaAdanya,catatan=''){
 // v274 Pil panjang dinilai dari lebar hurufnya, bukan
 // hitungan huruf: judul lebar yang membungkus dua
 // baris radius aman, judul pendek tetap kapsul penuh.
-function judulPilPanjang(judul,ukuran){
+function judulPilPanjang(judul,ukuran,batas){
   const faktor=ch=>ch===' '?0.35
     :'iIljtf.,:;!|'.includes(ch)?0.35
     :'MW@%'.includes(ch)?1.15
@@ -10885,7 +10889,8 @@ function judulPilPanjang(judul,ukuran){
     :/[0-9]/.test(ch)?0.65:0.62;
   const lebar=[...String(judul||'')]
     .reduce((a,ch)=>a+faktor(ch),0);
-  return lebar>({kecil:9.5,sedang:10.5,besar:11.5}[ukuran]??10.5);
+  return lebar>(batas
+    ??({kecil:9.5,sedang:10.5,besar:11.5}[ukuran]??10.5));
 }
 function subathonHtml(store,opsi={}){
   ensureState(store);
@@ -10906,7 +10911,14 @@ function subathonHtml(store,opsi={}){
   // telur; Pil kosong/pendek tetap kapsul penuh.
   const judulPanjang=judulPilPanjang(judul,kelas.ukuran)
     ?' subathon-judul-panjang':'';
-  return `<div class="subathon-card alert-bentuk-${kelas.bentuk} alert-size-${kelas.ukuran} ${kelasAksenEkstrem(store.settings)}${kelasJam}${judulPanjang} ${kelasGayaJamSubathon(gayaJam)}">${judul?`<span class="subathon-title">${esc(judul)}</span>`:''}${jamSubathonHtml(store.subathon,{timerAttr:opsi.timerAttr,totalDetik:opsi.totalDetik})}${opsi.catatan?`<p class="milestone-catatan">${esc(opsi.catatan)}</p>`:''}</div>`;
+  // v292 Kartu Pil Besar HP 260px lebih sempit dari
+  // web 300px: judul 17 huruf sudah membungkus dua
+  // baris di HP, radius aman khusus HP (CSS <=700px),
+  // web dan judul pendek tetap kapsul penuh.
+  const judulPanjangHp=kelas.ukuran==='besar'
+    &&judulPilPanjang(judul,kelas.ukuran,10.4)
+    ?' subathon-judul-panjang-hp':'';
+  return `<div class="subathon-card alert-bentuk-${kelas.bentuk} alert-size-${kelas.ukuran} ${kelasAksenEkstrem(store.settings)}${kelasJam}${judulPanjang}${judulPanjangHp} ${kelasGayaJamSubathon(gayaJam)}">${judul?`<span class="subathon-title">${esc(judul)}</span>`:''}${jamSubathonHtml(store.subathon,{timerAttr:opsi.timerAttr,totalDetik:opsi.totalDetik})}${opsi.catatan?`<p class="milestone-catatan">${esc(opsi.catatan)}</p>`:''}</div>`;
 }
 // v117 user 2026-12-28: nama penyanyi lagu diputar di samping
 // judul (Judul - Penyanyi), dari + nama pengirim di bawahnya,
