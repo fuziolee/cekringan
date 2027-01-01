@@ -1,3 +1,14 @@
+// v293 Pendukung: tiap gift satu kolom/kartu sendiri,
+// detail popup mengambang, Putar ulang ke overlay
+// penonton lewat antrean yang sama, dan tombol
+// Blokir (streamer sendiri, bisa dibuka lagi) dan
+// Laporkan (admin, Menunggu admin) terpisah di popup;
+// pilihan alasan hanya keluar sesudah pencet Laporkan,
+// lengkap upload screenshot mutasi streamer.
+// Putar ulang hanya di kartu tiap gift, tidak di popup
+// Detail. Putar ulang tidak
+// menambah Milestone/Subathon, bukan gift baru,
+// riwayat/status asal tidak berubah.
 // v292 Overlay Subathon cek29 tampilan saja:
 // contoh Buka kartu 9 huruf di dalam kolom, Pil HP
 // Besar tidak elips, catatan Tes tidak terpotong,
@@ -2826,6 +2837,8 @@ function validateGiftRequest(store,data,final=false){
     return {ok:false,field:'email',reason:TV('Email belum benar. Kamu belum membayar.','Email is not valid yet. You have not paid.')};
   if(store.blockedEmails.includes(email))
     return {ok:false,field:'email',reason:TV('Email ini diblokir permanen karena bukti pembayaran palsu.','This email is permanently blocked for fake payment proof.')};
+  if((store.streamerBlockedEmails||[]).includes(email))
+    return {ok:false,field:'email',reason:TV('Email ini diblokir streamer. Kamu belum membayar.','This email is blocked by the streamer. You have not paid.')};
   const mediaLink=String(data.mediaLink||'').trim();
   if(adaEmoji(mediaLink))
     return {ok:false,field:'mediaLink',
@@ -2907,7 +2920,10 @@ function validateGiftRequestSemua(store,data){
 }
 function supporterHistory(store){
   ensureState(store);
-  return [...store.queue].sort((a,b)=>b.createdAt-a.createdAt).map(q=>{
+  // v293 Salinan Putar ulang bukan gift baru: tidak
+  // tampil lagi sebagai riwayat Pendukung.
+  return [...store.queue].filter(q=>!q.putarUlangDari)
+    .sort((a,b)=>b.createdAt-a.createdAt).map(q=>{
     const namaMentah=q.realName||q.name;
     const namaTerbaca=namaBisaDibacakan(namaMentah);
     const namaEmoji=adaEmoji(namaMentah);
@@ -2929,6 +2945,33 @@ function supporterHistory(store){
       :q.tab==='video'?((namaBisaDibacakan(q.title)||adaEmoji(q.title))?String(q.title).trim():(store.account?.language==='en'?'Video from ':'Video dari link ')+mediaPlatformLabel(q.mediaLink)):'',
     email:q.hideEmail?'disembunyikan':(q.email||'-'),
     amount:q.amount,message:q.message,
+    // v293 Isi detail gift Pendukung.
+    createdAt:waktuMsSah(q.createdAt),
+    total:parseNominalKetat(q.total),
+    mediaLink:typeof q.mediaLink==='string'?q.mediaLink:'',
+    manualLink:typeof q.manualLink==='string'?q.manualLink:'',
+    durationSeconds:q.tab==='teks'
+      ?normalkanDurasiPesan(q.textDurationSeconds,
+        normalkanDurasiPesan(store.settings?.textDurationSeconds))
+      :durasiMediaGift(q),
+    milestoneCounted:q.milestoneCounted===true,
+    milestonePeriodId:parseNominalKetat(
+      q.milestoneCountedPeriodId??q.milestonePeriodId),
+    milestoneEntryPeriodId:parseNominalKetat(
+      q.milestoneEntryPeriodId),
+    subathonAddedSeconds:Math.max(0,
+      parseNominalKetat(q.subathonAddedSeconds)||0),
+    subathonPeriodId:parseNominalKetat(q.subathonPeriodId),
+    heldAt:waktuMsSah(q.heldAt),
+    approved:q.approved===true,
+    approvedAt:waktuMsSah(q.approvedAt),
+    canReplay:!['ditahan','dilaporkan'].includes(q.status),
+    payerEmail:String(q.payerEmail||q.email||'').trim().toLowerCase(),
+    streamerBlocked:(store.streamerBlockedEmails||[])
+      .includes(String(q.payerEmail||q.email||'').trim().toLowerCase()),
+    report:(store.giftReports||[]).find(r=>
+      String(r.giftId)===String(q.id))||null,
+    statusRaw:q.status,
     status:{menunggu:'menunggu antrean',diputar:q.tab==='lagu'&&songPausedByVideo(store)?'berhenti sementara, video diputar':q.tab==='lagu'&&store.control.song.paused?'dijeda streamer':'sedang diputar',selesai:'selesai diputar',
       dilewati:'dilewati streamer',dihentikan:'dihentikan streamer',gagal:q.tab==='lagu'?'lagu gagal diputar':q.tab==='video'?'video gagal diputar':'gagal ditampilkan',
       ditahan:'ditahan, menunggu persetujuan',dilaporkan:'dilaporkan tidak masuk'}[q.status]||q.status};
@@ -2959,7 +3002,7 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,son
     maxAddedSeconds:0,clockStyle:DEFAULTS.subathonClockStyle,lastTickAt:null},
   // Ronde 5: langganan, admin promo, kata terlarang, blokir pemalsu, bukti.
   subscription:{plan:'gratis-14-hari',startedAt:null,endsAt:null,promoUntil:null,invoice:null},
-  adminStreamers:[],bannedWords:[],blockedEmails:[],blockedEmailsHidden:[],proofs:[]};
+  adminStreamers:[],bannedWords:[],blockedEmails:[],blockedEmailsHidden:[],streamerBlockedEmails:[],giftReports:[],proofs:[]};
 const memoryStore=structuredClone(STATE_TEMPLATE);
 // Lengkapi state lama/uji dengan bawaan ronde 4 tanpa menghapus data yang ada.
 function giftBelumDisetujui(store,q){
@@ -4671,6 +4714,23 @@ function ensureState(store){
       .map(e=>e.trim().toLowerCase())]
     .filter(e=>typeof e==='string')
     .map(e=>e.trim().toLowerCase()).filter(Boolean))];
+  // v293 Blokir streamer sendiri terpisah dari banned
+  // platform; laporan admin terpisah dari keduanya.
+  store.streamerBlockedEmails=[...new Set(
+    (Array.isArray(store.streamerBlockedEmails)
+      ?store.streamerBlockedEmails:[])
+      .filter(e=>typeof e==='string')
+      .map(e=>e.trim().toLowerCase()).filter(Boolean))];
+  store.giftReports=(Array.isArray(store.giftReports)
+    ?store.giftReports:[]).filter(r=>r&&typeof r==='object'
+      &&r.giftId!==undefined).map(r=>({id:String(r.id||r.giftId),
+        giftId:String(r.giftId),
+        email:String(r.email||'').trim().toLowerCase(),
+        reason:['bukti-palsu','uang-tidak-masuk','lainnya']
+          .includes(r.reason)?r.reason:'bukti-palsu',
+        status:['menunggu-admin','terbukti','ditolak']
+          .includes(r.status)?r.status:'menunggu-admin',
+        createdAt:waktuMsSah(r.createdAt)}));
   // v254 Link terbayar pra-v253 belum punya snapshot
   // Milestone: dikunci sekali saat pertama dimuat versi
   // ini dari keadaan/periode saat itu, sesudahnya Reset/
@@ -4846,7 +4906,7 @@ function resetDataStreamerLokal(store){
   store.control=segar.control; store.settings=segar.settings;
   store.profile=segar.profile; store.milestone=segar.milestone;
   store.subathon=segar.subathon; store.subscription=segar.subscription;
-  store.adminStreamers=[]; store.bannedWords=[]; store.blockedEmails=[]; store.blockedEmailsHidden=[];
+  store.adminStreamers=[]; store.bannedWords=[]; store.blockedEmails=[]; store.blockedEmailsHidden=[]; store.streamerBlockedEmails=[]; store.giftReports=[];
   store.proofs=[];
   store.account={...segar.account,theme:tema,language:bahasa,
     passwordHash:hashLocal('contoh123')};
@@ -8784,6 +8844,47 @@ function langgananHtml(store){
 function pendukungEmailHtml(email){
   return `<span class="pendukung-email">${esc(email).replace('@','@<wbr>')}</span>`;
 }
+// v293 Detail gift Pendukung di popup: tanggal jam, nominal
+// gift dan nominal dibayar unik, email, nama asli
+// (tampil Someone), pesan, link media, link khusus,
+// durasi, status, Milestone, Subathon, gift besar.
+function pendukungDetailHtml(r,en,T){
+  const baris=(label,isi)=>`<div class="pendukung-detail-baris"><span>${label}</span><b>${isi}</b></div>`;
+  const waktu=r.createdAt?new Date(r.createdAt)
+    .toLocaleString(en?'en-GB':'id-ID',{day:'numeric',
+      month:'long',year:'numeric',hour:'2-digit',
+      minute:'2-digit'}):'-';
+  const unik=r.total!==null&&r.total>r.amount
+    ?r.total-r.amount:null;
+  const linkHtml=link=>link
+    ?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(link)}</a>`:'-';
+  const besar=r.heldAt||r.approvedAt
+    ?T('pernah ditahan, sudah disetujui','was held, approved')
+    :r.statusRaw==='ditahan'
+      ?T('ditahan, menunggu persetujuan','held, awaiting approval')
+      :T('tidak ditahan','not held');
+  return `<div class="pendukung-detail">
+    ${baris(T('Tanggal','Date'),esc(waktu))}
+    ${baris(T('Nominal gift','Gift amount'),rp(r.amount,en?'en':'id'))}
+    ${baris(T('Dibayar penonton','Viewer paid'),r.total!==null?rp(r.total,en?'en':'id')+(unik?` <span class="hint">(${T('termasuk unik','includes unique')} ${rp(unik,en?'en':'id')})</span>`:''):'-')}
+    ${baris(T('Nama asli','Real name'),esc(r.name)+(r.anonymous?` <span class="hint">(${T('tampil Someone','shown as Someone')})</span>`:'') )}
+    ${baris('Email',pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email))}
+    ${baris(T('Pesan','Message'),r.message?esc(r.message):'-')}
+    ${baris(T('Link media','Media link'),linkHtml(r.mediaLink))}
+    ${baris(T('Link khusus','Special link'),linkHtml(r.manualLink))}
+    ${baris(T('Durasi','Duration'),r.durationSeconds?esc(formatDurasiPanjang(r.durationSeconds,en?'en':'id')):'-')}
+    ${baris('Status',esc(r.status))}
+    ${baris('Milestone',r.milestoneCounted
+      ?T('terhitung','counted')+(r.milestonePeriodId?` <span class="hint">(${T('periode','period')} ${r.milestonePeriodId})</span>`:'')
+      :T('tidak terhitung','not counted')+(r.milestoneEntryPeriodId?` <span class="hint">(${T('masuk periode','entered period')} ${r.milestoneEntryPeriodId})</span>`:'') )}
+    ${baris('Subathon',r.subathonAddedSeconds>0
+      ?`+${angkaRibuan(r.subathonAddedSeconds,en?'en':'id')} ${T('detik','seconds')}`+(r.subathonPeriodId?` <span class="hint">(${T('periode','period')} ${r.subathonPeriodId})</span>`:'')
+      :T('tidak menambah','added nothing'))}
+    ${baris(T('Gift besar','Large gift'),esc(besar))}
+    ${baris(T('Blokir streamer','Streamer block'),r.streamerBlocked?T('diblokir streamer ini','blocked by this streamer'):T('tidak diblokir','not blocked'))}
+    ${baris(T('Laporan admin','Admin report'),r.report?(r.report.status==='terbukti'?T('terbukti, banned platform','proven, platform banned'):r.report.status==='ditolak'?T('ditolak admin','rejected by admin'):T('Menunggu admin','Waiting for admin'))+` <span class="hint">(${esc(r.report.reason==='uang-tidak-masuk'?T('uang tidak masuk','money not received'):r.report.reason==='lainnya'?T('lainnya','other'):T('bukti palsu','fake proof'))}${r.report.mutationFileName?` · ${T('mutasi terlampir','statement attached')}`:''}${r.report.explanation?` · ${esc(r.report.explanation)}`:''})</span>`:T('belum dilaporkan','not reported'))}
+  </div>`;
+}
 pages.pendukung=function(contoh=false){
   const store=storeUntukHalaman(contoh);
   const rows=supporterHistory(store);
@@ -8800,13 +8901,37 @@ pages.pendukung=function(contoh=false){
   return `${contoh?`<div class="label">${T('data contoh','example data')}</div>`:''}
   <section class="card"><h1 class="page-title">${T('Pendukung','Supporters')}</h1>
     <p>${T('Gift, pengirim, nominal, pesan, dan status video/pesan/lagu. Email yang disembunyikan penonton tidak ditampilkan.','Gifts, senders, amounts, messages, and video/message/song status. Viewer-hidden emails are not shown.')}</p>
-    ${rows.length?rows.map(r=>`<div class="row pendukung-row"><span><b>${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(r.name,store.account.language))}</b>${r.nameNote?` <span class="hint">(${esc(en?(r.nameNote.includes('emoji')?'old name contains emoji, not valid':'name not readable'):r.nameNote)})</span>`:r.anonymous&&r.name!=='Anonim'?` <span class="hint">(${T('tampil Someone','shown as Someone')})</span>`:''} · ${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
-      ${r.title&&r.title.trim().toLowerCase()!==String(r.message||'').trim().toLowerCase()?`<span class="hint">${esc(r.title)}</span><br>`:''}<span class="hint">${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span>${r.messageNote||r.titleNote?`<br><span class="error">${esc(en?'Old data contains emoji, not valid':[r.messageNote,r.titleNote].filter(Boolean).join(' · '))}</span>`:''}</span><b class="pendukung-nominal">${rp(r.amount,store.account.language)}</b></div>`).join('')
+    ${rows.length?`<p class="hint pendukung-putar-hint">${T('Putar ulang tampil lagi di overlay penonton, tidak menambah Milestone/Subathon.','Replay shows again on the viewer overlay, without adding to Milestone/Subathon.')}</p><div class="pendukung-daftar">`+rows.map(r=>`<div class="pendukung-item"><div class="row pendukung-row"><span><b>${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(r.name,store.account.language))}</b>${r.nameNote?` <span class="hint">(${esc(en?(r.nameNote.includes('emoji')?'old name contains emoji, not valid':'name not readable'):r.nameNote)})</span>`:r.anonymous&&r.name!=='Anonim'?` <span class="hint">(${T('tampil Someone','shown as Someone')})</span>`:''} · ${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
+      ${r.title&&r.title.trim().toLowerCase()!==String(r.message||'').trim().toLowerCase()?`<span class="hint">${esc(r.title)}</span><br>`:''}<span class="hint">${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span>${r.messageNote||r.titleNote?`<br><span class="error">${esc(en?'Old data contains emoji, not valid':[r.messageNote,r.titleNote].filter(Boolean).join(' · '))}</span>`:''}</span><b class="pendukung-nominal">${rp(r.amount,store.account.language)}</b></div>
+      <div class="pendukung-aksi"><button class="btn ghost btn-small" type="button" data-pendukung-detail="${esc(r.id)}" aria-haspopup="dialog" aria-controls="pendukung-detail-popup">${T('Detail','Details')}</button><button class="btn btn-small" type="button" data-pendukung-putar-ulang="${esc(r.id)}" ${r.canReplay?'':'disabled title="'+T('Gift belum disetujui/ditolak tidak bisa diputar ulang.','Unapproved/rejected gifts cannot be replayed.')+'"'}>${T('Putar ulang','Replay')}</button></div>
+      <template data-pendukung-detail-template="${esc(r.id)}" data-can-replay="${r.canReplay?'1':'0'}" data-streamer-blocked="${r.streamerBlocked?'1':'0'}" data-report-status="${r.report?esc(r.report.status):''}" data-has-email="${r.payerEmail?'1':'0'}">${pendukungDetailHtml({...r,status:en?(statusEn[r.status]||r.status):r.status},en,T)}</template></div>`).join('')+`</div>`
+    +`<div class="pendukung-popup-latar" data-pendukung-popup hidden>
+      <div class="pendukung-popup" id="pendukung-detail-popup" role="dialog" aria-modal="true" aria-labelledby="pendukung-detail-judul">
+        <div class="pendukung-popup-kepala"><h2 id="pendukung-detail-judul">${T('Detail gift','Gift details')}</h2></div>
+        <div class="pendukung-popup-isi" data-pendukung-popup-isi></div>
+        <div class="pendukung-popup-aksi">
+          <div class="pendukung-popup-tombol"><button class="btn ghost btn-small" type="button" data-pendukung-blokir="">${T('Blokir','Block')}</button><button class="btn ghost btn-small pendukung-laporkan" type="button" data-pendukung-laporkan="">${T('Laporkan','Report')}</button><button class="btn ghost btn-small" type="button" data-pendukung-popup-tutup>${T('Tutup','Close')}</button></div>
+          <div class="pendukung-lapor" data-pendukung-lapor hidden>
+            <label class="pendukung-alasan"><span>${T('Alasan laporan','Report reason')} <i class="tanda-wajib">*</i></span><select data-pendukung-alasan><option value="bukti-palsu">${T('Bukti palsu','Fake proof')}</option><option value="uang-tidak-masuk">${T('Uang tidak masuk','Money not received')}</option><option value="lainnya">${T('Lainnya','Other')}</option></select></label>
+            <label class="pendukung-alasan" data-pendukung-penjelasan-wrap hidden><span>${T('Penjelasan laporan','Report explanation')} <i class="tanda-wajib">*</i></span><textarea data-pendukung-penjelasan rows="3" maxlength="500" placeholder="${T('Jelaskan masalahnya','Explain the problem')}"></textarea></label>
+            <div class="pendukung-alasan"><span><span data-pendukung-mutasi-label>${T('Screenshot mutasi rekening/e-wallet','Bank/e-wallet statement screenshot')}</span> <i data-pendukung-mutasi-tanda class="tanda-opsional">○</i></span>
+              <div class="pendukung-mutasi-baris"><button class="btn ghost btn-small" type="button" data-pendukung-mutasi-pilih>${T('Upload','Upload')}</button><span class="hint pendukung-mutasi-nama" data-pendukung-mutasi-nama>${T('Belum ada file','No file yet')}</span><button class="btn ghost btn-small" type="button" data-pendukung-mutasi-hapus hidden>${T('Hapus','Delete')}</button></div>
+              <input type="file" accept="image/*" data-pendukung-mutasi hidden>
+              <span class="hint" data-pendukung-mutasi-hint>${T('Boleh dilampirkan untuk Bukti palsu.','Optional for Fake proof.')}</span>
+            </div>
+            <div class="pendukung-lapor-tombol"><button class="btn btn-small" type="button" data-pendukung-kirim-laporan="">${T('Kirim laporan','Send report')}</button><button class="btn ghost btn-small" type="button" data-pendukung-batal-laporan>${T('Batal','Cancel')}</button></div>
+          </div>
+          <span class="hint" data-pendukung-popup-hint>${T('Blokir hanya untuk streamer ini dan bisa dibuka lagi. Laporkan ke admin dengan alasan dan screenshot mutasi bila wajib, status Menunggu admin, tidak langsung banned. Laporan tersimpan lokal, server admin belum live.','Block is only for this streamer and can be undone. Report goes to admin with a reason and statement screenshot when required, status Waiting for admin, not an instant ban. Reports are stored locally, the admin server is not live yet.')}</span>
+        </div>
+      </div>
+    </div>`
     :`<p>${T('Belum ada gift tercatat.','No gifts recorded yet.')}</p>`}
   </section>
-  <section class="card"><h2>${T('Laporan bukti palsu','Fake proof reports')}</h2>
-    <p>${T('Gift besar yang uangnya tidak masuk dilaporkan dari Kontrol Live. Pemalsu terbukti diblokir permanen berdasarkan email dan tidak bisa mengambil link gift lagi.','Large gifts whose money did not arrive are reported from Live Control. Proven fakers are permanently blocked by email and cannot take a gift link again.')}</p>
-    <p>${T('Email diblokir','Blocked emails')}: <b>${store.blockedEmails.length?store.blockedEmails.map(e=>store.blockedEmailsHidden.includes(e)?T('disembunyikan','hidden'):pendukungEmailHtml(e)).join(', '):T('belum ada','none yet')}</b></p>
+  <section class="card"><h2>${T('Blokir dan laporan','Blocks and reports')}</h2>
+    <p>${T('Blokir dan Laporkan ada di popup Detail tiap gift. Blokir hanya untuk streamer ini dan bisa dibuka lagi. Laporkan ke admin dengan alasan, penjelasan untuk Lainnya, dan screenshot mutasi rekening/e-wallet streamer (wajib untuk Uang tidak masuk), status Menunggu admin, tidak langsung banned; terbukti banned platform, tidak terbukti ditolak. Laporan tersimpan lokal, server admin belum live.','Block and Report are in each gift Details popup. Block is only for this streamer and can be undone. Report goes to admin with a reason, an explanation for Other, and your bank/e-wallet statement screenshot (required for Money not received), status Waiting for admin, not an instant ban; proven means platform ban, unproven means rejected. Reports are stored locally, the admin server is not live yet.')}</p>
+    <p>${T('Diblokir streamer ini','Blocked by this streamer')}: <b>${(store.streamerBlockedEmails||[]).length?store.streamerBlockedEmails.map(e=>store.blockedEmailsHidden.includes(e)?T('disembunyikan','hidden'):pendukungEmailHtml(e)).join(', '):T('belum ada','none yet')}</b></p>
+    <p>${T('Laporan admin','Admin reports')}: <b>${(store.giftReports||[]).length?store.giftReports.map(r=>esc(r.status==='terbukti'?T('terbukti, banned platform','proven, platform banned'):r.status==='ditolak'?T('ditolak admin','rejected by admin'):T('Menunggu admin','Waiting for admin'))).join(', '):T('belum ada','none yet')}</b></p>
+    <p>${T('Banned platform','Platform banned')}: <b>${store.blockedEmails.length?store.blockedEmails.map(e=>store.blockedEmailsHidden.includes(e)?T('disembunyikan','hidden'):pendukungEmailHtml(e)).join(', '):T('belum ada','none yet')}</b></p>
     <p class="hint">${T('Gambar bukti cocok langsung dihapus, web menyimpan nomor referensi dan hasil pemeriksaan. Bukti ditolak atau dilaporkan palsu disimpan 30 hari untuk admin, lalu dihapus.','Matching proof images are deleted immediately; the web stores the reference number and check result. Rejected or reported fake proof is kept 30 days for admin, then deleted.')}</p>
   </section>`;
 };
@@ -9999,10 +10124,116 @@ function approveHeld(store,id,now=Date.now()){
   return {ok:true,item,simpanLokal:true};
 }
 function reportHeld(store,id){
+  return laporGiftInti(store,id,true);
+}
+// v293 Blokir streamer sendiri: email pembayar tidak
+// bisa gift lagi ke streamer ini, bisa dibuka lagi,
+// tidak pengaruh streamer lain, bukan banned platform.
+function emailPembayarGift(item){
+  return String(item?.payerEmail||item?.email||'')
+    .trim().toLowerCase();
+}
+function blokirGiftStreamer(store,id){
+  ensureState(store);
+  const item=store.queue.find(q=>String(q.id)===String(id)
+    &&!q.putarUlangDari);
+  if(!item) return {ok:false,reason:'Gift tidak ditemukan.'};
+  const email=emailPembayarGift(item);
+  if(!email) return {ok:false,
+    reason:'Email pembayar tidak tercatat, tidak bisa diblokir.'};
+  if(store.streamerBlockedEmails.includes(email))
+    return {ok:false,already:true,reason:'Email ini sudah diblokir streamer.'};
+  const sebelum=structuredClone(store);
+  store.streamerBlockedEmails.push(email);
+  if(item.hideEmail&&!store.blockedEmailsHidden.includes(email))
+    store.blockedEmailsHidden.push(email);
+  if(!saveStore(store)){ pulihkanStoreDariSnapshot(store,sebelum);
+    return {ok:false,simpanLokal:false,
+      reason:teksGagalSimpanLokal(store.account?.language==='en')}; }
+  return {ok:true,email,simpanLokal:true};
+}
+function bukaBlokirGiftStreamer(store,id){
+  ensureState(store);
+  const item=store.queue.find(q=>String(q.id)===String(id)
+    &&!q.putarUlangDari);
+  if(!item) return {ok:false,reason:'Gift tidak ditemukan.'};
+  const email=emailPembayarGift(item);
+  if(!email||!store.streamerBlockedEmails.includes(email))
+    return {ok:false,reason:'Email ini tidak diblokir streamer.'};
+  const sebelum=structuredClone(store);
+  store.streamerBlockedEmails=store.streamerBlockedEmails
+    .filter(e=>e!==email);
+  if(!saveStore(store)){ pulihkanStoreDariSnapshot(store,sebelum);
+    return {ok:false,simpanLokal:false,
+      reason:teksGagalSimpanLokal(store.account?.language==='en')}; }
+  return {ok:true,email,simpanLokal:true};
+}
+// v293 Laporkan ke admin: pilih alasan, status
+// Menunggu admin, tidak langsung banned, email tidak
+// diblokir dari laporan ini. Tersimpan lokal, server
+// admin belum live. Terbukti banned platform dan
+// ditolak adalah keputusan admin nanti.
+function laporkanGiftAdmin(store,id,reason='bukti-palsu',now=Date.now(),detail={}){
+  ensureState(store);
+  const item=store.queue.find(q=>String(q.id)===String(id)
+    &&!q.putarUlangDari);
+  if(!item) return {ok:false,reason:'Gift tidak ditemukan.'};
+  if(store.giftReports.some(r=>String(r.giftId)===String(id)))
+    return {ok:false,already:true,
+      reason:'Gift ini sudah dilaporkan ke admin.'};
+  const alasan=['bukti-palsu','uang-tidak-masuk','lainnya']
+    .includes(reason)?reason:'bukti-palsu';
+  const penjelasan=String(detail.explanation||'').trim().slice(0,500);
+  const mutasiNama=String(detail.mutationFileName||'').trim();
+  const mutasiGambar=String(detail.mutationImage||'');
+  if(alasan==='lainnya'&&penjelasan.length<10)
+    return {ok:false,reason:'Penjelasan laporan wajib diisi minimal 10 huruf untuk alasan Lainnya.'};
+  if(alasan==='uang-tidak-masuk'&&(!mutasiNama||!mutasiGambar.startsWith('data:image/')))
+    return {ok:false,reason:'Screenshot mutasi rekening/e-wallet wajib untuk alasan Uang tidak masuk.'};
+  const sebelum=structuredClone(store);
+  const report={id:'laporan-'+String(id),giftId:String(id),
+    email:emailPembayarGift(item),reason:alasan,
+    explanation:alasan==='lainnya'?penjelasan:'',
+    mutationFileName:mutasiNama,mutationImage:mutasiGambar,
+    status:'menunggu-admin',createdAt:now};
+  store.giftReports.push(report);
+  recordProof(store,null,'dilaporkan');
+  if(!saveStore(store)){ pulihkanStoreDariSnapshot(store,sebelum);
+    return {ok:false,simpanLokal:false,
+      reason:teksGagalSimpanLokal(store.account?.language==='en')}; }
+  return {ok:true,report,simpanLokal:true};
+}
+function laporkanGift(store,id){
+  return laporGiftInti(store,id,false);
+}
+function laporGiftInti(store,id,hanyaDitahan){
   ensureState(store);
   const sebelumLapor=structuredClone(store);
-  const item=store.queue.find(q=>String(q.id)===String(id) && q.status==='ditahan');
-  if(!item) return {ok:false,reason:'Gift besar tidak ditemukan atau sudah diproses.'};
+  const item=store.queue.find(q=>String(q.id)===String(id)
+    &&!q.putarUlangDari
+    &&(hanyaDitahan?q.status==='ditahan'
+      :q.status!=='dilaporkan'));
+  if(!item) return {ok:false,reason:hanyaDitahan
+    ?'Gift besar tidak ditemukan atau sudah diproses.'
+    :'Gift tidak ditemukan atau sudah dilaporkan.'};
+  // Gift yang sedang diputar/dijeda berhenti tampil;
+  // salinan Putar ulang yang menunggu ikut dibuang
+  // supaya gift dilaporkan tidak tampil lagi.
+  if(String(store.control.currentId)===String(item.id)){
+    store.control.currentId=null; store.control.paused=false;
+    store.control.blur=false; store.control.muted=false;
+    store.control.preparedForId=null;
+  }
+  if(String(store.control.song.currentId)===String(item.id)){
+    store.control.song.currentId=null;
+    store.control.song.paused=false;
+    store.control.song.muted=false;
+    store.control.song.preparedForId=null;
+  }
+  store.queue=store.queue.filter(q=>
+    !(q.putarUlangDari
+      &&String(q.putarUlangDari)===String(item.id)
+      &&['menunggu','ditahan'].includes(q.status)));
   item.status='dilaporkan';
   if(String(store.control.preparedForId)===String(id)){store.control.muted=false;store.control.blur=false;store.control.preparedForId=null;}
   if(String(store.control.song.preparedForId)===String(id)){store.control.song.muted=false;store.control.song.preparedForId=null;}
@@ -10055,6 +10286,59 @@ function reportHeld(store,id){
   }
   return {ok:true,item,emailDiblokir:!!emailLapor,
     simpanLokal:true};
+}
+// v293 Putar ulang gift dari Pendukung ke overlay
+// penonton: salinan masuk antrean yang sama seperti
+// gift (pesan/video antrean utama, lagu antrean lagu),
+// anonim tetap Someone. Bukan gift baru: tidak
+// menambah Milestone/Subathon, tidak tampil lagi di
+// riwayat, riwayat/status gift asal tidak berubah.
+// Gift belum disetujui (ditahan), ditolak, atau
+// dilaporkan tidak bisa diputar ulang.
+function putarUlangGift(store,id,now=Date.now()){
+  ensureState(store);
+  const asal=store.queue.find(q=>String(q.id)===String(id)
+    &&!q.putarUlangDari);
+  if(!asal) return {ok:false,
+    reason:'Gift tidak ditemukan.'};
+  if(asal.status==='ditahan') return {ok:false,
+    reason:'Gift besar belum disetujui, tidak bisa diputar ulang.'};
+  if(asal.status==='dilaporkan') return {ok:false,
+    reason:'Gift ditolak/dilaporkan, tidak bisa diputar ulang.'};
+  const sebelum=structuredClone(store);
+  let itemId='';
+  do{ itemId=randomCode(6); }
+  while(store.queue.some(q=>q.id===itemId));
+  const item=structuredClone(asal);
+  item.id=itemId; item.putarUlangDari=String(asal.id);
+  item.status='menunggu';
+  item.createdAt=now; item.queueOrderAt=now;
+  item.queue=antreanTujuan(item.tab);
+  // Sudah pernah disetujui/dibayar: tidak ditahan lagi
+  // sebagai gift besar, isi langsung tampil gilirannya.
+  item.approved=true; item.heldLimit=null; item.heldAt=null;
+  // Tidak dihitung ulang ke Milestone/Subathon.
+  item.milestoneCounted=false; item.milestoneLewat=true;
+  item.milestoneSnapshotEligible=false;
+  item.milestonePeriodId=null;
+  item.milestoneCountedPeriodId=null;
+  item.milestoneEntryPeriodId=null;
+  item.subathonAddedSeconds=0; item.subathonLewat=true;
+  delete item.subathonSnapshot; item.subathonPeriodId=null;
+  // Keadaan putar lama dan ikatan link bayar dibuang:
+  // salinan mulai bersih di antrean, bukan gift baru.
+  for(const kunci of ['linkId','startedAt','finishedAt',
+      'pausedAt','ttsStartedAt','ttsFinishedAt',
+      'kartuDitahanMenyambung','simpanLokal'])
+    delete item[kunci];
+  store.queue.push(item);
+  if(!saveStore(store)){
+    pulihkanStoreDariSnapshot(store,sebelum);
+    return {ok:false,simpanLokal:false,
+      reason:teksGagalSimpanLokal(
+        store.account?.language==='en')};
+  }
+  return {ok:true,item,simpanLokal:true};
 }
 function applyControl(store, action, now=Date.now()){
   ensureState(store); const c=store.control;
@@ -16472,6 +16756,253 @@ function bind(){
     store.control.queuePauseReason=input.checked?null:'manual';
     saveStore(store); render();
   }));
+  const pendukungPopup=document.querySelector('[data-pendukung-popup]');
+  let pendukungDetailTerakhir=null;
+  let pendukungMutasi={name:'',image:'',processing:false};
+  const perbaruiLaporanPendukung=()=>{
+    if(!pendukungPopup) return;
+    const enL=loadStore().account.language==='en';
+    const alasan=pendukungPopup.querySelector('[data-pendukung-alasan]')?.value||'bukti-palsu';
+    const penjelasanWrap=pendukungPopup.querySelector('[data-pendukung-penjelasan-wrap]');
+    const penjelasan=pendukungPopup.querySelector('[data-pendukung-penjelasan]');
+    const tanda=pendukungPopup.querySelector('[data-pendukung-mutasi-tanda]');
+    const hint=pendukungPopup.querySelector('[data-pendukung-mutasi-hint]');
+    const nama=pendukungPopup.querySelector('[data-pendukung-mutasi-nama]');
+    const pilih=pendukungPopup.querySelector('[data-pendukung-mutasi-pilih]');
+    const hapus=pendukungPopup.querySelector('[data-pendukung-mutasi-hapus]');
+    const kirim=pendukungPopup.querySelector('[data-pendukung-kirim-laporan]');
+    if(penjelasanWrap) penjelasanWrap.hidden=alasan!=='lainnya';
+    const wajibMutasi=alasan==='uang-tidak-masuk';
+    if(tanda){ tanda.textContent=wajibMutasi?'*':'\u25cb';
+      tanda.className=wajibMutasi?'tanda-wajib':'tanda-opsional';
+      tanda.title=wajibMutasi?(enL?'Required':'Wajib diisi'):(enL?'Optional':'Boleh kosong'); }
+    if(hint&&!pendukungMutasi.processing) hint.textContent=
+      alasan==='uang-tidak-masuk'
+        ?(enL?'Required: upload your bank/e-wallet statement screenshot so admin can check the money did not arrive.':'Wajib: upload screenshot mutasi rekening/e-wallet kamu supaya admin bisa memeriksa uangnya tidak masuk.')
+        :alasan==='lainnya'
+          ?(enL?'Optional, but attach it if it helps admin check.':'Boleh dilampirkan kalau membantu admin memeriksa.')
+          :(enL?'Optional for Fake proof, but attach it if it helps admin check.':'Boleh dilampirkan untuk Bukti palsu kalau membantu admin memeriksa.');
+    if(nama) nama.textContent=pendukungMutasi.processing
+      ?(enL?'Reading screenshot...':'Membaca screenshot...')
+      :(pendukungMutasi.name||(enL?'No file yet':'Belum ada file'));
+    if(pilih) pilih.textContent=pendukungMutasi.name
+      ?(enL?'Replace':'Ganti')
+      :'Upload';
+    if(hapus) hapus.hidden=!pendukungMutasi.name;
+    const penjelasanOk=alasan!=='lainnya'
+      ||String(penjelasan?.value||'').trim().length>=10;
+    const mutasiOk=!wajibMutasi
+      ||(pendukungMutasi.name&&pendukungMutasi.image.startsWith('data:image/'));
+    if(kirim) kirim.disabled=pendukungMutasi.processing||!penjelasanOk||!mutasiOk;
+  };
+  const resetLaporanPendukung=()=>{
+    pendukungMutasi={name:'',image:'',processing:false};
+    const penjelasan=pendukungPopup?.querySelector('[data-pendukung-penjelasan]');
+    if(penjelasan) penjelasan.value='';
+    const input=pendukungPopup?.querySelector('[data-pendukung-mutasi]');
+    if(input) input.value='';
+    perbaruiLaporanPendukung();
+  };
+  const tutupPendukungPopup=()=>{
+    if(!pendukungPopup||pendukungPopup.hidden) return;
+    pendukungPopup.hidden=true;
+    document.body.classList.remove('pendukung-popup-terbuka');
+    if(pendukungDetailTerakhir) pendukungDetailTerakhir.focus();
+  };
+  document.querySelectorAll('[data-pendukung-detail]').forEach(btn=>btn.addEventListener('click',()=>{
+    if(!pendukungPopup) return;
+    const template=document.querySelector(
+      `[data-pendukung-detail-template="${CSS.escape(btn.dataset.pendukungDetail)}"]`);
+    const isi=pendukungPopup.querySelector('[data-pendukung-popup-isi]');
+    if(!template||!isi) return;
+    isi.replaceChildren(template.content.cloneNode(true));
+    isi.scrollTop=0;
+    const enPop=loadStore().account.language==='en';
+    const blokirBtn=pendukungPopup.querySelector('[data-pendukung-blokir]');
+    const laporBtn=pendukungPopup.querySelector('[data-pendukung-laporkan]');
+    const alasanSel=pendukungPopup.querySelector('[data-pendukung-alasan]');
+    if(blokirBtn){ blokirBtn.dataset.pendukungBlokir=btn.dataset.pendukungDetail;
+      const sudahBlokir=template.dataset.streamerBlocked==='1';
+      blokirBtn.textContent=sudahBlokir?(enPop?'Unblock':'Buka blokir'):(enPop?'Block':'Blokir');
+      blokirBtn.disabled=template.dataset.hasEmail!=='1';
+      if(blokirBtn.disabled) blokirBtn.title=enPop?'No payer email recorded.':'Email pembayar tidak tercatat.';
+      else blokirBtn.removeAttribute('title'); }
+    if(laporBtn){ laporBtn.dataset.pendukungLaporkan=btn.dataset.pendukungDetail;
+      const stLapor=template.dataset.reportStatus||'';
+      laporBtn.disabled=!!stLapor;
+      laporBtn.textContent=stLapor==='terbukti'?(enPop?'Proven':'Terbukti')
+        :stLapor==='ditolak'?(enPop?'Rejected':'Ditolak')
+        :stLapor?(enPop?'Waiting for admin':'Menunggu admin')
+        :(enPop?'Report':'Laporkan'); }
+    if(alasanSel){ alasanSel.disabled=!!(template.dataset.reportStatus||'');
+      alasanSel.value='bukti-palsu'; }
+    resetLaporanPendukung();
+    const laporBox=pendukungPopup.querySelector('[data-pendukung-lapor]');
+    if(laporBox) laporBox.hidden=true;
+    if(laporBtn) laporBtn.hidden=false;
+    const tombolDetail=pendukungPopup.querySelector('.pendukung-popup-tombol');
+    if(tombolDetail) tombolDetail.hidden=false;
+    const hintDetail=pendukungPopup.querySelector('[data-pendukung-popup-hint]');
+    if(hintDetail) hintDetail.hidden=false;
+    pendukungDetailTerakhir=btn;
+    pendukungPopup.hidden=false;
+    document.body.classList.add('pendukung-popup-terbuka');
+    pendukungPopup.querySelector('[data-pendukung-popup-tutup]')?.focus();
+  }));
+  pendukungPopup?.querySelector('[data-pendukung-popup-tutup]')
+    ?.addEventListener('click',tutupPendukungPopup);
+  pendukungPopup?.addEventListener('click',event=>{
+    if(event.target===pendukungPopup) tutupPendukungPopup();
+  });
+  pendukungPopup?.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){ event.preventDefault(); tutupPendukungPopup(); return; }
+    if(event.key!=='Tab') return;
+    const fokus=[...pendukungPopup.querySelectorAll(
+      'a[href],button:not(:disabled),select:not(:disabled),textarea:not(:disabled),input:not(:disabled)')]
+      .filter(el=>el.getClientRects().length);
+    if(!fokus.length) return;
+    const pertama=fokus[0],terakhir=fokus[fokus.length-1];
+    if(event.shiftKey&&document.activeElement===pertama){
+      event.preventDefault(); terakhir.focus();
+    }else if(!event.shiftKey&&document.activeElement===terakhir){
+      event.preventDefault(); pertama.focus();
+    }
+  });
+  document.querySelectorAll('[data-pendukung-putar-ulang]').forEach(btn=>btn.addEventListener('click',()=>{
+    const jangkar=tangkapJangkarPemberitahuan(btn);
+    const store=loadStore();
+    const enP=store.account.language==='en';
+    const hasil=putarUlangGift(store,btn.dataset.pendukungPutarUlang);
+    render();
+    tampilkanPemberitahuanMengambang(
+      hasil.ok?(enP?'Replay queued for the viewer overlay. Milestone/Subathon unchanged.':'Putar ulang masuk antrean overlay penonton. Milestone/Subathon tidak berubah.')
+        :hasil.reason,
+      hasil.ok?'sukses':'gagal',5000,jangkar);
+  }));
+  document.querySelectorAll('[data-pendukung-blokir]').forEach(btn=>btn.addEventListener('click',()=>{
+    const storeAwal=loadStore();
+    const item=storeAwal.queue.find(q=>String(q.id)===String(btn.dataset.pendukungBlokir));
+    const enB=storeAwal.account.language==='en';
+    const emailB=String(item?.payerEmail||item?.email||'').trim().toLowerCase();
+    const sudah=(storeAwal.streamerBlockedEmails||[]).includes(emailB);
+    const identitas=item?`${item.realName||namaTampilAnonim(item.name)}${item.email&&!item.hideEmail?' ('+item.email+')':''}`:(enB?'this sender':'pengirim ini');
+    mintaKonfirmasiMengambang(btn,{
+      masihSah:()=>loadStore().queue.some(q=>String(q.id)===String(btn.dataset.pendukungBlokir)),
+      judul:sudah?(enB?'Unblock this sender?':'Buka blokir pengirim ini?'):(enB?'Block this sender?':'Blokir pengirim ini?'),
+      pesan:sudah?(enB?`${identitas} can gift this streamer again.`:`${identitas} bisa gift lagi ke streamer ini.`)
+        :(enB?`${identitas} cannot gift this streamer again. Only this streamer, can be undone, not a platform ban.`:`${identitas} tidak bisa gift lagi ke streamer ini. Hanya streamer ini, bisa dibuka lagi, bukan banned platform.`),
+      ya:sudah?(enB?'Yes, unblock':'Ya, buka blokir'):(enB?'Yes, block':'Ya, blokir'),
+      onYa:()=>{
+        const jangkar=tangkapJangkarPemberitahuan(btn);
+        const hasil=sudah?bukaBlokirGiftStreamer(loadStore(),btn.dataset.pendukungBlokir)
+          :blokirGiftStreamer(loadStore(),btn.dataset.pendukungBlokir);
+        render();
+        const en2=loadStore().account.language==='en';
+        tampilkanPemberitahuanMengambang(hasil.ok
+          ?(sudah?(en2?'Unblocked. They can gift this streamer again.':'Blokir dibuka. Bisa gift lagi ke streamer ini.')
+            :(en2?'Blocked for this streamer only. Can be undone.':'Diblokir untuk streamer ini saja. Bisa dibuka lagi.'))
+          :hasil.reason,hasil.ok?'sukses':'gagal',5000,jangkar);
+      }});
+  }));
+  document.querySelectorAll('[data-pendukung-laporkan]').forEach(btn=>btn.addEventListener('click',()=>{
+    // Alasan hanya keluar sesudah pencet Laporkan.
+    const laporBox=pendukungPopup?.querySelector('[data-pendukung-lapor]');
+    const kirim=pendukungPopup?.querySelector('[data-pendukung-kirim-laporan]');
+    if(!laporBox||!kirim) return;
+    kirim.dataset.pendukungKirimLaporan=btn.dataset.pendukungLaporkan;
+    laporBox.hidden=false;
+    btn.hidden=true;
+    // Saat Laporkan terbuka hanya alasan, Kirim laporan, Batal:
+    // Blokir/Buka blokir dan Tutup disembunyikan.
+    const tombolDetail=pendukungPopup.querySelector('.pendukung-popup-tombol');
+    if(tombolDetail) tombolDetail.hidden=true;
+    const hintDetail=pendukungPopup.querySelector('[data-pendukung-popup-hint]');
+    if(hintDetail) hintDetail.hidden=true;
+    perbaruiLaporanPendukung();
+    pendukungPopup.querySelector('[data-pendukung-alasan]')?.focus();
+  }));
+  pendukungPopup?.querySelector('[data-pendukung-alasan]')
+    ?.addEventListener('change',perbaruiLaporanPendukung);
+  pendukungPopup?.querySelector('[data-pendukung-penjelasan]')
+    ?.addEventListener('input',perbaruiLaporanPendukung);
+  pendukungPopup?.querySelector('[data-pendukung-mutasi-pilih]')
+    ?.addEventListener('click',()=>pendukungPopup
+      .querySelector('[data-pendukung-mutasi]')?.click());
+  pendukungPopup?.querySelector('[data-pendukung-mutasi-hapus]')
+    ?.addEventListener('click',()=>{
+      pendukungMutasi={name:'',image:'',processing:false};
+      const input=pendukungPopup.querySelector('[data-pendukung-mutasi]');
+      if(input) input.value='';
+      perbaruiLaporanPendukung();
+      pendukungPopup.querySelector('[data-pendukung-mutasi-pilih]')?.focus();
+    });
+  pendukungPopup?.querySelector('[data-pendukung-mutasi]')
+    ?.addEventListener('change',event=>{
+      const file=event.currentTarget.files?.[0];
+      const enL=loadStore().account.language==='en';
+      if(!file) return;
+      if(!file.type.startsWith('image/')||file.size>10*1024*1024){
+        pendukungMutasi={name:'',image:'',processing:false};
+        event.currentTarget.value='';
+        perbaruiLaporanPendukung();
+        const hint=pendukungPopup.querySelector('[data-pendukung-mutasi-hint]');
+        if(hint) hint.textContent=enL
+          ?'Choose an image screenshot, maximum 10 MB.'
+          :'Pilih screenshot gambar, maksimal 10 MB.';
+        return;
+      }
+      pendukungMutasi={name:file.name,image:'',processing:true};
+      perbaruiLaporanPendukung();
+      const img=new Image(); const url=URL.createObjectURL(file);
+      img.onload=()=>{
+        const scale=Math.min(1,1600/Math.max(img.width,img.height));
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(img.width*scale));
+        canvas.height=Math.max(1,Math.round(img.height*scale));
+        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+        URL.revokeObjectURL(url);
+        pendukungMutasi={name:file.name,
+          image:canvas.toDataURL('image/jpeg',.85),processing:false};
+        perbaruiLaporanPendukung();
+      };
+      img.onerror=()=>{
+        URL.revokeObjectURL(url);
+        pendukungMutasi={name:'',image:'',processing:false};
+        event.currentTarget.value='';
+        perbaruiLaporanPendukung();
+        const hint=pendukungPopup.querySelector('[data-pendukung-mutasi-hint]');
+        if(hint) hint.textContent=enL
+          ?'That screenshot could not be read. Choose another image.'
+          :'Screenshot itu tidak bisa dibaca. Pilih gambar lain.';
+      };
+      img.src=url;
+    });
+  pendukungPopup?.querySelector('[data-pendukung-batal-laporan]')
+    ?.addEventListener('click',()=>{
+      const laporBox=pendukungPopup.querySelector('[data-pendukung-lapor]');
+      const laporBtn=pendukungPopup.querySelector('[data-pendukung-laporkan]');
+      if(laporBox) laporBox.hidden=true;
+      const tombolDetail=pendukungPopup.querySelector('.pendukung-popup-tombol');
+      if(tombolDetail) tombolDetail.hidden=false;
+      const hintDetail=pendukungPopup.querySelector('[data-pendukung-popup-hint]');
+      if(hintDetail) hintDetail.hidden=false;
+      if(laporBtn){ laporBtn.hidden=false; laporBtn.focus(); }
+    });
+  pendukungPopup?.querySelector('[data-pendukung-kirim-laporan]')
+    ?.addEventListener('click',event=>{
+      const btn=event.currentTarget;
+      const alasan=pendukungPopup.querySelector('[data-pendukung-alasan]')?.value||'bukti-palsu';
+      const jangkar=tangkapJangkarPemberitahuan(btn);
+      const hasil=laporkanGiftAdmin(loadStore(),btn.dataset.pendukungKirimLaporan,alasan,Date.now(),{
+        explanation:pendukungPopup.querySelector('[data-pendukung-penjelasan]')?.value||'',
+        mutationFileName:pendukungMutasi.name,
+        mutationImage:pendukungMutasi.image});
+      render();
+      const en2=loadStore().account.language==='en';
+      tampilkanPemberitahuanMengambang(hasil.ok
+        ?(en2?'Reported. Status Waiting for admin, not banned yet. Stored locally, admin server not live yet.':'Berhasil dilaporkan. Status Menunggu admin, belum banned. Tersimpan lokal, server admin belum live.')
+        :hasil.reason,hasil.ok?'sukses':'gagal',5000,jangkar);
+    });
   document.querySelectorAll('[data-approve-check]').forEach(input=>input.addEventListener('change',()=>{
     const btn=input.closest('.kontrol-gift-card')?.querySelector('[data-approve]');
     if(btn) btn.disabled=!input.checked;
@@ -19692,4 +20223,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,laporkanGiftAdmin,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
