@@ -1,3 +1,6 @@
+// v288 Overlay Subathon cek26 tampilan saja: panel
+// tidak jingkrak lebar menengah/HP, Tes sama asli,
+// Kontrol manual jujur sesudah render.
 // v287 Overlay Subathon cek25 tampilan saja: bantuan
 // menit kalkulator/konfirmasi, panel tidak jingkrak,
 // contoh=Tes=asli=Kontrol lebar tepi sama.
@@ -1540,6 +1543,42 @@ function perbaruiBantuanManualSubathon(input){
   setTeksEl(petunjuk,teks);
   petunjuk.hidden=!teks;
 }
+// v288 Manual Kontrol dinilai ulang sesudah render:
+// bantuan menit, error, dan merah mengikuti nilai yang
+// dipulihkan, bukan bawaan 300. Pesan Maksimal dari
+// sisipan ditolak tetap tampil walau nilainya sah.
+function sinkronManualSubathon(input,keadaan=null){
+  if(!input) return;
+  const label=input.closest('label');
+  const err=label?.querySelector(
+    '[data-subathon-manual-error]');
+  const petunjuk=label?.querySelector(
+    '[data-subathon-manual-hint]');
+  if(keadaan?.manualBatasPaksa){
+    input.dataset.batasPaksa='1';
+    input.removeAttribute('aria-invalid');
+    input.classList.remove('input-tidak-sah');
+    if(err){ setTeksEl(err,keadaan.manualErrorTeks||'');
+      err.hidden=!keadaan.manualErrorTeks; }
+    if(petunjuk) petunjuk.hidden=true;
+    return;
+  }
+  delete input.dataset.batasPaksa;
+  const valid=validateSubathonManual(input.value,
+    loadStore().account.language);
+  if(valid.ok){
+    input.removeAttribute('aria-invalid');
+    input.classList.remove('input-tidak-sah');
+    if(err){ setTeksEl(err,''); err.hidden=true; }
+    perbaruiBantuanManualSubathon(input);
+  }else{
+    input.setAttribute('aria-invalid','true');
+    input.classList.add('input-tidak-sah');
+    if(err){ setTeksEl(err,valid.reason);
+      err.hidden=false; }
+    if(petunjuk) petunjuk.hidden=true;
+  }
+}
 // v274 Satu teks kalkulator untuk render awal dan
 // sesudah ketik, satu nama maksimal tambah dari gift.
 // Belum disimpan mati tidak bertentangan: gift sekarang
@@ -1570,21 +1609,33 @@ function teksKalkulatorSubathon(opsi={}){
   const detikTeks=n=>bantuanMenitSubathon(n,opsi.language);
   if(!opsi.enabled){
     if(opsi.berubah&&opsi.tersimpanEnabled)
-      return en
-        ?`Gifts now +${detikTeks(detikTampil)}${detikTampil?'':', '+sebabNol(tanpaMaksTampil)}.`
-        :`Gift sekarang +${detikTeks(detikTampil)}${detikTampil?'':', '+sebabNol(tanpaMaksTampil)}.`;
+      return detikTampil?(en
+        ?`Gifts now +${detikTeks(detikTampil)}.`
+        :`Gift sekarang +${detikTeks(detikTampil)}.`)
+        :(en?'Gifts now add no time.'
+          :'Gift sekarang tidak bertambah.');
     return en?'Subathon off, no added time.':'Subathon mati, tidak menambah waktu.';
   }
-  let teks=en?`Adds ${detikTeks(detik)}`
-    :`Bertambah ${detikTeks(detik)}`;
-  teks+=detik<tanpaMaks?(en
-    ?`, gift maximum is full; without it ${detikTeks(tanpaMaks)}.`
-    :`, maksimal penuh; tanpa maksimal ${detikTeks(tanpaMaks)}.`)
-    :detik===0?', '+sebabNol(tanpaMaks)+'.':'.';
+  // v288 Hasil 0 disebut sekali tanpa "di bawah 1 menit".
+  let teks=detik===0?(en
+      ?`No added time: ${tanpaMaks>0
+        ?`gift maximum is full; without it ${detikTeks(tanpaMaks)}`
+        :'amount too small to add 1 second'}.`
+      :`Tidak bertambah: ${tanpaMaks>0
+        ?`maksimal penuh; tanpa maksimal ${detikTeks(tanpaMaks)}`
+        :'nominal terlalu kecil untuk 1 detik'}.`)
+    :(en?`Adds ${detikTeks(detik)}`
+      :`Bertambah ${detikTeks(detik)}`)
+      +(detik<tanpaMaks?(en
+        ?`, gift maximum is full; without it ${detikTeks(tanpaMaks)}.`
+        :`, maksimal penuh; tanpa maksimal ${detikTeks(tanpaMaks)}.`)
+        :'.');
   if(opsi.berubah)
-    teks+=opsi.tersimpanEnabled?(en
-      ?` Gifts now +${detikTeks(detikTampil)}${detikTampil?'':', '+sebabNol(tanpaMaksTampil)}.`
-      :` Gift sekarang +${detikTeks(detikTampil)}${detikTampil?'':', '+sebabNol(tanpaMaksTampil)}.`)
+    teks+=opsi.tersimpanEnabled?(detikTampil?(en
+      ?` Gifts now +${detikTeks(detikTampil)}.`
+      :` Gift sekarang +${detikTeks(detikTampil)}.`)
+      :(en?' Gifts now also add no time.'
+        :' Gift sekarang juga tidak bertambah.'))
       :(en?' Gifts now add no time.'
         :' Gift sekarang tidak menambah.');
   return teks;
@@ -1701,8 +1752,8 @@ function subathonPreviewHtml(draft={},language='id',
        :'Tetap mati')
     :!on?(en?'Off, not shown':'Mati, tidak tampil')
     :draft.tampilanBerubah&&!draft.adaDraft
-      ?(en?'Follows Appearance above'
-         :'Ikut Tampilan di atas')
+      ?(en?'Follows Appearance in General'
+         :'Ikut Tampilan di Umum')
     :draft.adaDraft&&!kartuBerubah
       ?(en?'Viewer card stays':'Kartu penonton tetap')
     :draft.adaDraft?(en?'Follows fields above'
@@ -1711,7 +1762,13 @@ function subathonPreviewHtml(draft={},language='id',
   const catatan=[];
   if(on&&sah&&!draft.konflik?.length
       &&(draft.adaDraft||draft.tampilanBerubah))
-    catatan.push(kartuBerubah
+    catatan.push(draft.tampilanBerubah&&!draft.adaDraft
+      ?(en?'Save Appearance in General to show viewers.'
+        :'Simpan Tampilan di Umum agar penonton melihatnya.')
+      :draft.tampilanBerubah&&draft.adaDraft
+      ?(en?'Save Subathon and Appearance in General to show viewers.'
+        :'Simpan Subathon dan Tampilan di Umum agar penonton melihatnya.')
+      :kartuBerubah
       ?(en?'Save to show viewers.'
         :'Simpan agar penonton melihatnya.')
       :(en?'Save to apply.':'Simpan agar berlaku.'));
@@ -5537,10 +5594,9 @@ function tampilkanPemberitahuanMengambang(pesan,kelas='',ms=5000,jangkar=null){
       Math.max(12,window.innerWidth-lebar-12));
     atas=Math.min(Math.max(12,atas),
       Math.max(12,batasBawahMengambang()-tinggi));
-    if(tertangkap?.el?.closest?.('.subathon-form')
-        &&window.innerWidth<=430&&arah==='atas')
-      atas=Math.max(12,Math.min(atas,
-        tertangkap.el.getBoundingClientRect().top-tinggi-64));
+    // v288 Pemberitahuan Subathon HP dekat tombol Simpan
+    // seperti panel lain; posisi jangkar hasil hitungan
+    // di atas dipakai, bukan rect elemen lama yang lepas.
     el.dataset.arah=arah;
     el.style.left=kiri+'px';
     el.style.top=atas+'px';
@@ -5749,6 +5805,20 @@ function beriTahuTersimpan(selector,pesan='Berhasil disimpan.',renderUlang=true,
       delete form.dataset.simpanGagal;
       const tombol=form.querySelector('button[type="submit"]');
       if(tombol) tombol.disabled=true;
+    }
+  }
+  if(selector==='.subathon-form'){
+    const formAkhir=document.querySelector(selector);
+    gulirBarisResetSimpan(formAkhir);
+    const barisAkhir=formAkhir?.querySelector(
+      '.overlay-save-row');
+    if(barisAkhir&&!barisAkhir.closest('[hidden]')){
+      barisAkhir.setAttribute('tabindex','-1');
+      barisAkhir.dataset.fokusSimpan='1';
+      barisAkhir.focus({preventScroll:true});
+      if(!jangkar) tertangkap=tangkapJangkarPemberitahuan(
+        formAkhir.querySelector('button[type="submit"]'))
+        ||tertangkap;
     }
   }
   tampilkanPemberitahuanMengambang(pesan,'sukses',5000,tertangkap);
@@ -6666,6 +6736,8 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
   if(form&&form.contains(document.activeElement)){
     const baris=form.querySelector('.overlay-save-row,.overlay-btns');
     if(baris){ baris.setAttribute('tabindex','-1');
+      if(selector==='.subathon-form')
+        baris.dataset.fokusSimpan='1';
       baris.focus({preventScroll:true}); }
   }
   kontrol.forEach(el=>{ el.disabled=true; });
@@ -7346,6 +7418,9 @@ async function simpanPengaturanServer(store,selector,pesan='Berhasil disimpan.',
         '.subathon-form .overlay-save-row');
       if(barisFokus&&!barisFokus.closest('[hidden]')){
         barisFokus.setAttribute('tabindex','-1');
+        barisFokus.dataset.fokusSimpan='1';
+        gulirBarisResetSimpan(
+          document.querySelector('.subathon-form'));
         barisFokus.focus({preventScroll:true});
       }
     }
@@ -11859,6 +11934,11 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
       susutMedia();
     });
   };
+  if(rectStage.width>700){
+    const wrapWeb=stage.querySelector('.subathon-test-wrap');
+    if(wrapWeb){ wrapWeb.style.removeProperty('top');
+      wrapWeb.style.removeProperty('max-height'); }
+  }
   stage.classList.toggle('overlay-pendek',rectStage.height<430);
   // v245 Layar sangat pendek (dock/split-screen): kartu
   // tetap Milestone+Subathon+lagu disusutkan satu tingkat
@@ -11887,6 +11967,30 @@ function aturTabrakanOverlay(stage=document.querySelector('.overlay-stage')){
   });
   if(rectStage.width<=700){
     const tepi=rectStage.height<280?8:12;
+    // v288 Posisi Tes Subathon HP sama asli: tepi atas,
+    // atau di bawah Milestone tersimpan bila nyala.
+    const wrapTes=stage.querySelector('.subathon-test-wrap');
+    if(wrapTes&&stage.dataset.overlayTest==='subathon'){
+      let topTes=tepi;
+      const storeTes=loadStore();
+      if(storeTes.settings.milestoneOn){
+        const ukur=document.createElement('div');
+        ukur.innerHTML=milestoneHtml(storeTes);
+        const kartuUkur=ukur.firstElementChild;
+        if(kartuUkur){
+          kartuUkur.style.cssText='position:absolute;'
+            +'visibility:hidden;left:'+tepi+'px;top:0;'
+            +'width:'+Math.min(480,
+              rectStage.width-tepi*2)+'px';
+          stage.appendChild(kartuUkur);
+          topTes=tepi+kartuUkur.offsetHeight+tepi;
+          kartuUkur.remove();
+        }
+      }
+      wrapTes.style.top=topTes+'px';
+      wrapTes.style.maxHeight=
+        'calc(100vh - '+(topTes+8)+'px)';
+    }
     const milestone=stage.querySelector('.milestone-card');
     const subathon=stage.querySelector('.subathon-card:not(.subathon-test-wrap .subathon-card)');
     const lagu=stage.querySelector('.song-stack');
@@ -12401,8 +12505,8 @@ pages.kontrol=function(contoh=false){
   // cukup di pil: nol belum mulai beda nol selesai.
   const alasanSubathon=sub.remainingSeconds<=0
     ?(sub.started
-      ?T('Tambah manual atau Reset waktu.',
-        'Add manually or Reset time.')
+      ?T('Tambah manual langsung menjalankan lagi, atau Reset waktu.',
+        'Adding manually restarts it right away, or Reset time.')
       :T('Tambah manual, lalu Mulai. Tambah tidak memulai.',
         'Add manually, then Start. Adding does not start it.'))
     :'';
@@ -13772,14 +13876,21 @@ function tambalLangkahTesSubathon(stage,store){
     {gaya:jamBaru.dataset.clockStyle,
      totalDetik:Number(jamBaru.dataset.totalSeconds)
        ||undefined});
-  const catatanLama=[...kartu.querySelectorAll(
-    '.milestone-catatan')];
-  const catatanBaru=[...baru.querySelectorAll(
-    '.milestone-catatan')];
-  if(catatanLama.map(el=>el.textContent).join('|')
-      !==catatanBaru.map(el=>el.textContent).join('|')){
-    catatanLama.forEach(el=>el.remove());
-    catatanBaru.forEach(el=>kartu.appendChild(el));
+  // v288 Catatan Tes saudara kartu sejak v284: sinkronkan
+  // elemen .subathon-test-note di wrap, bukan di kartu,
+  // supaya perubahan tab lain tidak meninggalkan catatan
+  // basi. Elemen lama dipertahankan (scroll catatan).
+  const catatanLama=stage.querySelector(
+    '.subathon-test-wrap>.subathon-test-note');
+  const catatanBaru=wadah.querySelector(
+    '.subathon-test-wrap>.subathon-test-note');
+  if(catatanLama&&catatanBaru){
+    if(catatanLama.textContent!==catatanBaru.textContent)
+      catatanLama.textContent=catatanBaru.textContent;
+  }else if(!catatanLama&&catatanBaru){
+    kartu.after(catatanBaru);
+  }else if(catatanLama&&!catatanBaru){
+    catatanLama.remove();
   }
 }
 function detakTesOverlay(){
@@ -14289,11 +14400,26 @@ function positionDropdown(box){
   const below=window.innerHeight-rect.bottom-12;
   const above=rect.top-12;
   const wanted=Math.min(menu.scrollHeight,320);
-  if(below<Math.min(wanted,180) && above>below){
-    menu.style.maxHeight=Math.max(120,Math.min(320,above))+'px';
-    menu.style.top=Math.max(8,rect.top-Math.min(wanted,above)-6)+'px';
+  // v288 Gaya jam 6 opsi: pilih sisi yang muat penuh;
+  // bila dua sisi sempit, tinggi berhenti di intipan
+  // opsi berikutnya + scrollbar/fade terlihat (CSS).
+  const gayaJam=!!box.querySelector(
+    'select[name="clockStyle"]');
+  if(gayaJam) menu.classList.add('dropdown-menu-gaya-jam');
+  const perlu=gayaJam?Math.min(menu.scrollHeight,264)
+    :Math.min(wanted,180);
+  const tinggiIntipan=ruang=>{
+    if(!gayaJam||ruang>=perlu)
+      return Math.max(120,Math.min(320,ruang));
+    const utuh=Math.max(1,Math.floor((ruang-12-21)/42));
+    return Math.min(ruang,12+utuh*42+21);
+  };
+  if(below<perlu && above>below){
+    const tinggi=tinggiIntipan(above);
+    menu.style.maxHeight=tinggi+'px';
+    menu.style.top=Math.max(8,rect.top-Math.min(wanted,tinggi)-6)+'px';
   }else{
-    menu.style.maxHeight=Math.max(120,Math.min(320,below))+'px';
+    menu.style.maxHeight=tinggiIntipan(below)+'px';
     menu.style.top=(rect.bottom+6)+'px';
   }
 }
@@ -16831,6 +16957,9 @@ function bind(){
           input.focus({preventScroll:true});
         }
         if(errorEl){ setTeksEl(errorEl,valid.reason); errorEl.hidden=false; }
+        const petunjukManual=document.querySelector(
+          '[data-subathon-manual-hint]');
+        if(petunjukManual) petunjukManual.hidden=true;
         return;
       }
       applySubathonControl(store,action,valid.seconds);
@@ -16847,7 +16976,10 @@ function bind(){
           :'Subathon mati; waktu tidak diubah.')
         :gagal?teksGagalSimpanLokal(en)
         :action==='tambah'
-          ?(en?`Added ${durasi}.`:`Berhasil ditambah ${durasi}.`)
+          ?(keadaanManual==='berjalan-lagi'
+            ?(en?`Added ${durasi}. Subathon is running again.`
+              :`Berhasil ditambah ${durasi}. Subathon berjalan lagi.`)
+            :(en?`Added ${durasi}.`:`Berhasil ditambah ${durasi}.`))
           :(en?`Subtracted ${durasi}.`
             :`Berhasil dikurang ${durasi}.`),
         (gagal||mati)?'gagal':'sukses',5000,btnHidup);
@@ -18869,6 +19001,10 @@ function tangkapKeadaanKontrol(){
     cekSetujui:[...document.querySelectorAll('[data-approve]')]
       .filter(btn=>!btn.disabled).map(btn=>btn.dataset.approve),
     menitManual:document.querySelector('[name=subathonSeconds]')?.value,
+    manualBatasPaksa:document.querySelector(
+      '[name=subathonSeconds]')?.dataset.batasPaksa==='1',
+    manualErrorTeks:document.querySelector(
+      '[data-subathon-manual-error]')?.textContent||'',
     gulir:[...document.querySelectorAll(
       '.kontrol-held-scroll,.kontrol-queue-scroll,.kontrol-tabs')]
       .map(el=>({sel:selectorElemen(el)
@@ -18894,8 +19030,10 @@ function pulihkanKeadaanKontrol(keadaan,store){
     if(btn&&cek){ cek.checked=true; btn.disabled=false; }
   }
   const menit=document.querySelector('[name=subathonSeconds]');
-  if(menit&&keadaan.menitManual!==undefined)
+  if(menit&&keadaan.menitManual!==undefined){
     menit.value=keadaan.menitManual;
+    sinkronManualSubathon(menit,keadaan);
+  }
   for(const g of keadaan.gulir){
     const el=document.querySelector(g.sel);
     if(el){ el.scrollTop=g.top; el.scrollLeft=g.left; }
