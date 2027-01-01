@@ -7286,7 +7286,6 @@ body.pendukung-mode .wrap,body.profil-mode .wrap{
   outline-offset:3px}
 .profil-foto-nama{margin:0!important;text-align:center;
   line-height:1.25;max-width:92px;overflow-wrap:anywhere}
-.profil-hapus-foto{margin-top:6px}
 @media(max-width:700px){
   .profil-foto-kepala-form{flex-basis:56px;width:56px}
   .profil-foto-kepala,.profil-foto-kepala .avatar{
@@ -7308,4 +7307,66 @@ body.pendukung-mode .wrap,body.profil-mode .wrap{
 .profil-akun-isi .row:last-child{border-bottom:0}
 @media(forced-colors:active){
   .profil-akun-isi .row{border-bottom-color:CanvasText}
+}
+
+/* v305 Profil Bahasa/Tampilan tombol pil langsung di menu
+   Profil, terpilih oranye, tanpa masuk halaman. Pencet foto
+   Profil keluar pilihan Upload foto dan Hapus foto (Hapus
+   hanya bila ada foto). Menu Profil tanpa teks ringkasan. */
+.profil-foto-kepala-form{position:relative}
+button.profil-foto-kepala{border:0;padding:0;background:none;
+  font:inherit}
+.profil-foto-pilihan{position:absolute;top:72px;left:0;z-index:6;
+  min-width:190px;background:#fff;border:1px solid #e5eaf2;
+  border-radius:12px;box-shadow:0 10px 28px rgba(15,23,42,.16);
+  padding:6px;display:grid;gap:2px}
+.profil-foto-pilihan[hidden]{display:none}
+.profil-foto-pilihan-baris{display:flex;align-items:center;gap:10px;
+  width:100%;min-height:44px;padding:10px 12px;margin:0;
+  border:0;border-radius:8px;background:none;font:inherit;
+  font-weight:600;color:inherit;text-align:left;cursor:pointer;
+  box-sizing:border-box;position:relative}
+.profil-foto-pilihan-baris:hover{background:rgba(249,115,22,.07)}
+.profil-foto-pilihan-baris:focus-visible,
+.profil-foto-pilihan-baris:focus-within{
+  outline:3px solid rgba(249,115,22,.45);outline-offset:-3px}
+.profil-foto-pilihan-baris svg{width:20px;height:20px;flex:0 0 20px;
+  color:#f97316}
+.profil-foto-pilihan-hapus{color:#dc2626}
+.profil-foto-pilihan-hapus svg{color:#dc2626}
+.profil-foto-pilihan-baris input[type=file]{position:absolute;
+  width:1px;height:1px;min-height:0;margin:0;padding:0;
+  opacity:0;overflow:hidden}
+:root[data-theme="gelap"] .profil-foto-pilihan{
+  background:#182a47;border-color:#2b3f63}
+.profil-menu-baris{min-height:56px}
+.profil-menu-teks{display:block}
+.profil-menu-pil{cursor:default}
+.profil-menu-pil:hover{background:none}
+.profil-pil{margin-left:auto;display:flex;flex:0 0 auto;
+  background:#e8edf4;border-radius:999px;padding:3px;gap:2px}
+.profil-pil button{border:0;background:transparent;
+  padding:8px 18px;border-radius:999px;font:inherit;
+  font-weight:700;font-size:15px;color:#52627a;cursor:pointer}
+.profil-pil button.on{background:#f97316;color:#fff}
+.profil-pil button:focus-visible{
+  outline:3px solid rgba(249,115,22,.45);outline-offset:1px}
+:root[data-theme="gelap"] .profil-pil{background:#24365a}
+:root[data-theme="gelap"] .profil-pil button{color:#cbd5e1}
+:root[data-theme="gelap"] .profil-pil button.on{
+  background:#f97316;color:#fff}
+@media(max-width:700px){
+  .profil-pil button{padding:8px 13px;font-size:14px}
+  .profil-foto-pilihan{top:64px}
+}
+@media(forced-colors:active){
+  .profil-foto-pilihan{background:Canvas;border-color:CanvasText}
+  .profil-foto-pilihan-baris,.profil-foto-pilihan-hapus,
+  .profil-foto-pilihan-baris svg{color:CanvasText}
+  .profil-foto-pilihan-baris:focus-visible,
+  .profil-foto-pilihan-baris:focus-within,
+  .profil-pil button:focus-visible{outline:2px solid Highlight}
+  .profil-pil{border:1px solid CanvasText;background:Canvas}
+  .profil-pil button{color:CanvasText}
+  .profil-pil button.on{background:Highlight;color:HighlightText}
 }
