@@ -1,12 +1,10 @@
-// v305 Profil Bahasa/Tampilan tombol pil langsung di menu:
-// Tampilan Terang/Gelap dan Bahasa Indonesia/English
-// terpilih oranye tanpa masuk halaman. Pencet foto Profil
-// keluar pilihan Upload foto dan Hapus foto. Menu Akun,
-// Langganan, Tampilan, Bahasa, Pengaturan, Keluar HP tanpa
-// teks ringkasan; Pengaturan tinggal Nama halaman, Nama
-// streamer, Dompet, Email, Kata sandi.
-// Kembali sejajar isi kartu, Mode uji terlihat di Profil
-// utama, footer teknis dihapus.
+// v306 Profil step by step satu per satu: foto, Akun,
+// Langganan, Tampilan, Bahasa, Nama halaman, Nama
+// streamer, Dompet, Email, Kata sandi, Mode uji, Keluar.
+// Tiap fitur buka-isi-tombol nonaktif sampai sah-validasi
+// rapat kolom-konfirmasi-berhasil/gagal jujur-kembali.
+// Pilihan foto tidak menutup menu, Mode uji tidak dobel,
+// Langganan HP tidak patah, email tautan bukan kode palsu.
 // v301 Profil gaya OLE Signals satu kolom rapat.
 // v300 Pendukung fix cek5: judul lagu dan pesan
 // gift di kartu dipisah jelas, judul yang mengulang
@@ -958,30 +956,51 @@ function validateProfileSettings({profileName,profileSlug}={}){
   if(!/^[a-z0-9][a-z0-9-]{1,18}[a-z0-9]$/.test(slug))
     return {ok:false,field:'profileSlug',
       reason:'Nama halaman 3-20 karakter: huruf kecil, angka, tanda hubung (tidak di awal/akhir).'};
+  // v306 Nama rute web tidak boleh jadi nama halaman:
+  // linknya bentrok halaman Cekringan sendiri.
+  if(typeof RESERVED_SLUGS!=='undefined'&&RESERVED_SLUGS.has(slug))
+    return {ok:false,field:'profileSlug',
+      reason:'Nama halaman itu dipakai Cekringan. Pilih nama lain.'};
   return {ok:true,profileName:nama.value,profileSlug:slug};
 }
-function validateWalletSettings({walletType,walletOwner,walletNumber,walletProvider,walletApp,walletNetwork,walletAddress}={}){
+function validateWalletSettings({walletType,walletOwner,walletNumber,walletProvider,walletApp,walletNetwork,walletAddress,qrisFileName,qrFileName}={}){
   const type=['qris-merchant','qr-bukan-merchant','kripto','bank'].includes(walletType)?walletType:'bank';
-  if(type==='bank'){
-    const nama=validateNamaWajib('Nama penerima',walletOwner,'walletOwner',60);
-    if(!nama.ok) return nama;
-    if(!String(walletNumber||'').trim())
-      return {ok:false,field:'walletNumber',reason:'Nomor penerima wajib diisi.'};
-    if(adaEmoji(walletNumber))
-      return {ok:false,field:'walletNumber',reason:alasanEmoji('Nomor penerima')};
-    if(adaEmoji(walletProvider))
-      return {ok:false,field:'walletProvider',reason:alasanEmoji('Bank / e-wallet')};
-    return {ok:true,type,walletOwner:nama.value};
+  if(type==='qris-merchant'){
+    if(!String(qrisFileName||'').trim())
+      return {ok:false,field:'qrisFile',reason:'Upload QRIS merchant dulu.'};
+    return {ok:true,type,walletOwner:String(walletOwner||'').trim()};
+  }
+  if(type==='qr-bukan-merchant'){
+    if(adaEmoji(walletApp))
+      return {ok:false,field:'walletApp',reason:alasanEmoji('Aplikasi')};
+    if(!String(qrFileName||'').trim())
+      return {ok:false,field:'qrFile',reason:'Upload QR penerima dulu.'};
+    return {ok:true,type,walletOwner:String(walletOwner||'').trim()};
   }
   if(type==='kripto'){
-    if(!String(walletAddress||'').trim())
+    const alamat=String(walletAddress||'').trim();
+    if(!alamat)
       return {ok:false,field:'walletAddress',reason:'Alamat wallet wajib diisi.'};
-    if(adaEmoji(walletAddress)||adaEmoji(walletNetwork))
+    if(adaEmoji(alamat)||adaEmoji(walletNetwork))
       return {ok:false,field:'walletAddress',reason:alasanEmoji('Alamat wallet')};
+    if(/\s/.test(alamat)||alamat.length<12)
+      return {ok:false,field:'walletAddress',
+        reason:'Alamat wallet tidak sah. Periksa lagi, tanpa spasi.'};
+    return {ok:true,type,walletOwner:String(walletOwner||'').trim()};
   }
-  if(type==='qr-bukan-merchant'&&adaEmoji(walletApp))
-    return {ok:false,field:'walletApp',reason:alasanEmoji('Aplikasi')};
-  return {ok:true,type,walletOwner:String(walletOwner||'').trim()};
+  const nama=validateNamaWajib('Nama penerima',walletOwner,'walletOwner',60);
+  if(!nama.ok) return nama;
+  const nomor=String(walletNumber||'').trim();
+  if(!nomor)
+    return {ok:false,field:'walletNumber',reason:'Nomor penerima wajib diisi.'};
+  if(adaEmoji(nomor))
+    return {ok:false,field:'walletNumber',reason:alasanEmoji('Nomor penerima')};
+  if(!/^[+0-9][0-9 .()-]{4,39}$/.test(nomor))
+    return {ok:false,field:'walletNumber',
+      reason:'Nomor penerima hanya angka, spasi, tanda hubung.'};
+  if(adaEmoji(walletProvider))
+    return {ok:false,field:'walletProvider',reason:alasanEmoji('Bank / e-wallet')};
+  return {ok:true,type,walletOwner:nama.value};
 }
 // v214 Target Milestone satu validator: format titik ribuan
 // sama kolom nominal lain, tidak diam-diam jadi nominal lain.
@@ -4929,10 +4948,13 @@ function matikanModeUji(){
   }catch(e){}
   return {ok:true};
 }
-function modeUjiHtml(store){
+function modeUjiHtml(store,diProfil=false){
   if(!store?.modeUji) return '';
   const en=store.account?.language==='en';
-  return `<div class="mode-uji-banner" role="status"><b>${en?'Test mode on':'Mode uji nyala'}</b><span>${en?'Example data marked Uji, not mixed with real data. Turn it off in Profile.':'Data contoh bertanda Uji, tidak campur data asli. Matikan di Profil.'}</span></div>`;
+  // v306 Di Profil tombol Matikan sudah di kartu bawah,
+  // banner tidak mengulang perintah yang sama.
+  const ekor=diProfil?'':(en?' Turn it off in Profile.':' Matikan di Profil.');
+  return `<div class="mode-uji-banner" role="status"><b>${en?'Test mode on':'Mode uji nyala'}</b><span>${en?'Example data is marked Test, not mixed with real data.':'Data contoh bertanda Uji, tidak campur data asli.'}${ekor}</span></div>`;
 }
 function modeUjiBadgeHtml(store){
   if(!store?.modeUji) return '';
@@ -5583,7 +5605,7 @@ function kelasFormOverlay(form){
 }
 function tandaTanganForm(form){
   return JSON.stringify([...form.querySelectorAll('input[name],select[name],textarea[name]')]
-    .filter(el=>el.type!=='file'&&!el.hasAttribute('data-subathon-calc'))
+    .filter(el=>!el.hasAttribute('data-subathon-calc'))
     .map(el=>[el.name,el.type==='checkbox'||el.type==='radio'?el.checked
       :el.name==='ttsVoice'?nilaiSuaraFormEl(el)
       // v252 Judul Milestone dinilai bersihnya: spasi ekor/
@@ -5602,6 +5624,7 @@ function tandaTanganForm(form){
           :String(parseNominalKetat(el.value,
               document.documentElement.lang==='en'?'en':'id')
               ??el.value.trim()))
+      :el.type==='file'?(el.files?.[0]?.name||'')
       :el.name==='songListMax'&&/^\d+$/.test(el.value.trim())
         ?String(Number(el.value)):el.value]));
 }
@@ -6651,7 +6674,9 @@ function validasiFormSimpan(form){
     valid=validateProfileSettings({profileName:data.get('profileName'),
       profileSlug:data.get('profileSlug')});
   else if(form.classList.contains('wallet-form'))
-    valid=validateWalletSettings({walletType:data.get('walletType'),walletOwner:data.get('walletOwner'),walletNumber:data.get('walletNumber'),walletProvider:data.get('walletProvider'),walletApp:data.get('walletApp'),walletNetwork:data.get('walletNetwork'),walletAddress:data.get('walletAddress')});
+    valid=validateWalletSettings({walletType:data.get('walletType'),walletOwner:data.get('walletOwner'),walletNumber:data.get('walletNumber'),walletProvider:data.get('walletProvider'),walletApp:data.get('walletApp'),walletNetwork:data.get('walletNetwork'),walletAddress:data.get('walletAddress'),
+      qrisFileName:form.querySelector('[name=qrisFile]')?.files[0]?.name||loadStore().profile.wallet?.qrisFileName||'',
+      qrFileName:form.querySelector('[name=qrFile]')?.files[0]?.name||loadStore().profile.wallet?.qrFileName||''});
   else if(form.classList.contains('milestone-form')){
     // v221 Judul dan target sama-sama tidak sah: kedua error
     // tampil sekaligus, error target tidak hilang ditimpa
@@ -8682,6 +8707,11 @@ const pages = {
       bahasa:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/>',
       keluar:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/>'};
     const barisMenu=(href,id,judul)=>`<a class="profil-menu-baris" href="${href}"><svg class="profil-menu-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon[id]}</svg><span class="profil-menu-teks"><b>${judul}</b></span><span class="profil-menu-panah" aria-hidden="true">›</span></a>`;
+    // v306 Kepala Profil: pencet foto membuka pilihan
+    // Upload/Hapus DI DALAM kartu di bawah kepala (alur
+    // halaman, mendorong menu), tidak melayang menutup
+    // nama halaman/menu. Tanpa tulisan Upload foto dua
+    // baris; tanda kamera di foto sudah cukup.
     const kepala=`<section class="card profil-kepala">
       <div class="profile-head">
       <form class="profile-form profil-foto-kepala-form" novalidate>
@@ -8691,21 +8721,21 @@ const pages = {
           ${avatarHtml(store)}
           <span class="profil-foto-kamera" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
         </button>
-        <div class="profil-foto-pilihan" role="menu" hidden>
-          <label class="profil-foto-pilihan-baris" role="menuitem">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
-            <span>${T('Upload foto','Upload photo')}</span>
-            <input type="file" name="photoFile" accept="image/*" data-nama-file aria-label="${T('Upload foto','Upload photo')}">
-          </label>
-          ${adaFoto?`<button class="profil-foto-pilihan-baris profil-foto-pilihan-hapus" type="button" role="menuitem" data-photo-delete>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6"/></svg>
-            <span>${T('Hapus foto','Delete photo')}</span>
-          </button>`:''}
-        </div>
-        <span class="hint profil-foto-nama" data-nama-file-teks>${T('Upload foto','Upload photo')}</span>
         <div class="form-result"></div>
       </form>
-      <div><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)}</p></div></div>
+      <div class="profil-kepala-teks"><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)}</p></div></div>
+      <div class="profil-foto-pilihan" role="menu" hidden>
+        <label class="profil-foto-pilihan-baris" role="menuitem">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+          <span>${T('Upload foto','Upload photo')}</span>
+          <input type="file" name="photoFile" accept="image/png,image/jpeg,image/webp" aria-label="${T('Upload foto','Upload photo')}">
+        </label>
+        ${adaFoto?`<button class="profil-foto-pilihan-baris profil-foto-pilihan-hapus" type="button" role="menuitem" data-photo-delete>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6"/></svg>
+          <span>${T('Hapus foto','Delete photo')}</span>
+        </button>`:''}
+        <p class="hint profil-foto-catatan">${T('Foto tersimpan di perangkat ini. Simpan foto ke server menyusul.','Photo is stored on this device. Server photo storage is coming later.')}</p>
+      </div>
       </section>`;
     const kembali=(href,teks)=>`<p class="profil-kembali"><a href="${href}"><span class="profil-kembali-panah" aria-hidden="true">‹</span><span>${teks}</span></a></p>`;
     // v304 Mode uji hanya akun uji dan terlihat di Profil
@@ -8714,7 +8744,7 @@ const pages = {
     // tidak mengulang teks yang sama; cukup judul + tombol.
     const kartuModeUji=bolehModeUji?`<section class="card mode-uji-card profil-mode-uji">
       <div class="profil-mode-uji-baris"><div><h2>${T('Mode uji','Test mode')}</h2>${modeUjiNyala?'':`<p class="hint">${T('Sekali pencet, semua halaman terisi contoh lengkap buat uji tampilan. Data contoh terpisah, tidak dikirim ke server.','One tap fills every page with complete examples for display testing. Example data stays separate and is not sent to the server.')}</p>`}</div>
-      <button class="btn${modeUjiNyala?' ghost':''}" type="button" data-mode-uji="${modeUjiNyala?'mati':'nyala'}">${modeUjiNyala?T('Matikan mode uji','Turn off test mode'):T('Mode uji','Test mode')}</button></div>
+      <button class="btn${modeUjiNyala?' ghost':''}" type="button" data-mode-uji="${modeUjiNyala?'mati':'nyala'}">${modeUjiNyala?T('Matikan mode uji','Turn off test mode'):T('Nyalakan mode uji','Turn on test mode')}</button></div>
       <div class="form-result" data-mode-uji-hasil></div></section>`:'';
     let isi='';
     if(menu==='akun'){
@@ -8737,34 +8767,43 @@ const pages = {
       ${barisMenu('#/profil?menu=sandi','sandi',T('Kata sandi','Password'))}
       </section>`;
     }else if(menu==='email'){
+      // v306 Email step by step jujur: server mengirim
+      // TAUTAN verifikasi ke email baru (Supabase
+      // updateUser), bukan kode. Tombol nonaktif sampai
+      // email baru sah dan beda dari email sekarang,
+      // konfirmasi sebelum kirim, gagal disebut apa
+      // adanya, email sekarang tidak berubah sebelum
+      // tautan dibuka.
       isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
       <section class="card"><h2>Email</h2>
       <div class="row"><span>${T('Email sekarang','Current email')}</span><b>${pendukungEmailHtml(store.account.email)}</b></div>
       <form class="email-form" novalidate>
-        <label>${T('Email baru','New email')}<input name="newEmail" type="email" maxlength="254" data-batas-huruf="254" required placeholder="${T('email-baru@contoh.id','new-email@example.com')}"></label>
-        <p class="profil-simpan"><button class="btn ghost" type="submit">${T('Kirim kode verifikasi','Send verification code')}</button></p><div class="form-result"></div>
+        <label>${T('Email baru','New email')}<input name="newEmail" type="email" maxlength="254" data-batas-huruf="254" autocomplete="email" required placeholder="${T('email-baru@contoh.id','new-email@example.com')}"><small class="field-hint">${T('Tautan verifikasi dikirim ke email baru. Email berubah sesudah tautan dibuka.','A verification link is sent to the new email. Your email changes after you open the link.')}</small></label>
+        <p class="profil-simpan"><button class="btn" type="submit" disabled>${T('Kirim tautan verifikasi','Send verification link')}</button></p><div class="form-result"></div>
       </form>
-      ${store.account.pendingEmail?`<form class="email-verify-form" novalidate>
-        <div class="notice">${T('Kode verifikasi contoh untuk','Example verification code for')} ${esc(store.account.pendingEmail)}: <b>${esc(store.account.emailCode)}</b>. ${T('Di versi live kode dikirim ke email baru.','In the live version the code is sent to the new email.')}</div>
-        <label>${T('Kode verifikasi','Verification code')}<input name="emailCode" inputmode="numeric" maxlength="6" data-batas-huruf="6" required></label>
-        <p class="profil-simpan"><button class="btn" type="submit">${T('Verifikasi dan ubah email','Verify and change email')}</button></p><div class="form-result"></div>
-      </form>`:''}
       </section>`;
     }else if(menu==='sandi'){
+      // v306 Kata sandi step by step: lama, baru minimal
+      // 8, ulangi sama; mata lihat sandi tiap kolom;
+      // tombol nonaktif sampai ketiganya sah; konfirmasi
+      // sebelum ubah; lama salah disebut di kolomnya.
+      const kolomSandi=(name,label,auto)=>`<label>${label}<span class="auth-pw profil-pw"><input name="${name}" type="password" maxlength="72" data-batas-huruf="72" autocomplete="${auto}" required><button class="auth-eye" type="button" data-profil-eye="${name}" aria-pressed="false" aria-label="${T('Tampilkan','Show')} ${label.toLowerCase()}" title="${T('Tampilkan','Show')} ${label.toLowerCase()}">${EYE_SVG}</button></span></label>`;
       isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
       <section class="card"><h2>${T('Kata sandi','Password')}</h2>
       <form class="password-form" novalidate>
-        <label>${T('Kata sandi lama','Current password')}<input name="oldPassword" type="password" required></label>
-        <label>${T('Kata sandi baru','New password')}<input name="newPassword" type="password" minlength="8" required></label>
-        <label>${T('Ulangi kata sandi baru','Repeat new password')}<input name="repeatPassword" type="password" minlength="8" required></label>
-        <p class="profil-simpan"><button class="btn" type="submit">${T('Ubah kata sandi','Change password')}</button></p><div class="form-result"></div>
+        ${kolomSandi('oldPassword',T('Kata sandi lama','Current password'),'current-password')}
+        ${kolomSandi('newPassword',T('Kata sandi baru','New password'),'new-password')}
+        <p class="hint profil-petunjuk">${T('Minimal 8 huruf.','At least 8 characters.')}</p>
+        ${kolomSandi('repeatPassword',T('Ulangi kata sandi baru','Repeat new password'),'new-password')}
+        <p class="profil-simpan"><button class="btn" type="submit" disabled>${T('Ubah kata sandi','Change password')}</button></p><div class="form-result"></div>
       </form></section>`;
     }else if(menu==='nama-halaman'){
       isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
       <section class="card"><h2>${T('Nama halaman','Page name')}</h2>
       <form class="profile-form" novalidate>
         <input type="hidden" name="profileName" value="${esc(store.profile.name)}">
-        <label>${T('Nama halaman','Page name')}<input name="profileSlug" maxlength="20" data-batas-huruf="20" pattern="[a-z0-9-]+" value="${esc(store.profile.slug)}" required></label>
+        <label>${T('Link halaman','Page link')}<span class="auth-slug profil-slug"><span>cekringan.id/</span><input name="profileSlug" maxlength="20" data-batas-huruf="20" pattern="[a-z0-9-]+" value="${esc(store.profile.slug)}" autocomplete="off" required></span><small class="field-hint">${T('3-20 karakter: huruf kecil, angka, tanda hubung. Tidak di awal/akhir.','3-20 characters: lowercase letters, numbers, hyphens. Not at the start/end.')}</small></label>
+        <p class="hint profil-pratinjau-link">${T('Link kamu:','Your link:')} <b data-profil-link-pratinjau>cekringan.id/${esc(store.profile.slug)}</b></p>
         <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan nama halaman','Save page name')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
       </form></section>`;
     }else if(menu==='nama-streamer'){
@@ -8772,7 +8811,7 @@ const pages = {
       <section class="card"><h2>${T('Nama streamer','Streamer name')}</h2>
       <form class="profile-form" novalidate>
         <input type="hidden" name="profileSlug" value="${esc(store.profile.slug)}">
-        <label>${T('Nama streamer','Streamer name')}<input name="profileName" maxlength="30" data-batas-huruf="30" value="${esc(store.profile.name)}" required></label>
+        <label>${T('Nama tampil','Display name')}<input name="profileName" maxlength="30" data-batas-huruf="30" value="${esc(store.profile.name)}" autocomplete="name" required><small class="field-hint">${T('Maksimal 30 huruf, tanpa emoji. Dilihat penonton di halaman streamer dan overlay.','Max 30 characters, no emoji. Viewers see it on your streamer page and overlay.')}</small></label>
         <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan nama streamer','Save streamer name')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
       </form></section>`;
     }else if(menu==='dompet'){
@@ -8807,6 +8846,7 @@ const pages = {
         </select></label>
         <label>${T('Nomor penerima','Recipient number')}<input name="walletNumber" inputmode="tel" maxlength="40" data-batas-huruf="40" value="${esc(w.number)}" ${nonaktif('bank')} required></label>
         <label>${T('Nama penerima','Recipient name')}<input name="walletOwner" maxlength="60" data-batas-huruf="60" value="${esc(w.owner)}" ${nonaktif('bank')} required></label>`)}
+        <p class="hint profil-petunjuk">${T('Dompet tersimpan di perangkat ini. Sistem bayar QR bukan merchant dan Kripto menyusul.','Wallet is stored on this device. Non-merchant QR and crypto payment systems are coming later.')}</p>
         <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan dompet','Save wallet')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
       </form></section>`;
     }else{
@@ -8833,7 +8873,7 @@ const pages = {
         <span class="profil-menu-teks"><b>${T('Keluar','Sign out')}</b></span></button>
       </section>${kartuModeUji}`;
     }
-    return `<div class="profil-ole profil-menu">${modeUjiHtml(store)}
+    return `<div class="profil-ole profil-menu">${modeUjiHtml(store,true)}
       ${kepala}
       ${isi}
       </div>`;
@@ -9119,8 +9159,11 @@ function tanggal(ms,language){
     :(en?'forever':'selamanya');
 }
 function langgananHtml(store){
-  // v301 Langganan Profil: Inggris penuh, Gratis 14 hari
-  // tidak dobel, tombol rapi, Upload bukti tombol sendiri.
+  // v306 Langganan step by step: status, sampai, harga
+  // baris sendiri-sendiri tidak patah HP; Bayar membuka
+  // tagihan contoh lokal jujur, Upload bukti + teks OCR
+  // lokal, Periksa nonaktif sampai teks terisi, Batalkan
+  // tagihan kembali. Server langganan belum live.
   const st=subscriptionStatus(store);
   const inv=store.subscription.invoice;
   const en=store.account.language==='en';
@@ -9135,16 +9178,18 @@ function langgananHtml(store){
           :T('Berbayar Rp29.000/bulan','Paid Rp29,000/month'))
     :T('Langganan habis, fitur mati','Subscription expired, features off');
   const sampai=st.aktif
-    ?(st.endsAt?T('Sampai ','Until ')+tanggal(st.endsAt,store.account.language)
+    ?(st.endsAt?tanggal(st.endsAt,store.account.language)
       :T('Selamanya','Forever'))
     :T('Mati','Off');
-  return `<section class="card"><h2>${T('Langganan','Subscription')}</h2>
-    <div class="row"><span><b>${label}</b><br><span class="hint">${T('Lalu Rp29.000/bulan. Potongan gift 0%.','Then Rp29,000/month. 0% gift cut.')}</span></span>
-    <b>${sampai}</b></div>
+  return `<section class="card profil-langganan"><h2>${T('Langganan','Subscription')}</h2>
+    <div class="row"><span>${T('Keadaan','Status')}</span><b>${label}</b></div>
+    <div class="row"><span>${T('Sampai','Until')}</span><b class="profil-tidak-patah">${sampai}</b></div>
+    <div class="row"><span>${T('Sesudah gratis','After free period')}</span><b class="profil-tidak-patah">${T('Rp29.000/bulan','Rp29,000/month')}</b></div>
+    <div class="row"><span>${T('Potongan gift','Gift cut')}</span><b>0%</b></div>
     ${st.peringatan?`<div class="notice"><b>${T('Pengingat:','Reminder:')}</b> ${T('langganan habis dalam seminggu. Perpanjang supaya fitur tidak mati.','your subscription ends within a week. Renew so features stay on.')}</div>`:''}
     ${!st.aktif?`<div class="notice"><b>${T('Langganan habis dan langsung mati','Subscription expired and switched off')}</b> ${T('tanpa tenggang. Bayar untuk menyalakan lagi.','with no grace period. Pay to turn it back on.')}</div>`:''}
     ${inv&&inv.status==='menunggu-bayar'?`
-      <p class="hint">${T('Bayar ke QRIS Cekringan di bawah. Ini QRIS contoh pengujian lokal, bukan QRIS asli.','Pay to the Cekringan QRIS below. This is a local test example QRIS, not a real one.')}</p>
+      <p class="hint">${T('QRIS contoh pengujian lokal, bukan QRIS asli. Jangan bayar ke QRIS ini.','Local test example QRIS, not a real one. Do not pay to this QRIS.')}</p>
       <div class="row"><span>${T('Langganan 1 bulan','1 month subscription')}</span><b>${rp(inv.amount,store.account.language)}</b></div>
       <div class="row"><span>${T('Angka unik','Unique digits')}</span><b>${rp(inv.suffix,store.account.language)}</b></div>
       <div class="row"><span>${T('Total bayar','Total to pay')}</span><b>${rp(inv.total,store.account.language)}</b></div>
@@ -9155,7 +9200,8 @@ function langgananHtml(store){
         <label>${T('Teks hasil OCR bukti (pengujian lokal)','Proof OCR text (local testing)')}<textarea name="proofText" rows="6" required placeholder="${T('Tempel teks hasil OCR bukti di sini','Paste the proof OCR text here')}"></textarea></label>
         <p class="hint">${T('Bukti cocok langsung dihapus. Bukti ditolak disimpan 30 hari untuk admin lalu dihapus.','Matching proof is deleted right away. Rejected proof is kept 30 days for admin, then deleted.')}</p>
         <p class="profil-simpan profil-dua-tombol"><button class="btn ghost" type="button" data-sub-proof-example>${T('Isi contoh OCR','Fill example OCR')}</button>
-        <button class="btn" type="submit">${T('Periksa bukti','Check proof')}</button></p>
+        <button class="btn" type="submit" disabled>${T('Periksa bukti','Check proof')}</button></p>
+        <p class="profil-simpan"><button class="btn ghost" type="button" data-sub-cancel>${T('Batalkan tagihan','Cancel invoice')}</button></p>
         <div class="form-result"></div>
       </form>`
     :`<p class="profil-simpan"><button class="btn" type="button" data-sub-pay>${T('Bayar langganan Rp29.000','Pay subscription Rp29,000')}</button></p><div class="form-result"></div>`}
@@ -16177,6 +16223,144 @@ function bind(){
       if(event.target.closest('[data-add-item],[data-remove-item]')) tandai();
     });
   });
+  // v306 Profil step by step: tombol hanya aktif saat
+  // isian sah, error merah rapat di kolomnya saat
+  // mengetik (bukan menunggu Simpan), pratinjau link
+  // nama halaman hidup.
+  const profilEn=()=>loadStore().account.language==='en';
+  document.querySelectorAll('.profile-form').forEach(form=>{
+    const slugEl=form.querySelector('[name=profileSlug]');
+    const namaEl=form.querySelector('[name=profileName]');
+    const tombol=form.querySelector('button[type="submit"]');
+    if(!tombol||(!slugEl&&!namaEl)) return;
+    if(slugEl?.type==='hidden'&&namaEl?.type==='hidden') return;
+    const periksa=(tampilError)=>{
+      const data=new FormData(form);
+      const valid=validateProfileSettings({
+        profileName:data.get('profileName'),
+        profileSlug:data.get('profileSlug')});
+      const berubah=formSimpanAwal.get('profile-form')
+        !==tandaTanganForm(form);
+      tombol.disabled=!berubah||!valid.ok;
+      tombol.classList.toggle('simpan-belum-sah',!valid.ok);
+      const pratinjau=form.querySelector('[data-profil-link-pratinjau]');
+      if(pratinjau) pratinjau.textContent='cekringan.id/'
+        +String(slugEl?.value||'').trim().toLowerCase();
+      if(tampilError&&!valid.ok)
+        tampilkanErrorKolom(form,valid,{fokus:false});
+      else if(valid.ok) bersihkanErrorKolom(form);
+      return valid;
+    };
+    form.addEventListener('input',()=>periksa(true));
+    form.addEventListener('change',()=>periksa(true));
+    periksa(false);
+  });
+  document.querySelectorAll('.wallet-form').forEach(form=>{
+    const tombol=form.querySelector('button[type="submit"]');
+    if(!tombol) return;
+    const periksa=(tampilError)=>{
+      const data=new FormData(form);
+      const valid=validateWalletSettings({
+        walletType:data.get('walletType'),
+        walletOwner:data.get('walletOwner'),
+        walletNumber:data.get('walletNumber'),
+        walletProvider:data.get('walletProvider'),
+        walletApp:data.get('walletApp'),
+        walletNetwork:data.get('walletNetwork'),
+        walletAddress:data.get('walletAddress'),
+        qrisFileName:form.querySelector('[name=qrisFile]')?.files[0]?.name
+          ||loadStore().profile.wallet?.qrisFileName||'',
+        qrFileName:form.querySelector('[name=qrFile]')?.files[0]?.name
+          ||loadStore().profile.wallet?.qrFileName||''});
+      const berubah=formSimpanAwal.get('wallet-form')
+        !==tandaTanganForm(form);
+      tombol.disabled=!berubah||!valid.ok;
+      tombol.classList.toggle('simpan-belum-sah',!valid.ok);
+      if(tampilError&&!valid.ok&&berubah)
+        tampilkanErrorKolom(form,valid,{fokus:false});
+      else if(valid.ok) bersihkanErrorKolom(form);
+      return valid;
+    };
+    form.addEventListener('input',()=>periksa(true));
+    form.addEventListener('change',()=>periksa(true));
+    periksa(false);
+  });
+  document.querySelectorAll('.email-form').forEach(form=>{
+    const input=form.querySelector('[name=newEmail]');
+    const tombol=form.querySelector('button[type="submit"]');
+    if(!input||!tombol) return;
+    const periksa=(tampilError)=>{
+      const email=String(input.value||'').trim().toLowerCase();
+      const sekarang=String(loadStore().account.email||'').toLowerCase();
+      let valid={ok:true};
+      if(!email) valid={ok:false,field:'newEmail',
+        reason:profilEn()?'New email is required.':'Email baru wajib diisi.'};
+      else if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
+        valid={ok:false,field:'newEmail',
+          reason:profilEn()?'Email format is not valid.':'Format email tidak sah.'};
+      else if(email===sekarang) valid={ok:false,field:'newEmail',
+        reason:profilEn()?'New email is the same as current email.':'Email baru sama dengan email sekarang.'};
+      tombol.disabled=!valid.ok;
+      if(tampilError&&!valid.ok&&email)
+        tampilkanErrorKolom(form,valid,{fokus:false});
+      else if(valid.ok) bersihkanErrorKolom(form);
+      return valid;
+    };
+    input.addEventListener('input',()=>periksa(true));
+    periksa(false);
+    form._periksaEmail=periksa;
+  });
+  document.querySelectorAll('.password-form').forEach(form=>{
+    const tombol=form.querySelector('button[type="submit"]');
+    if(!tombol) return;
+    const periksa=(tampilError)=>{
+      const lama=form.querySelector('[name=oldPassword]')?.value||'';
+      const baru=form.querySelector('[name=newPassword]')?.value||'';
+      const ulang=form.querySelector('[name=repeatPassword]')?.value||'';
+      let valid={ok:true};
+      if(!lama) valid={ok:false,field:'oldPassword',
+        reason:profilEn()?'Current password is required.':'Kata sandi lama wajib diisi.'};
+      else if(baru.length<8) valid={ok:false,field:'newPassword',
+        reason:profilEn()?'New password must be at least 8 characters.':'Kata sandi baru minimal 8 huruf.'};
+      else if(baru===lama) valid={ok:false,field:'newPassword',
+        reason:profilEn()?'New password must differ from current password.':'Kata sandi baru harus beda dari kata sandi lama.'};
+      else if(ulang!==baru) valid={ok:false,field:'repeatPassword',
+        reason:profilEn()?'Repeated password does not match.':'Ulangi kata sandi baru tidak sama.'};
+      tombol.disabled=!valid.ok;
+      const adaIsi=lama||baru||ulang;
+      if(tampilError&&!valid.ok&&adaIsi)
+        tampilkanErrorKolom(form,valid,{fokus:false});
+      else if(valid.ok) bersihkanErrorKolom(form);
+      return valid;
+    };
+    form.addEventListener('input',()=>periksa(true));
+    periksa(false);
+    form._periksaSandi=periksa;
+  });
+  document.querySelectorAll('[data-profil-eye]').forEach(btn=>
+    btn.addEventListener('click',()=>{
+      const form=btn.closest('form');
+      const input=form?.querySelector(`[name="${btn.dataset.profilEye}"]`);
+      if(!input) return;
+      const tampil=input.type==='password';
+      input.type=tampil?'text':'password';
+      const en=profilEn();
+      const label=input.closest('label')?.firstChild?.textContent?.trim().toLowerCase()||'';
+      btn.setAttribute('aria-label',(tampil?(en?'Hide ':'Sembunyikan '):(en?'Show ':'Tampilkan '))+label);
+      btn.setAttribute('aria-pressed',String(tampil));
+      btn.title=btn.getAttribute('aria-label');
+      btn.innerHTML=tampil?EYE_OFF_SVG:EYE_SVG;
+      btn.classList.toggle('on',tampil);
+      input.focus({preventScroll:true});
+    }));
+  document.querySelectorAll('.sub-proof-form').forEach(form=>{
+    const teks=form.querySelector('[name=proofText]');
+    const tombol=form.querySelector('button[type="submit"]');
+    if(!teks||!tombol) return;
+    const periksa=()=>{ tombol.disabled=!teks.value.trim(); };
+    teks.addEventListener('input',periksa);
+    periksa();
+  });
   jadwalkanStatusTesPengaturan();
   const daftarForm=document.querySelector('.auth-form[data-mode="daftar"]');
   if(daftarForm){
@@ -18751,17 +18935,40 @@ function bind(){
   }));
   document.querySelectorAll('[name=proofFile]').forEach(input=>input.addEventListener('change',()=>{
     const file=input.files[0]; const box=input.closest('form').querySelector('.proof-preview');
-    box.innerHTML=file?`<p class="hint">Bukti dipilih: ${esc(file.name)} · gambar hanya pratinjau lokal ronde ini, tidak diunggah ke server.</p>`:'';
+    if(!box) return;
+    if(!file){ box.innerHTML=''; return; }
+    const en=loadStore().account.language==='en';
+    if(!file.type.startsWith('image/')){
+      box.innerHTML=`<p class="error" role="alert">${en?'Proof must be an image file.':'Bukti harus file gambar.'}</p>`;
+      input.value=''; return;
+    }
+    const url=URL.createObjectURL(file);
+    box.innerHTML=`<img class="profil-bukti-pratinjau" src="${url}" alt="${en?'Proof preview':'Pratinjau bukti'}"><p class="hint">${esc(file.name)} · ${en?'local preview only, not uploaded to a server.':'pratinjau lokal saja, tidak diunggah ke server.'}</p>`;
   }));
   document.querySelectorAll('[data-sub-pay]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); createSubscriptionInvoice(store); render();
+    document.querySelector('[name=proofFile]')
+      ?.closest('label')?.scrollIntoView({block:'center',behavior:'instant'});
+  }));
+  document.querySelectorAll('[data-sub-cancel]').forEach(btn=>btn.addEventListener('click',()=>{
+    const en=loadStore().account.language==='en';
+    mintaKonfirmasiMengambang(btn,{
+      judul:en?'Cancel invoice?':'Batalkan tagihan?',
+      pesan:en?'This local example invoice is deleted.':'Tagihan contoh lokal ini dihapus.',
+      ya:en?'Yes, cancel':'Ya, batalkan',
+      onYa:()=>{ const store=loadStore();
+        store.subscription.invoice=null; saveStore(store); render();
+        document.querySelector('[data-sub-pay]')
+          ?.focus({preventScroll:true}); }});
   }));
   document.querySelectorAll('[data-sub-proof-example]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); const inv=store.subscription.invoice; if(!inv) return;
     const pad=n=>String(n).padStart(2,'0'); const d=new Date();
     const stamp=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-    btn.closest('form').querySelector('[name=proofText]').value=
+    const teksBukti=btn.closest('form').querySelector('[name=proofText]');
+    teksBukti.value=
       `Pembayaran QRIS Berhasil\n${stamp}\nTotal ${rp(inv.total)}\nPenerima Cekringan Contoh\nNo. Referensi SUB${inv.suffix}`;
+    teksBukti.dispatchEvent(new Event('input',{bubbles:true}));
   }));
   document.querySelectorAll('[data-promo]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore();
@@ -18831,22 +19038,36 @@ function bind(){
     applyTheme(select.value);
   }));
   document.querySelectorAll('[data-mode-uji]').forEach(btn=>btn.addEventListener('click',()=>{
-    const hasil=btn.dataset.modeUji==='nyala'
-      ?nyalakanModeUji():matikanModeUji();
-    if(!hasil.ok){
-      const tempat=document.querySelector('[data-mode-uji-hasil]');
-      if(tempat) tempat.innerHTML=notice(hasil.reason);
+    const jalankan=()=>{
+      const hasil=btn.dataset.modeUji==='nyala'
+        ?nyalakanModeUji():matikanModeUji();
+      if(!hasil.ok){
+        const tempat=document.querySelector('[data-mode-uji-hasil]');
+        if(tempat) tempat.innerHTML=notice(hasil.reason);
+        return;
+      }
+      render();
+      document.querySelector('[data-mode-uji]')
+        ?.focus({preventScroll:true});
+    };
+    // v306 Matikan Mode uji menghapus data contoh:
+    // konfirmasi dulu, Batal tidak mengubah apa pun.
+    if(btn.dataset.modeUji==='mati'){
+      const en=loadStore().account.language==='en';
+      mintaKonfirmasiMengambang(btn,{
+        judul:en?'Turn off test mode?':'Matikan mode uji?',
+        pesan:en?'Example data is deleted and your real data returns.':'Data contoh dihapus dan data asli kembali.',
+        ya:en?'Yes, turn off':'Ya, matikan',onYa:jalankan});
       return;
     }
-    render();
-    document.querySelector('[data-mode-uji]')
-      ?.focus({preventScroll:true});
+    jalankan();
   }));
   // v305 Pencet foto Profil keluar pilihan Upload foto dan
   // Hapus foto; pencet lagi, pencet di luar, atau Esc menutup.
   document.querySelectorAll('[data-profil-foto-pencet]').forEach(btn=>{
     const form=btn.closest('.profil-foto-kepala-form');
-    const pilihan=form?.querySelector('.profil-foto-pilihan');
+    const pilihan=btn.closest('.profil-kepala')
+      ?.querySelector('.profil-foto-pilihan');
     if(!pilihan) return;
     const tutup=()=>{ pilihan.hidden=true;
       btn.setAttribute('aria-expanded','false'); };
@@ -18855,20 +19076,22 @@ function bind(){
       pilihan.hidden=!buka;
       btn.setAttribute('aria-expanded',String(buka));
     });
-    form.addEventListener('keydown',event=>{
+    btn.closest('.profil-kepala')
+      ?.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&!pilihan.hidden){
         tutup(); btn.focus({preventScroll:true});
       }
     });
     document.addEventListener('click',event=>{
-      if(!pilihan.hidden&&!form.contains(event.target)) tutup();
+      if(!pilihan.hidden&&!btn.closest('.profil-kepala')?.contains(event.target)) tutup();
     });
   });
   document.querySelectorAll('[data-photo-delete]').forEach(btn=>btn.addEventListener('click',()=>{
+    const enHapus=loadStore().account.language==='en';
     mintaKonfirmasiMengambang(btn,{
-      judul:'Yakin hapus foto?',
-      pesan:'Foto profil dihapus dari halaman streamer.',
-      ya:'Ya, hapus',
+      judul:enHapus?'Delete photo?':'Yakin hapus foto?',
+      pesan:enHapus?'Your profile photo is deleted from your streamer page.':'Foto profil dihapus dari halaman streamer.',
+      ya:enHapus?'Yes, delete':'Ya, hapus',
       onYa:()=>{
         const store=loadStore(); store.profile.photo=null; saveStore(store);
         beriTahuTersimpan('.profile-form','Berhasil dihapus.',true,true,btn);
@@ -18884,7 +19107,14 @@ function bind(){
         ?'No file chosen':'Belum ada file');
   }));
   document.querySelectorAll('[data-profil-keluar]').forEach(btn=>btn.addEventListener('click',()=>{
-    document.querySelector('[data-nav="keluar"]')?.click();
+    // v306 Keluar HP konfirmasi dulu seperti tindakan
+    // penting lain; Batal tetap di Profil.
+    const en=loadStore().account.language==='en';
+    mintaKonfirmasiMengambang(btn,{
+      judul:en?'Sign out?':'Yakin keluar?',
+      pesan:en?'You will need to sign in again to use Cekringan.':'Kamu harus masuk lagi untuk memakai Cekringan.',
+      ya:en?'Yes, sign out':'Ya, keluar',
+      onYa:()=>document.querySelector('[data-nav="keluar"]')?.click()});
   }));
   // v305 Tampilan/Bahasa tombol pil langsung di menu Profil:
   // sekali pencet langsung berlaku dan tersimpan, tidak
@@ -18925,13 +19155,32 @@ function bind(){
   });
   document.querySelectorAll('[name=photoFile]').forEach(input=>input.addEventListener('change',()=>{
     const file=input.files[0]; if(!file) return;
+    const en=loadStore().account.language==='en';
+    const hasil=document.querySelector('.profil-foto-kepala-form .form-result');
+    const gagal=pesan=>{
+      if(hasil) hasil.innerHTML=`<p class="error" role="alert">${esc(pesan)}</p>`;
+      input.value='';
+    };
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)){
+      gagal(en?'Photo must be PNG, JPG, or WebP.':'Foto harus PNG, JPG, atau WebP.');
+      return;
+    }
+    if(file.size>5*1024*1024){
+      gagal(en?'Photo is too large. Max 5 MB.':'Foto terlalu besar. Maksimal 5 MB.');
+      return;
+    }
     const img=new Image(); const url=URL.createObjectURL(file);
+    img.onerror=()=>{ URL.revokeObjectURL(url);
+      gagal(en?'Photo could not be read. Choose another photo.':'Foto tidak bisa dibaca. Pilih foto lain.'); };
     img.onload=()=>{ const scale=Math.min(1,512/Math.max(img.width,img.height));
       const canvas=document.createElement('canvas'); canvas.width=Math.round(img.width*scale); canvas.height=Math.round(img.height*scale);
       canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height); URL.revokeObjectURL(url);
-      const store=loadStore(); store.profile.photo=canvas.toDataURL('image/jpeg',.85); saveStore(store);
+      const store=loadStore(); store.profile.photo=canvas.toDataURL('image/jpeg',.85);
+      if(!saveStore(store)){
+        gagal(teksGagalSimpanLokal(en)); return;
+      }
       beriTahuTersimpan('.profile-form','Berhasil disimpan.',true,true,
-        input.closest('label')||input); };
+        document.querySelector('[data-profil-foto-pencet]')||input); };
     img.src=url;
   }));
   document.querySelectorAll('[data-soon]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -19353,7 +19602,9 @@ function bind(){
       const valid=validateWalletSettings({walletType:data.get('walletType'),
         walletOwner:data.get('walletOwner'),walletNumber:data.get('walletNumber'),
         walletProvider:data.get('walletProvider'),walletApp:data.get('walletApp'),
-        walletNetwork:data.get('walletNetwork'),walletAddress:data.get('walletAddress')});
+        walletNetwork:data.get('walletNetwork'),walletAddress:data.get('walletAddress'),
+        qrisFileName:form.querySelector('[name=qrisFile]')?.files[0]?.name||store.profile.wallet?.qrisFileName||'',
+        qrFileName:form.querySelector('[name=qrFile]')?.files[0]?.name||store.profile.wallet?.qrFileName||''});
       if(!valid.ok){ tampilkanErrorKolom(form,valid); return; }
       const lama=store.profile.wallet||{};
       store.profile.wallet={...lama,type:valid.type,
@@ -19369,39 +19620,91 @@ function bind(){
       beriTahuTersimpan('.wallet-form','Berhasil disimpan.',false); return;
     }
     if(form.classList.contains('email-form')){
-      const store=loadStore(); const email=String(new FormData(form).get('newEmail')).trim().toLowerCase();
-      if(email===store.account.email){ result.innerHTML='<p class="error">Email baru sama dengan email sekarang.</p>'; return; }
-      const client=getSupabase();
-      if(!client){ result.innerHTML='<p class="error">Koneksi akun belum siap.</p>'; return; }
-      client.auth.updateUser({email}).then(({error})=>{
-        if(error) result.innerHTML='<p class="error">Email belum bisa diubah, periksa lagi.</p>';
-        else beriTahuTersimpan('.email-form',
-          'Tautan terkirim. Buka tautan untuk mengubah email.',false);
-      });
+      const store=loadStore(); const en=store.account.language==='en';
+      const valid=form._periksaEmail?form._periksaEmail(true):{ok:true};
+      if(!valid.ok) return;
+      const email=String(new FormData(form).get('newEmail')).trim().toLowerCase();
+      const tombol=event.submitter||form.querySelector('button[type="submit"]');
+      // v306 Konfirmasi sebelum kirim tautan; Batal tidak
+      // mengirim apa pun. Server belum siap / gagal
+      // disebut jujur, email sekarang tidak berubah.
+      mintaKonfirmasiMengambang(tombol,{
+        judul:en?'Send verification link?':'Kirim tautan verifikasi?',
+        pesan:en?`A verification link is sent to ${email}. Your email changes after you open it.`
+          :`Tautan verifikasi dikirim ke ${email}. Email berubah sesudah tautan dibuka.`,
+        ya:en?'Yes, send':'Ya, kirim',
+        onYa:async()=>{
+          const client=getSupabase();
+          if(!client){
+            beriTahuGagal('.email-form',en
+              ?'Account connection is not ready. Email was not changed.'
+              :'Koneksi akun belum siap. Email belum berubah.',tombol);
+            return;
+          }
+          tombol.disabled=true;
+          const teksAwal=tombol.textContent;
+          tombol.textContent=en?'Sending…':'Mengirim…';
+          const {error}=await client.auth.updateUser({email})
+            .catch(()=>({error:true}));
+          tombol.textContent=teksAwal; tombol.disabled=false;
+          if(error) beriTahuGagal('.email-form',en
+            ?'Link could not be sent. Check the email and retry.'
+            :'Tautan belum bisa dikirim. Periksa email, lalu coba lagi.',tombol);
+          else beriTahuTersimpan('.email-form',en
+            ?'Link sent. Open it to change your email.'
+            :'Tautan terkirim. Buka tautan untuk mengubah email.',false,true,tombol);
+        }});
       return;
     }
-    if(form.classList.contains('email-verify-form')){
-      const store=loadStore();
-      if(String(new FormData(form).get('emailCode')).trim()!==store.account.emailCode){
-        result.innerHTML='<p class="error">Kode verifikasi salah.</p>'; return; }
-      store.account.email=store.account.pendingEmail; store.account.pendingEmail=null; store.account.emailCode=null;
-      saveStore(store);
-      beriTahuTersimpan('.email-form','Berhasil diubah.'); return;
-    }
     if(form.classList.contains('password-form')){
-      const store=loadStore(); const data=new FormData(form);
-      if(data.get('newPassword')!==data.get('repeatPassword')){
-        result.innerHTML='<p class="error">Kata sandi baru dan ulangannya tidak sama.</p>'; return; }
-      const client=getSupabase();
-      if(!client){ result.innerHTML='<p class="error">Koneksi akun belum siap.</p>'; return; }
-      // Kata sandi lama diverifikasi server dengan masuk ulang.
-      signInSupabase(store.account.email,data.get('oldPassword')).then(async res=>{
-        if(!res.ok){ result.innerHTML='<p class="error">Kata sandi lama salah.</p>'; return; }
-        const {error}=await client.auth.updateUser({password:String(data.get('newPassword'))});
-        if(error) result.innerHTML='<p class="error">Kata sandi belum bisa diubah.</p>';
-        else { form.reset();
-          beriTahuTersimpan('.password-form','Berhasil diubah.',false); }
-      });
+      const store=loadStore(); const en=store.account.language==='en';
+      const valid=form._periksaSandi?form._periksaSandi(true):{ok:true};
+      if(!valid.ok) return;
+      const data=new FormData(form);
+      const tombol=event.submitter||form.querySelector('button[type="submit"]');
+      mintaKonfirmasiMengambang(tombol,{
+        judul:en?'Change password?':'Ubah kata sandi?',
+        pesan:en?'Your old password stops working after this.'
+          :'Kata sandi lama tidak bisa dipakai lagi sesudah ini.',
+        ya:en?'Yes, change':'Ya, ubah',
+        onYa:async()=>{
+          const client=getSupabase();
+          if(!client){
+            beriTahuGagal('.password-form',en
+              ?'Account connection is not ready. Password was not changed.'
+              :'Koneksi akun belum siap. Kata sandi belum berubah.',tombol);
+            return;
+          }
+          tombol.disabled=true;
+          const teksAwal=tombol.textContent;
+          tombol.textContent=en?'Changing…':'Mengubah…';
+          // Kata sandi lama diverifikasi server dengan masuk ulang.
+          const res=await signInSupabase(store.account.email,data.get('oldPassword'))
+            .catch(()=>({ok:false}));
+          if(!res.ok){
+            tombol.textContent=teksAwal; tombol.disabled=false;
+            tampilkanErrorKolom(form,{field:'oldPassword',
+              reason:en?'Current password is wrong.':'Kata sandi lama salah.'});
+            return;
+          }
+          const {error}=await client.auth.updateUser(
+            {password:String(data.get('newPassword'))})
+            .catch(()=>({error:true}));
+          tombol.textContent=teksAwal;
+          if(error){
+            tombol.disabled=false;
+            beriTahuGagal('.password-form',en
+              ?'Password could not be changed. Retry.'
+              :'Kata sandi belum bisa diubah. Coba lagi.',tombol);
+            return;
+          }
+          form.reset();
+          form.querySelectorAll('[data-profil-eye]').forEach(b=>{
+            b.innerHTML=EYE_SVG; b.classList.remove('on');
+            b.setAttribute('aria-pressed','false'); });
+          tombol.disabled=true;
+          beriTahuTersimpan('.password-form','Berhasil diubah.',false,true,tombol);
+        }});
       return;
     }
     if(form.classList.contains('appearance-form')){
@@ -19418,10 +19721,25 @@ function bind(){
       await simpanPengaturanServer(store,'.appearance-form'); return;
     }
     if(form.classList.contains('sub-proof-form')){
-      const store=loadStore();
-      const res=verifySubscriptionProof(store,form.querySelector('[name=proofText]').value);
-      if(!res.ok){ result.innerHTML=`<p class="error">Bukti ditolak: ${esc(res.reason)}</p>`; return; }
-      render(); return;
+      const store=loadStore(); const en=store.account.language==='en';
+      const teks=form.querySelector('[name=proofText]');
+      if(!teks.value.trim()){
+        tampilkanErrorKolom(form,{field:'proofText',
+          reason:en?'Proof OCR text is required.':'Teks hasil OCR bukti wajib diisi.'});
+        return;
+      }
+      const res=verifySubscriptionProof(store,teks.value);
+      if(!res.ok){
+        tampilkanErrorKolom(form,{field:'proofText',
+          reason:(en?'Proof rejected: ':'Bukti ditolak: ')+res.reason});
+        return;
+      }
+      render();
+      tampilkanPemberitahuanMengambang(en
+        ?'Local example proof matched. Subscription extended in test data.'
+        :'Bukti contoh lokal cocok. Langganan diperpanjang di data uji.',
+        'sukses',5000,document.querySelector('[data-sub-pay]'));
+      return;
     }
     if(form.classList.contains('auth-form')){
       const data=new FormData(form); const mode=form.dataset.mode;
