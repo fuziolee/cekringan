@@ -7198,3 +7198,33 @@ body.pendukung-mode .wrap,body.profil-mode .wrap{
   body.pendukung-mode .content,body.profil-mode .content{
     padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 }
+
+/* v303 Kolom Pendukung dan Profil penuh di HP seperti
+   Kontrol Live dan Overlay: halaman putih mentok tepi
+   layar (kartu luar tanpa jarak tepi abu), isi berjarak
+   18px. Sebelumnya kartu luar masuk 18px dari tepi HP
+   sedangkan Kontrol/Overlay mentok tepi. Web tidak
+   berubah, sudah penuh selaras sejak v302. */
+@media(max-width:700px){
+  body.pendukung-mode,body.profil-mode{background:#fff}
+  body.pendukung-mode .wrap,body.profil-mode .wrap{padding:0}
+  body.pendukung-mode .wrap>.mode-uji-banner,
+  body.profil-mode .profil-ole>.mode-uji-banner{
+    margin:18px 18px 10px}
+  body.pendukung-mode .wrap>section.card{
+    border:0;border-radius:0;box-shadow:none;margin:0;
+    padding:18px 18px 24px;width:100%;
+    min-height:calc(100vh - 57px)}
+  body.profil-mode .profil-ole{gap:0;align-content:start;background:#fff;
+    min-height:calc(100vh - 57px)}
+  body.profil-mode .profil-ole>.card{
+    border:0;border-radius:0;box-shadow:none;margin:0;
+    padding:18px;width:100%}
+  body.profil-mode .profil-ole>.profil-menu-kartu{padding:0}
+  body.profil-mode .profil-menu-baris{padding:12px 18px}
+  body.profil-mode .profil-kembali{margin:14px 18px 4px}
+  :root[data-theme="gelap"] body.pendukung-mode,
+  :root[data-theme="gelap"] body.profil-mode{background:#121e33}
+  :root[data-theme="gelap"] body.profil-mode .profil-ole{
+    background:#121e33}
+}
