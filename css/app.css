@@ -7465,3 +7465,11 @@ button.profil-foto-kepala{border:0;padding:0;background:none;
 @media(forced-colors:active){
   .profil-akun-isi .row>b.profil-akun-kosong{color:GrayText}
 }
+
+/* v309 Kepala Profil kosong jujur Belum diisi redup
+   selaras Akun, bukan Streamer/cekringan.id/ setengah.
+   Hanya kepala Profil. */
+.profil-kepala-teks .profil-kepala-kosong{color:var(--muted)}
+@media(forced-colors:active){
+  .profil-kepala-teks .profil-kepala-kosong{color:GrayText}
+}
