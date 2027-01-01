@@ -6056,3 +6056,42 @@ select[aria-invalid="true"]:focus{
 .song-card.lagu-pendek-3 .song-text>span{line-height:1.15}
 .song-card.lagu-pendek-3 .song-timer{margin-top:2px}
 .song-card.lagu-pendek-3 .song-progress{margin-top:2px}
+
+/* v283 Overlay Subathon cek22 tampilan saja.
+   Buka kartu web contoh=Kontrol=asli=Tes selebar sama
+   300/340/380; tingkat susut alert terakhir layar
+   320px tinggi supaya tidak menutup jam Subathon. */
+@media(min-width:701px){
+  .subathon-preview-card.alert-size-kecil.subathon-gaya-buka-kartu,
+  .kontrol-timer-big.alert-size-kecil.subathon-gaya-buka-kartu{
+    width:min(300px,100%)}
+  .subathon-preview-card.alert-size-sedang.subathon-gaya-buka-kartu,
+  .kontrol-timer-big.alert-size-sedang.subathon-gaya-buka-kartu{
+    width:min(340px,100%)}
+  .subathon-preview-card.alert-size-besar.subathon-gaya-buka-kartu,
+  .kontrol-timer-big.alert-size-besar.subathon-gaya-buka-kartu{
+    width:min(380px,100%)}
+  #overlay-panel-subathon [data-subathon-preview]:has(
+    .subathon-preview-card.alert-size-kecil.subathon-gaya-buka-kartu){
+    --subathon-preview-lebar:300px}
+  #overlay-panel-subathon [data-subathon-preview]:has(
+    .subathon-preview-card.alert-size-sedang.subathon-gaya-buka-kartu){
+    --subathon-preview-lebar:340px}
+  #overlay-panel-subathon [data-subathon-preview]:has(
+    .subathon-preview-card.alert-size-besar.subathon-gaya-buka-kartu){
+    --subathon-preview-lebar:380px}
+}
+.overlay-stage .alert-card.alert-pendek-8{padding:1px 3px}
+.overlay-stage .alert-card.alert-pendek-8 .alert-head,
+.overlay-stage .alert-card.alert-pendek-8 .alert-message{
+  font-size:7.5px;line-height:1.05;margin-top:0}
+.overlay-stage .alert-card.alert-pendek-8 .media-wrap{
+  max-height:4px;overflow:hidden}
+.overlay-stage .alert-card.alert-pendek-8 .manual-link,
+.overlay-stage .song-notice.alert-pendek-8 .manual-link{
+  font-size:7px;line-height:1.02;margin-top:0;
+  display:block;-webkit-line-clamp:unset;overflow:visible}
+.overlay-stage .song-notice.alert-pendek-8{
+  padding:2px 4px;font-size:7.5px;line-height:1.05}
+.overlay-stage .held-stack.alert-pendek-8 .held-card{
+  padding:2px 4px;font-size:7.5px;line-height:1.05}
