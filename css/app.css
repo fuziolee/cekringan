@@ -7370,3 +7370,55 @@ button.profil-foto-kepala{border:0;padding:0;background:none;
   .profil-pil button{color:CanvasText}
   .profil-pil button.on{background:Highlight;color:HighlightText}
 }
+
+/* v306 Profil step by step: pilihan foto di alur kartu
+   tidak menutup menu, tombol nonaktif terbaca, baris
+   Langganan/Akun tidak patah HP, kolom rapat selaras. */
+.profil-kepala-teks{min-width:0}
+.profil-kepala-teks .hint{overflow-wrap:anywhere}
+.profil-foto-pilihan{position:static;width:100%;
+  margin-top:10px;box-shadow:none}
+.profil-foto-pilihan-baris{width:100%;text-align:left;
+  background:none;border:0;font:inherit;cursor:pointer}
+.profil-foto-catatan{margin:4px 14px 10px}
+.profil-ole .btn:disabled,.profil-ole .btn:disabled:hover{
+  background:#e8edf5;border-color:#cbd5e1;color:#475569;
+  box-shadow:none;cursor:not-allowed;opacity:1}
+:root[data-theme="gelap"] .profil-ole .btn:disabled,
+:root[data-theme="gelap"] .profil-ole .btn:disabled:hover{
+  background:#24365a;border-color:#3b4f74;color:#cbd5e1}
+.profil-ole .row{gap:14px;padding:10px 0}
+.profil-ole .row>b{min-width:0;overflow-wrap:anywhere}
+.profil-tidak-patah{white-space:nowrap}
+.profil-langganan .row{border-bottom:1px solid var(--line,#e5e7eb)}
+.profil-langganan .row:last-of-type{border-bottom:0}
+.profil-petunjuk{margin-top:4px}
+.profil-pratinjau-link{margin-top:8px;overflow-wrap:anywhere}
+.profil-slug{margin-top:5px}
+.profil-slug input{flex:1 1 auto;min-width:0}
+.profil-pw{position:relative;display:block;margin-top:5px}
+.profil-pw input{width:100%;padding-right:48px}
+.profil-unggah{flex-wrap:wrap}
+.profil-unggah .field-error{flex:1 1 100%;margin-top:4px}
+.profil-bukti-pratinjau{display:block;max-width:100%;
+  max-height:220px;margin-top:10px;border-radius:12px}
+.profil-ole .field-error{margin-top:4px}
+.profil-ole label .field-hint{display:block;margin-top:4px}
+@media(max-width:700px){
+  .profil-menu-baris{gap:10px;padding:12px 14px}
+  .profil-pil button{padding:8px 10px;font-size:13.5px}
+  .profil-ole .row{gap:10px}
+}
+@media(max-width:360px){
+  .profil-menu-ikon{width:21px;height:21px;flex-basis:21px}
+  .profil-pil button{padding:8px 8px;font-size:13px}
+  .profil-menu-teks b{font-size:15px}
+}
+@media(forced-colors:active){
+  .profil-ole .btn:disabled{color:GrayText;border-color:GrayText}
+  .profil-langganan .row{border-bottom-color:CanvasText}
+}
+.profil-slug input{border:0;background:transparent;
+  box-shadow:none;margin-top:0;height:48px;padding-left:2px}
+.profil-unggah-nama{order:1}
+.profil-unggah .field-error{order:2}
