@@ -1,4 +1,4 @@
-// v298 Pendukung fix cek4: 5 temuan tampilan
+// v299 Pendukung: label Nama saja di Detail
 // submenu Gift/Blokir/Laporan dihapus; teks inti
 // kartu/detail tetap.
 // v294 Pendukung cek2: konfirmasi Blokir di atas popup,
@@ -9020,7 +9020,7 @@ function pendukungDetailHtml(r,en,T){
     ${baris(T('Tanggal','Date'),esc(waktu))}
     ${baris(T('Nominal gift','Gift amount'),rp(r.amount,en?'en':'id'))}
     ${baris(T('Dibayar penonton','Viewer paid'),r.total!==null?rp(r.total,en?'en':'id')+(unik?` <span class="hint">(${T('termasuk unik','includes unique')} ${rp(unik,en?'en':'id')})</span>`:''):'-')}
-    ${baris(T('Nama asli','Real name'),esc(r.name)+(r.anonymous?`<span class="hint pendukung-someone-detail">(${T('tampil Someone','shown as Someone')})</span>`:''))}
+    ${baris(T('Nama','Name'),esc(r.name)+(r.anonymous?`<span class="hint pendukung-someone-detail">(${T('tampil Someone','shown as Someone')})</span>`:''))}
     ${baris('Email',pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email))}
     ${baris(T('Pesan','Message'),r.message?esc(r.message):'-')}
     ${baris(T('Link media','Media link'),linkHtml(r.mediaLink))}
