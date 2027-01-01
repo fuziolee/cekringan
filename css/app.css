@@ -6527,3 +6527,41 @@ select[aria-invalid="true"]:focus{
 @media(max-height:360px){
   .subathon-test-wrap{top:8px}
 }
+
+/* v289 Kolom Overlay Subathon rapat lagi (user
+   2027-01-01): slot petunjuk/error dua baris yang
+   dicadangkan terus (v287/v288) membuat jarak antar
+   kolom longgar walau tidak ada error. Cadangan itu
+   dilepas; jarak kembali standar semua halaman
+   Overlay (antar kolom 10px, label ke kolom 5px,
+   kolom ke petunjuk/error 4px). Error merah tetap
+   rapat menggantikan petunjuk di kolomnya sendiri,
+   label di atasnya tidak jingkrak; isi di bawahnya
+   hanya bergeser sebatas selisih baris error itu
+   sendiri, bukan ruang kosong yang dicadangkan
+   terus. Hanya Subathon, halaman lain tidak disentuh. */
+#overlay-panel-subathon .subathon-form label
+  .field-hint,
+#overlay-panel-subathon .subathon-form label
+  .field-error,
+.kontrol-manual label .field-hint,
+.kontrol-manual label .field-error{
+  min-height:0;margin-top:4px;line-height:1.35}
+#overlay-panel-subathon [data-subathon-calc-error]{
+  min-height:0;line-height:1.35}
+#overlay-panel-subathon
+  [data-subathon-calc-error][hidden]{
+  display:none!important;visibility:visible}
+#overlay-panel-subathon .subathon-form
+  .overlay-calc-result{min-height:0}
+#overlay-panel-subathon .subathon-conflict-note{
+  min-height:0;line-height:1.4}
+#overlay-panel-subathon
+  .subathon-conflict-note[hidden]{
+  display:none!important;visibility:visible}
+#overlay-panel-subathon .subathon-preview-head span{
+  min-height:0}
+#overlay-panel-subathon .subathon-preview-note{
+  min-height:0;margin-top:4px}
+#overlay-panel-subathon .subathon-preview-note:empty{
+  display:none;visibility:visible}
