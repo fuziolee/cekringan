@@ -1,3 +1,6 @@
+// v309 Kepala Profil: nama kosong Belum diisi bukan
+// Streamer, nama halaman kosong Belum diisi bukan
+// cekringan.id/ setengah, selaras Akun. Hanya kepala.
 // v308 Akun Profil: label satu baris, nilai panjang
 // menyesuaikan di kanan; nilai kosong jujur Belum diisi,
 // bukan link setengah/Streamer/Indonesia. Hanya Akun.
@@ -8719,6 +8722,14 @@ const pages = {
     // sudah bagus, jangan didorong jadi alur kartu).
     // Error upload selebar kartu rapat di bawah pilihan.
     // Tanpa tulisan Upload foto dua baris.
+    // v309 Kepala selaras Akun: nama kosong (ditutup
+    // Streamer oleh perapian data lama saat nama halaman
+    // juga kosong) dan nama halaman kosong tampil jujur
+    // Belum diisi, bukan Streamer / cekringan.id/ setengah.
+    const slugKepala=String(store.profile.slug||'').trim();
+    let namaKepala=String(store.profile.name||'').trim();
+    if(namaKepala==='Streamer'&&!slugKepala) namaKepala='';
+    const kosongKepala=T('Belum diisi','Not filled in yet');
     const kepala=`<section class="card profil-kepala">
       <div class="profile-head">
       <form class="profile-form profil-foto-kepala-form" novalidate>
@@ -8729,7 +8740,7 @@ const pages = {
           <span class="profil-foto-kamera" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
         </button>
       </form>
-      <div class="profil-kepala-teks"><h1 class="page-title">${esc(store.profile.name)}</h1><p class="hint">cekringan.id/${esc(store.profile.slug)}</p></div></div>
+      <div class="profil-kepala-teks"><h1 class="page-title${namaKepala?'':' profil-kepala-kosong'}">${esc(namaKepala||kosongKepala)}</h1><p class="hint${slugKepala?'':' profil-kepala-kosong'}">${slugKepala?'cekringan.id/'+esc(slugKepala):kosongKepala}</p></div></div>
       <div class="profil-foto-pilihan" role="menu" hidden>
         <label class="profil-foto-pilihan-baris" role="menuitem">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
