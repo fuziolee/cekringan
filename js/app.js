@@ -1,3 +1,5 @@
+// v291 Dropdown Enter memilih + Buka kartu Kontrol
+// lebar 701-720 muat panel; tampilan bagus lain tetap.
 // v290 Tombol Reset waktu Kontrol Subathon saja:
 // isi tombol tengah dan muat semua lebar, ikon
 // tidak kepotong; logika tidak berubah, hanya CSS.
@@ -14592,6 +14594,15 @@ function enhanceDropdowns(){
             event.preventDefault();
             if(at<=0&&cariEl) cariEl.focus();
             else options[Math.max(0,at-1)]?.focus();
+          }
+          else if(event.key==='Enter'||event.key===' '){
+            // v291 Enter/Space memilih opsi terfokus.
+            // Tombol opsi di dalam label: aktivasi bawaan
+            // Enter diteruskan label ke select tersembunyi,
+            // jadi pilihan tidak pernah terpasang. Klik
+            // manual memakai jalur klik yang sama persis
+            // dengan mouse. Komponen bersama semua dropdown.
+            event.preventDefault(); option.click();
           }
           else if(event.key==='Home'){event.preventDefault();options[0]?.focus();}
           else if(event.key==='End'){event.preventDefault();options[options.length-1]?.focus();}
