@@ -1,3 +1,5 @@
+// v286 Overlay Subathon cek24 tampilan saja: nilai sah
+// tidak merah, Tes selebar asli, Kontrol sama asli.
 // v285 Bantuan menit Subathon: pengaturan tetap detik,
 // petunjuk kecil menyebut setara menitnya.
 // v284 Overlay Subathon cek23 tampilan saja: kartu
@@ -1695,8 +1697,10 @@ function subathonPreviewHtml(draft={},language='id',
     {timerAttr:'data-subathon-preview-timer'})
     .replace('class="subathon-card',
       'aria-hidden="true" class="subathon-card subathon-preview-card'
-      +((!on&&!onTersimpan)||(bedaNyala&&on)
-        ?' subathon-preview-off':'')
+      // v286 Belum tampil diabukan semua, termasuk
+      // draft nyala tidak sah (tersimpan mati):
+      // yang tidak sah tidak lebih terang dari sah.
+      +(!onTersimpan?' subathon-preview-off':'')
       +(!sah?' subathon-preview-invalid':''));
   // v268 Kepala/stage/catatan pratinjau satu token lebar
   // CSS mengikuti kartu (web/HP, Kartu/Tulisan saja sama).
@@ -15026,7 +15030,13 @@ function tandaiLewatBatas(input,paksa=null){
       // v284 Manual Kontrol: nilai kini sah (mis. 8.640
       // sesudah ketik 86401 ditolak) tidak merah; pesan
       // Maksimal saja yang memberi tahu batasnya.
-      if(input.name==='subathonSeconds'){
+      // v286 Sama untuk panel Subathon: sisipan lewat
+      // batas ditolak, nilai tampil yang sah (mis.
+      // 99.999 dari ketik 999999, atau 3.600 tersimpan
+      // sesudah tempel lewat batas) tidak merah.
+      if(input.name==='subathonSeconds'
+          ||input.name==='subathonCalc'
+          ||input.closest?.('.subathon-form')){
         input.removeAttribute('aria-invalid');
         input.classList.remove('input-tidak-sah');
         delete input.dataset.lewatBatas;
@@ -15186,6 +15196,27 @@ function pasangBatasKerasKolom(){
     if(input?.dataset&&(input.dataset.batasHuruf
         ||input.dataset.batasAngka))
       input._nilaiSebelumBatas=input.value;
+  });
+  // v286 Panel Subathon: pesan Maksimal sisipan yang
+  // ditolak dibersihkan saat pindah kolom bila nilai
+  // tampil sah, tidak basi merah sesudah blur.
+  document.addEventListener('focusout',event=>{
+    const input=event.target;
+    if(!input?.dataset||input.dataset.batasPaksa!=='1')
+      return;
+    if(input.name!=='subathonCalc'
+        &&!input.closest?.('.subathon-form')) return;
+    if(kolomLewatBatas(input)) return;
+    delete input.dataset.batasPaksa;
+    input.removeAttribute('aria-invalid');
+    input.classList.remove('input-tidak-sah');
+    const wadah=input.closest('label')||input.parentElement;
+    const statis=wadah?.querySelector('[data-static-error]');
+    if(statis&&/^Maksimal |^Max /.test(statis.textContent)){
+      statis.textContent=''; statis.hidden=true;
+      const petunjuk=wadah.querySelector('.field-hint');
+      if(petunjuk) petunjuk.hidden=false;
+    }
   });
 }
 function bind(){
@@ -15728,22 +15759,33 @@ function bind(){
       // sama: format ulang dari digitnya jadi 10.000.
       // Huruf/koma tetap ditandai, tidak jadi nominal lain.
       const manualSubathon=input.name==='subathonSeconds';
+      // v286 Tempel Subathon ber-spasi tepi (" 300 ")
+      // dibaca angkanya saja, tidak merah tanpa alasan.
+      const subathonKolom=manualSubathon
+        ||input.name==='subathonCalc'
+        ||!!input.closest('.subathon-form');
+      const mentahBersih=subathonKolom?mentah.trim():mentah;
       if(enSubathon
-          ?(!/^[0-9,]*$/.test(mentah)
-            ||(mentah.includes(',')
-              &&!/^\d[0-9,]*\d$/.test(mentah)
-              &&!/^\d,$/.test(mentah)))
-          :(!/^[0-9.]*$/.test(mentah)
-            ||(mentah.includes('.')
-              &&!/^\d[0-9.]*\d$/.test(mentah)
-              &&!/^\d\.$/.test(mentah)))){
+          ?(!/^[0-9,]*$/.test(mentahBersih)
+            ||(mentahBersih.includes(',')
+              &&!/^\d[0-9,]*\d$/.test(mentahBersih)
+              &&!/^\d,$/.test(mentahBersih)))
+          :(!/^[0-9.]*$/.test(mentahBersih)
+            ||(mentahBersih.includes('.')
+              &&!/^\d[0-9.]*\d$/.test(mentahBersih)
+              &&!/^\d\.$/.test(mentahBersih)))){
         input.setAttribute('aria-invalid','true');
         input.classList.add('input-tidak-sah');
         if(manualSubathon){
           const err=input.closest('label')
             ?.querySelector('[data-subathon-manual-error]');
-          if(err){ err.textContent=validateSubathonManual(
-            mentah,loadStore().account.language).reason;
+          const validManual=validateSubathonManual(
+            mentahBersih,loadStore().account.language);
+          if(err){ err.textContent=validManual.ok
+              ?(loadStore().account.language==='en'
+                ?'Seconds must be a whole number, at least 1.'
+                :'Detik harus angka bulat, minimal 1.')
+              :validManual.reason;
             err.hidden=false; }
           const petunjukManual=input.closest('label')
             ?.querySelector('[data-subathon-manual-hint]');
@@ -15755,17 +15797,33 @@ function bind(){
       const digitSebelum=mentah.slice(0,posisi)
         .replace(/[^0-9]/g,'').length;
       // v283 Nilai lama sah sesudah sisipan ditolak:
-      // tanda merah + pesan Maksimal tetap sampai
-      // ketikan sah berikutnya membersihkannya.
-      if(input.dataset.batasPaksa!=='1'||manualSubathon){
+      // pesan Maksimal tetap sampai ketikan sah
+      // berikutnya membersihkannya. v286 Kolom
+      // Subathon nilai sahnya tidak merah sama sekali.
+      const digits=mentahBersih.replace(/[^0-9]/g,'');
+      if(input.dataset.batasPaksa!=='1'||subathonKolom){
         input.removeAttribute('aria-invalid');
         input.classList.remove('input-tidak-sah');
-        if(manualSubathon){
+        if(subathonKolom&&input.dataset.batasPaksa==='1'){
           delete input.dataset.batasPaksa;
+          const statis=input.closest('label')
+            ?.querySelector('[data-static-error]');
+          if(statis&&/^Maksimal |^Max /.test(
+              statis.textContent)){
+            statis.textContent=''; statis.hidden=true;
+            const petunjuk=input.closest('label')
+              ?.querySelector('.field-hint');
+            if(petunjuk) petunjuk.hidden=false;
+          }
+        }
+        if(manualSubathon){
           const err=input.closest('label')
             ?.querySelector('[data-subathon-manual-error]');
+          // v286 Manual dinilai dari digit yang tampil
+          // (tempel 1.00 tampil 100 sah, tidak merah
+          // dengan alasan format mentahnya).
           const validManual=validateSubathonManual(
-            mentah,loadStore().account.language);
+            digits,loadStore().account.language);
           if(err){
             err.textContent=validManual.ok?'':validManual.reason;
             err.hidden=validManual.ok;
@@ -15776,7 +15834,6 @@ function bind(){
           }
         }
       }
-      const digits=mentah.replace(/[^0-9]/g,'');
       input.value=digits?angkaRibuan(digits,enSubathon?'en':'id'):'';
       // v285 Bantuan menit manual mengikuti angka kini.
       if(manualSubathon) perbaruiBantuanManualSubathon(input);
@@ -17152,17 +17209,21 @@ function bind(){
         // Maksimal di kolomnya jangan dihapus perbarui
         // draft (nilai lama memang sah, mis. 0 = tanpa
         // maksimal), nanti penolakan terlihat diam-diam.
+        // v286 Nilai sah itu tidak merah; merah hanya
+        // bila kolomnya memang salah.
         const batasPaksa=input?.dataset.batasPaksa==='1';
         if(input){
-          input.classList.toggle('input-tidak-sah',
-            !!salah||batasPaksa);
-          if(salah||batasPaksa)
+          input.classList.toggle('input-tidak-sah',!!salah);
+          if(salah)
             input.setAttribute('aria-invalid','true');
           else input.removeAttribute('aria-invalid');
         }
-        if(errorEl&&!batasPaksa){
-          setTeksEl(errorEl,salah?salah.reason:'');
-          errorEl.hidden=!salah;
+        if(errorEl&&salah){
+          setTeksEl(errorEl,salah.reason);
+          errorEl.hidden=false;
+        }else if(errorEl&&!batasPaksa){
+          setTeksEl(errorEl,'');
+          errorEl.hidden=true;
         }
         const petunjuk=input?.closest('label')
           ?.querySelector('.field-hint');
@@ -17188,18 +17249,23 @@ function bind(){
           &&dukungan<=10000000&&dukungan%500===0;
         const calcBatasPaksa=
           calcInput.dataset.batasPaksa==='1';
+        // v286 Kalkulator sah tidak merah hanya karena
+        // sisipan lewat batas ditolak.
         calcInput.classList.toggle('input-tidak-sah',
-          !dukunganSah||calcBatasPaksa);
-        if(dukunganSah&&!calcBatasPaksa)
+          !dukunganSah);
+        if(dukunganSah)
           calcInput.removeAttribute('aria-invalid');
         else calcInput.setAttribute('aria-invalid','true');
         const calcError=form.querySelector(
           '[data-subathon-calc-error]');
-        if(calcError&&!calcBatasPaksa){
-          setTeksEl(calcError,dukunganSah?'':(en
+        if(calcError&&!dukunganSah){
+          setTeksEl(calcError,en
             ?'Use Rp500–Rp10,000,000, in Rp500 steps.'
-            :'Pakai Rp500–Rp10.000.000, kelipatan Rp500.'));
-          calcError.hidden=dukunganSah;
+            :'Pakai Rp500–Rp10.000.000, kelipatan Rp500.');
+          calcError.hidden=false;
+        }else if(calcError&&!calcBatasPaksa){
+          setTeksEl(calcError,'');
+          calcError.hidden=true;
         }
         const berubahCalc=['enabled','ruleAmount',
           'ruleSeconds','maxAddedSeconds'].some(
