@@ -133,7 +133,7 @@ body.overlay-mode .wrap{max-width:none;padding:0}
 .media-frame iframe{width:100%;height:100%;border:0;display:block}
 .media-fallback{flex-direction:column;gap:10px;font-size:44px}
 .media-fallback span{font-size:16px;font-weight:700;padding:0 20px;overflow-wrap:anywhere}
-.control-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.control-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
 .control-btn{border:1px solid #cbd5e1;border-radius:16px;padding:18px 10px;background:#fff;color:var(--ink);font-size:16px;font-weight:900;cursor:pointer}
 .control-btn:hover{border-color:#fdba74;background:var(--soft)}
 .control-btn.big{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -7518,4 +7518,48 @@ button.profil-foto-kepala{border:0;padding:0;background:none;
   .bukti-ceklis{border-color:CanvasText}
   .bukti-ceklis-tanda{border:1.5px solid CanvasText;
     background:Canvas;color:CanvasText}
+}
+
+/* v314 Alur gift langkah per langkah */
+.alur-langkah{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px;padding:0;width:100%}
+.alur-langkah li{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;color:var(--muted,#667085);font-size:12px;line-height:1.25;min-width:0}
+.alur-langkah li b{display:block;width:100%;text-align:center}
+.alur-langkah li span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line,#e5e7eb);font-weight:800;background:var(--card,#fff)}
+.alur-langkah li b{font-weight:600}
+.alur-langkah li.aktif{color:var(--accent-dark,#c2410c)}
+.alur-langkah li.aktif span{background:#f97316;border-color:#f97316;color:#fff}
+.alur-langkah li.selesai{color:var(--text,#111827)}
+.alur-langkah li.selesai span{background:#ffedd5;border-color:#f97316;color:#c2410c}
+.alur-tombol{display:flex;gap:10px;margin:14px 0 0}
+.alur-tombol .btn{flex:1}
+.alur-qr{margin:10px 0;padding:12px}
+.alur-qr svg{width:min(260px,100%)}
+.gift-link [data-langkah][hidden]{display:none}
+:root[data-theme="gelap"] .alur-langkah li{color:#a8b3c7}
+:root[data-theme="gelap"] .alur-langkah li.aktif{color:#fdba74}
+:root[data-theme="gelap"] .alur-langkah li.selesai{color:#e5e7eb}
+:root[data-theme="gelap"] .alur-langkah li span{background:#111c30;border-color:#2b3d5c}
+:root[data-theme="gelap"] .alur-langkah li.aktif span{background:#f97316;border-color:#f97316;color:#fff}
+@media (forced-colors:active){.alur-langkah li.aktif span{border-color:Highlight;background:Highlight;color:HighlightText}}
+
+/* v314 halaman gift penonton tanpa panel sidebar kosong:
+   isi di tengah, logo secukupnya di atas. */
+body.gift-mode .sidebar,body.gift-mode .footer{display:none}
+body.gift-mode .shell{display:block}
+body.gift-mode .content{padding:0}
+body.gift-mode .wrap{width:min(720px,100%);max-width:720px;margin:0 auto;padding:28px 24px 48px}
+.gift-brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:900;letter-spacing:-.02em;color:var(--ink);margin:0 0 16px}
+@media(max-width:700px){body.gift-mode .wrap{padding:20px 14px 36px}}
+
+/* v314 kolom alur gift persis halaman streamer:
+   web kartu 720 isi padding32, HP kartu penuh isi18. */
+body.gift-mode .wrap{width:min(768px,100%);max-width:768px;padding:36px 24px 48px}
+body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 28px;border-radius:22px}
+@media(max-width:760px){
+  body.gift-mode .wrap{width:100%;max-width:none;padding:0}
+  body.gift-mode .gift-brand{padding:20px 18px 0;margin:0 0 12px}
+  body.gift-mode .wrap{display:flex;flex-direction:column;min-height:100dvh}
+  body.gift-mode .wrap>.label{margin-left:18px;margin-right:18px;width:fit-content}
+  body.gift-mode .card{flex:1}
+  body.gift-mode .card{max-width:none;min-height:0;padding:20px 18px 24px;border:0;border-radius:0;box-shadow:none}
 }
