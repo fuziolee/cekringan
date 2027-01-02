@@ -1,3 +1,5 @@
+// v311 Scroll Kontrol HP: wadah gift besar dan antrean
+// tidak menahan geseran jari, halaman lanjut sampai bawah.
 // v310 Tampilan Bahasa Profil: baris pil 56px sama
 // baris menu lain, pil tetap mudah dipencet.
 // v309 Kepala Profil: nama kosong Belum diisi bukan
@@ -20653,6 +20655,17 @@ function perbaruiPetunjukGeser(){
       +gap*2+56;
     wadah.style.maxHeight=tinggi+'px';
   });
+  // v311 Wadah gift besar/antrean hanya scroll sendiri
+  // bila isinya meluber. Tidak meluber: overflow dimatikan
+  // supaya geseran jari langsung menggeser halaman, tidak
+  // berhenti di tengah wadah. Meluber pun overscroll
+  // diteruskan ke halaman sesudah wadah mentok (CSS).
+  document.querySelectorAll(
+    '.kontrol-held-scroll,.kontrol-queue-scroll')
+    .forEach(wadah=>{
+      wadah.classList.toggle('tidak-meluber',
+        wadah.scrollHeight<=wadah.clientHeight+1);
+    });
   document.querySelectorAll('[data-scroll-hint]').forEach(hint=>{
     const wadah=hint.previousElementSibling;
     if(!wadah) return;
