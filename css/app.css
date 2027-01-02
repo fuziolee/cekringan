@@ -7499,7 +7499,6 @@ button.profil-foto-kepala{border:0;padding:0;background:none;
    silang merah, bukan teks OCR mentah. Hanya Langganan. */
 .bukti-ceklis{margin:10px 0;border:1px solid var(--line,#e5e7eb);
   border-radius:12px;padding:12px 14px}
-.bukti-ceklis-judul{margin:0 0 8px;font-weight:700}
 .bukti-ceklis ul{list-style:none;margin:0;padding:0;
   display:grid;gap:7px}
 .bukti-ceklis li{display:flex;align-items:center;gap:10px;
@@ -7596,10 +7595,6 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
 .langganan-alamat code{font:600 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
   overflow-wrap:anywhere;word-break:break-word}
 .langganan-salin,.langganan-simpan-qr{margin-top:10px}
-.langganan-menunggu{display:flex;gap:10px;align-items:flex-start}
-.langganan-menunggu-titik{width:12px;height:12px;flex:0 0 12px;margin-top:4px;border-radius:50%;background:#f97316;animation:langganan-menunggu 1.2s ease-in-out infinite}
-@keyframes langganan-menunggu{0%,100%{opacity:1}50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.langganan-menunggu-titik{animation:none}}
 :root[data-theme="gelap"] .langganan-pilihan-kartu{background:#111c30;
   border-color:#2b3d5c;color:#eef3fb}
 :root[data-theme="gelap"] .langganan-pilihan-kartu span,
