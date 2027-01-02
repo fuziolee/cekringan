@@ -1,8 +1,7 @@
-// v325 Kode tampil langkah 2 sebelum upload bukti /
-// menunggu kripto, penonton menyalinnya dulu. Bukti/
-// pembayaran cocok gift langsung masuk antrean.
-// Akses kode dari halaman streamer melanjutkan gift
-// yang belum selesai atau memeriksa statusnya.
+// v326 Kolom kode gift kecil satu baris di atas
+// halaman streamer: Sudah bayar? Akses kode, diklik
+// baru kolom + tombol terbuka. Kode tampil langkah 2,
+// bukti/pembayaran cocok gift langsung masuk antrean.
 // Email gift tidak dikirim. Salin alamat/jumlah
 // kripto hanya langkah 1, gift dan langganan.
 const $ = (s, el=document) => el.querySelector(s);
@@ -9488,11 +9487,13 @@ const pages = {
         const jedaTeks=info.pausedByVideo?(enQ?'cannot be estimated yet (song paused while a video plays)':'belum bisa diperkirakan (video diputar)'):info.paused?(tab.id==='lagu'?(enQ?'unknown (song paused)':'belum bisa diperkirakan (lagu dijeda)'):(enQ?'unknown (queue paused)' :'belum bisa diperkirakan (antrean dijeda)')):formatPerkiraanTunggu(info.estimatedWaitSeconds,store.account?.language);
         return enQ?`<p class="streamer-queue">${tab.id==='lagu'?'Song queue':'Main queue'} <b>${info.waitingCount} ${tab.id==='lagu'?(info.waitingCount===1?'song':'songs'):(info.waitingCount===1?'gift':'gifts')} waiting</b>${info.playing?' · <b>1 now playing</b>':''}${info.heldCount?` · <b>${info.heldCount} large ${info.heldCount===1?'gift':'gifts'} held</b>`:''}${info.unpaidCount?` · ${info.unpaidCount} unpaid ${info.unpaidCount===1?'link':'links'}`:''}${info.paidReservedCount?` · ${info.paidReservedCount} paid ${info.paidReservedCount===1?'gift':'gifts'} not in yet`:''} · estimated wait <b>${jedaTeks}</b>${cekAntrean.closed?' · <b>gifts temporarily closed</b>':penuh?' · <b>full</b>':''}.</p>`
         :`<p class="streamer-queue">${tab.id==='lagu'?'Antrean lagu':'Antrean utama'} <b>${info.waitingCount} ${tab.id==='lagu'?'lagu':'gift'} menunggu</b>${info.playing?` · <b>1 ${tab.id==='lagu'?'lagu':'gift'} sedang diputar</b>`:''}${info.heldCount?` · <b>${info.heldCount} gift besar ditahan</b>`:''}${info.unpaidCount?` · ${info.unpaidCount} link belum dibayar`:''}${info.paidReservedCount?` · ${info.paidReservedCount} gift terbayar belum masuk`:''} · perkiraan tunggu <b>${jedaTeks}</b>${cekAntrean.closed?' · <b>gift ditutup sementara</b>':penuh?' · <b>penuh</b>':''}.</p>`; })()}
-      <form class="streamer-kode" novalidate>
-        <label>${store.account.language==='en'?'Gift code':'Kode gift'}<span class="streamer-kode-baris"><input name="kodeGift" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${store.account.language==='en'?'Example: AB12CD34':'Contoh: AB12CD34'}"><button class="btn" type="submit">${store.account.language==='en'?'Access code':'Akses kode'}</button></span></label>
-        <p class="hint">${store.account.language==='en'?'Page closed after paying? Enter the code you copied to return to step 2 and upload proof again, or wait for crypto payment.':'Halaman tertutup sesudah bayar? Masukkan kode yang kamu salin untuk kembali ke langkah 2 upload bukti lagi, atau menunggu pembayaran kripto.'}</p>
-        <div class="form-result"></div>
-      </form>
+      <details class="streamer-kode">
+        <summary>${store.account.language==='en'?'Already paid? Access code':'Sudah bayar? Akses kode'}</summary>
+        <form class="streamer-kode-form" novalidate>
+          <label>${store.account.language==='en'?'Gift code':'Kode gift'}<span class="streamer-kode-baris"><input name="kodeGift" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB12CD34"><button class="btn" type="submit">${store.account.language==='en'?'Access code':'Akses kode'}</button></span></label>
+          <div class="form-result"></div>
+        </form>
+      </details>
       ${langgananAktif?`<div class="tabs" role="tablist" aria-label="${store.account.language==='en'?'Gift type':'Jenis gift'}" style="grid-template-columns:repeat(${tabTampil.length},1fr)">${tabTampil.map(t=>`<button type="button" class="tab ${t.id===activeTab?'on':''}" data-tab="${t.id}">${store.account.language==='en'?(t.id==='teks'?'Message':t.id==='lagu'?'Song':'Video'):t.label}</button>`).join('')}</div>
       <p class="streamer-rule">${tab.paymentMethod==='kripto'
         ?`${store.account.language==='en'?'Pay':'Bayar'} ${esc(tab.cryptoLabel)} · ${store.account.language==='en'?'token amount, not rupiah':'nominal token, bukan rupiah'} · ${tab.id==='teks'
@@ -20965,7 +20966,7 @@ function bind(){
       return;
     }
     delete form.dataset.simpanDikonfirmasi;
-    if(form.classList.contains('streamer-kode')){
+    if(form.classList.contains('streamer-kode-form')){
       const store=loadStore();
       const data=new FormData(form);
       const akses=aksesKodeGift(store,data.get('kodeGift'),
