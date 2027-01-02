@@ -7849,3 +7849,13 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
 .wallet-form .profil-foto-baris{margin-bottom:0}
 .wallet-form .dompet-penerima-panel>.hint{margin:10px 0 0}
 .wallet-form .profil-unggah .field-error{margin-top:-2px}
+
+/* v333 Baris penerima Dompet rapi: tanda > dihapus,
+   toggle dan simbol hapus sejajar tengah, jarak dan
+   tepi kanan rapi. Label toggle tidak kena margin
+   kolom wallet-form yang membuatnya turun. */
+.dompet-penerima{padding:4px 4px 4px 14px}
+.dompet-penerima-kepala{gap:10px}
+.dompet-penerima-buka{justify-content:flex-start}
+.wallet-form label.dompet-aktif{margin:0;height:40px}
+.dompet-hapus{margin:0}
