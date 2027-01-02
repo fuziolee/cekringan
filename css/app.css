@@ -1,4 +1,4 @@
-/* Cekringan v325 — Kode gift salin + akses halaman streamer, tanpa email gift. */
+/* Cekringan v326 — Kode gift kecil satu baris di atas halaman streamer. */
 /* Cekringan v323 — Dompet gift cek4: QRIS Indonesia, nama penerima QR, QR buat ulang, token jelas. */
 /* Cekringan v276 — Overlay Subathon cek15 tampilan. */
 /* Cekringan v275 — Overlay Subathon cek14 tampilan. */
@@ -804,8 +804,8 @@ body.auth-mode .wrap,body.streamer-mode .wrap{width:min(768px,100%);max-width:76
 .streamer-card .check{display:flex;align-items:flex-start;gap:11px;margin-top:24px;font-size:14.5px;line-height:1.55;color:#344054;font-weight:500}
 :root[data-theme="gelap"] .streamer-card .check{color:#dbe5f3}
 .streamer-card .check input[type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 20px;margin:2px 0 0;padding:0}
-.streamer-card .gift-form>p{margin:26px 0 0}
-.streamer-card .gift-form>p .btn{width:100%;min-height:54px;font-size:16.5px}
+.streamer-card .gift-form fieldset>p{margin:26px 0 0}
+.streamer-card .gift-form fieldset>p .btn{width:100%;min-height:54px;font-size:16.5px}
 @media(max-width:760px){
   body.auth-mode .wrap,body.streamer-mode .wrap{width:100%;max-width:none;padding:0}
   .auth-shell-sama,.page-shell{max-width:none}
@@ -813,7 +813,7 @@ body.auth-mode .wrap,body.streamer-mode .wrap{width:min(768px,100%);max-width:76
   .auth-card-head{padding:20px 22px}
   .auth-card-body{padding:28px 22px 36px}
 }
-.streamer-card .gift-form>p{max-width:none}
+.streamer-card .gift-form fieldset>p{max-width:none}
 .streamer-card .gift-form label.check{font-weight:500}
 .streamer-card-head{justify-content:space-between;gap:16px}
 .streamer-brand{display:flex;align-items:center;gap:10px;min-width:0}
@@ -851,8 +851,8 @@ body.auth-mode .wrap,body.streamer-mode .wrap{width:min(768px,100%);max-width:76
 .streamer-card .slider{height:24px;margin-top:8px}
 .streamer-card .toggle-row{margin-top:10px}
 .streamer-card .check{margin-top:14px}
-.streamer-card .gift-form>p{margin-top:16px}
-.streamer-card .gift-form>p .btn{min-height:50px}
+.streamer-card .gift-form fieldset>p{margin-top:16px}
+.streamer-card .gift-form fieldset>p .btn{min-height:50px}
 @media(max-width:760px){
   .streamer-card .auth-card-body{padding:20px 18px 24px}
 }
@@ -908,7 +908,7 @@ textarea{resize:none;max-width:100%}
 /* v33 halaman streamer: tombol geser dan hitungan di bawahnya rapat.
    Akar jarak lebar: min-height:48px kolom umum membuat kotak slider
    48px (rel di tengah, ruang kosong atas-bawah), dan margin hitungan
-   tertimpa aturan .gift-form>p (16px). Keduanya dimatikan khusus
+   tertimpa aturan .gift-form fieldset>p (16px). Keduanya dimatikan khusus
    slider + hitungannya, selector lebih khusus dari aturan penimpa. */
 .streamer-card .gift-form input.slider{display:block;height:24px;min-height:0;margin:2px 0 0}
 
@@ -7677,20 +7677,27 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
   :root[data-theme="gelap"] .gift-link .gift-aksi{background:#111c30;border-color:#2b3d5c}
 }
 
-/* v325 Kode gift: akses dari halaman streamer + salin kode. */
-.streamer-kode{margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px 14px}
+/* v326 Kode gift kecil satu baris di atas halaman
+   streamer, diklik baru kolom + tombol terbuka. */
+.streamer-kode{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px}
+.streamer-kode summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:0 14px;font-size:14px;font-weight:700;color:#9a3412;cursor:pointer;list-style:none}
+.streamer-kode summary::-webkit-details-marker{display:none}
+.streamer-kode summary::after{content:"›";font-size:22px;line-height:1;color:#f97316;transition:transform .15s ease}
+.streamer-kode[open] summary::after{transform:rotate(90deg)}
+.streamer-kode summary:focus-visible{outline:2px solid #f97316;outline-offset:-2px;border-radius:12px}
+.streamer-kode-form{padding:2px 14px 12px}
 .streamer-kode label{display:block;font-size:14px;font-weight:700;color:#1d2939}
-.streamer-kode-baris{display:flex;gap:10px;margin-top:7px}
-.streamer-kode input{flex:1;min-width:0;height:50px;border:1px solid #d0d7e4;border-radius:12px;background:#fff;padding:0 16px;font-size:16px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
-.streamer-kode .btn{min-height:50px;white-space:nowrap}
-.streamer-kode .hint{margin:7px 0 0}
+.streamer-kode-baris{display:flex;gap:10px;margin-top:5px}
+.streamer-kode input{flex:1;min-width:0;height:46px;border:1px solid #d0d7e4;border-radius:12px;background:#fff;padding:0 14px;font-size:16px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.streamer-kode .btn{min-height:46px;white-space:nowrap}
 .streamer-kode .form-result:empty{display:none}
 .streamer-kode .form-result p{margin:8px 0 0}
 :root[data-theme="gelap"] .streamer-kode{background:#2a1608;border-color:#7c3f16}
+:root[data-theme="gelap"] .streamer-kode summary{color:#fdba74}
 :root[data-theme="gelap"] .streamer-kode label{color:#fde8d7}
 :root[data-theme="gelap"] .streamer-kode input{background:#0a1128;border-color:#2b3d5c;color:#eef3fb}
 .kode-gift-kotak{margin:14px 0}
 .kode-gift-kotak .unique-code{margin:0 0 10px;padding:16px 12px;font-size:34px}
 .kode-gift-kotak .alur-tombol{margin:0}
 .kode-gift-kotak .btn{width:100%;min-height:50px}
-@media(max-width:520px){.streamer-kode-baris{flex-direction:column}.streamer-kode .btn{width:100%}.kode-gift-kotak .unique-code{font-size:30px}}
+@media(max-width:520px){.kode-gift-kotak .unique-code{font-size:30px}}
