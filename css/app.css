@@ -7492,3 +7492,30 @@ button.profil-foto-kepala{border:0;padding:0;background:none;
   overscroll-behavior:auto;touch-action:pan-y}
 .kontrol-held-scroll.tidak-meluber,
 .kontrol-queue-scroll.tidak-meluber{overflow-y:hidden}
+
+
+/* v312 Hasil pemeriksaan bukti Langganan tampil ceklis
+   satu per satu: cocok ceklis oranye, tidak cocok
+   silang merah, bukan teks OCR mentah. Hanya Langganan. */
+.bukti-ceklis{margin:10px 0;border:1px solid var(--line,#e5e7eb);
+  border-radius:12px;padding:12px 14px}
+.bukti-ceklis-judul{margin:0 0 8px;font-weight:700}
+.bukti-ceklis ul{list-style:none;margin:0;padding:0;
+  display:grid;gap:7px}
+.bukti-ceklis li{display:flex;align-items:center;gap:10px;
+  min-height:24px;line-height:1.35}
+.bukti-ceklis-tanda{width:20px;height:20px;flex:0 0 20px;
+  border-radius:50%;display:grid;place-items:center;color:#fff}
+.bukti-ceklis-tanda svg{width:12px;height:12px;display:block}
+.bukti-ceklis li.cocok .bukti-ceklis-tanda{background:#f97316}
+.bukti-ceklis li.tidak-cocok .bukti-ceklis-tanda{background:#d92d20}
+.bukti-ceklis li.tidak-cocok .bukti-ceklis-teks{color:#b42318;
+  font-weight:600}
+:root[data-theme="gelap"] .bukti-ceklis{border-color:#2b3d5c}
+:root[data-theme="gelap"] .bukti-ceklis li.tidak-cocok
+  .bukti-ceklis-teks{color:#fda29b}
+@media(forced-colors:active){
+  .bukti-ceklis{border-color:CanvasText}
+  .bukti-ceklis-tanda{border:1.5px solid CanvasText;
+    background:Canvas;color:CanvasText}
+}
