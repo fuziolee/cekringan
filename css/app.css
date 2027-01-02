@@ -7239,9 +7239,9 @@ body.pendukung-mode .wrap,body.profil-mode .wrap{
    Overlay/Kontrol di semua lebar. */
 .profil-ole>.profil-kembali{width:100%;margin:0;
   padding:2px 19px 0;box-sizing:border-box}
-.profil-kembali a{display:inline-flex;align-items:center;gap:6px;
+.profil-kembali a,.profil-kembali button{display:inline-flex;align-items:center;gap:6px;
   min-height:28px;max-width:100%}
-.profil-kembali a:focus-visible{outline:3px solid rgba(249,115,22,.45);
+.profil-kembali a:focus-visible,.profil-kembali button:focus-visible{outline:3px solid rgba(249,115,22,.45);
   outline-offset:2px;border-radius:6px}
 .profil-kembali-panah{flex:0 0 10px;width:10px;text-align:center;
   font-size:22px;line-height:1}
@@ -7708,18 +7708,18 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
    44px, panah + teks satu baris. Satu helper kembali()
    dipakai Akun, Langganan, Pengaturan, Nama halaman,
    Nama streamer, Dompet, Email, Kata sandi. */
-.profil-kembali a.btn{gap:6px;min-height:44px;padding:0 16px;
+.profil-kembali a.btn,.profil-kembali button.btn{gap:6px;min-height:44px;padding:0 16px;
   color:#ea580c;font-weight:700;border-radius:12px}
-.profil-kembali a.btn:hover{color:#c2410c;border-color:#fdba74;
+.profil-kembali a.btn:hover,.profil-kembali button.btn:hover{color:#c2410c;border-color:#fdba74;
   background:#fff7ed}
-.profil-kembali a.btn:focus-visible{outline:3px solid rgba(249,115,22,.45);
+.profil-kembali a.btn:focus-visible,.profil-kembali button.btn:focus-visible{outline:3px solid rgba(249,115,22,.45);
   outline-offset:2px}
-:root[data-theme="gelap"] .profil-kembali a.btn{color:#fdba74}
-:root[data-theme="gelap"] .profil-kembali a.btn:hover{color:#fed7aa;
+:root[data-theme="gelap"] .profil-kembali a.btn,:root[data-theme="gelap"] .profil-kembali button.btn{color:#fdba74}
+:root[data-theme="gelap"] .profil-kembali a.btn:hover,:root[data-theme="gelap"] .profil-kembali button.btn:hover{color:#fed7aa;
   border-color:#7c3f16;background:#2a1608}
 @media(forced-colors:active){
-  .profil-kembali a.btn{color:CanvasText;border-color:CanvasText}
-  .profil-kembali a.btn:focus-visible{outline:2px solid Highlight}
+  .profil-kembali a.btn,.profil-kembali button.btn{color:CanvasText;border-color:CanvasText}
+  .profil-kembali a.btn:focus-visible,.profil-kembali button.btn:focus-visible{outline:2px solid Highlight}
 }
 /* v327 koreksi: di web tepi kiri tombol Kembali persis
    selaras tepi kiri kartu isi di bawahnya, tidak masuk
@@ -7768,3 +7768,65 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
   .profil-aturan li.ok,.profil-aturan li.tidak{color:CanvasText}
   .profil-aturan .auth-rule-mark{forced-color-adjust:none}
 }
+
+/* v330 Beberapa penerima Dompet bersamaan + penonton
+   memilih metode bayar sebelum Ambil link gift. */
+.dompet-penerima{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.dompet-penerima-kepala{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.dompet-penerima-kepala b{font-size:16px;color:var(--ink)}
+.dompet-hapus{color:#b91c1c}
+.dompet-tambah{margin-top:14px}
+.dompet-tambah-tombol{width:100%;justify-content:center;min-height:48px}
+.dompet-tambah-pilihan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.dompet-tambah-pilihan[hidden]{display:none}
+.dompet-tambah-pilihan button{min-height:46px;padding:8px 6px;border:1px solid var(--line);border-radius:11px;background:var(--card,#fff);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.dompet-tambah-pilihan button:hover,.dompet-tambah-pilihan button:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:480px){.dompet-tambah-pilihan{grid-template-columns:1fr}}
+.metode-bayar{margin:0 0 14px}
+.metode-bayar-label{display:block;font-weight:700;color:var(--ink);margin-bottom:5px}
+.metode-bayar-pil{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.metode-bayar-tombol{min-height:46px;padding:8px 6px;border:1px solid var(--line);border-radius:11px;background:var(--card,#fff);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.metode-bayar-tombol.on{border-color:var(--accent);background:#fff7ed;color:var(--accent-dark,#c2410c)}
+.metode-bayar-tombol:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-theme="gelap"] .metode-bayar-tombol.on{background:#431407;color:#fdba74}
+@media(forced-colors:active){
+  .metode-bayar-tombol.on{outline:2px solid Highlight}
+}
+
+/* v330 Penerima ringkas: daftar satu baris, isi dibuka
+   di dalam panel, toggle aktif + hapus simbol di luar. */
+.dompet-penerima{padding:6px 10px 6px 14px;margin-top:10px}
+.dompet-penerima-kepala{margin:0;gap:8px;min-height:48px}
+.dompet-penerima-buka{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.dompet-penerima-buka b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dompet-penerima-buka span{color:var(--muted);font-size:22px;line-height:1}
+.dompet-penerima-buka:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.dompet-aktif{display:flex;align-items:center;flex:none;cursor:pointer}
+.dompet-aktif .switch{width:44px;height:24px}
+.dompet-aktif .switch-track::after{top:3px;left:3px;width:18px;height:18px}
+.dompet-aktif .switch input:checked+.switch-track::after{transform:translateX(20px)}
+.dompet-hapus{flex:none;width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:none;color:#b91c1c;cursor:pointer}
+.dompet-hapus svg{width:20px;height:20px}
+.dompet-hapus:hover,.dompet-hapus:focus-visible{background:#fef2f2;outline:2px solid #b91c1c;outline-offset:1px}
+.dompet-penerima-isi{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.45)}
+.dompet-penerima-isi[hidden]{display:none}
+.dompet-penerima-panel{width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 18px 50px rgba(15,23,42,.25)}
+.dompet-penerima-panel-kepala{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.dompet-penerima-panel-kepala b{font-size:16px;color:var(--ink)}
+.dompet-tutup{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card,#fff);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+:root[data-theme="gelap"] .dompet-hapus{color:#fca5a5}
+:root[data-theme="gelap"] .dompet-hapus:hover,:root[data-theme="gelap"] .dompet-hapus:focus-visible{background:#450a0a}
+
+/* v330 Isi penerima masuk ke dalam halaman Dompet,
+   mengganti daftar, bukan popup mengambang. */
+.dompet-sembunyi{display:none!important}
+.dompet-penerima-isi{position:static;display:block;padding:0;background:none}
+.dompet-penerima-isi[hidden]{display:none}
+.dompet-penerima-panel{width:100%;max-height:none;overflow:visible;background:none;border:0;border-radius:0;padding:4px 0 2px;box-shadow:none}
+.dompet-penerima-panel-kepala{justify-content:flex-start;gap:12px;margin-bottom:12px}
+.dompet-penerima:has(.dompet-penerima-isi:not([hidden])){border:0;padding:0;margin-top:0}
+
+/* v330 Kembali isi penerima di tempat tombol kembali
+   lain, di atas judul Dompet, bukan samping judul
+   penerima. Satu tombol saja berganti tujuan. */
+.profil-kembali[hidden]{display:none}
