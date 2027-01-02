@@ -7574,3 +7574,56 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
 /* v315 jarak tombol Bayar langganan: tombol di luar
    form, jarak atas standar 10px dari garis di atasnya. */
 .profil-langganan>p.profil-simpan{margin-top:10px}
+
+/* v318 Langganan kripto: pilihan QRIS/Kripto dan dua
+   jaringan sama lebar selebar isi, alamat pecah rapi,
+   tombol salin/Simpan QR sejajar. */
+.langganan-pilihan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;margin-top:10px;width:100%}
+.langganan-pilihan-utama{grid-template-columns:repeat(2,minmax(0,1fr))}
+.langganan-pilihan-kartu{display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px;min-height:64px;padding:12px 8px;
+  border:1.5px solid var(--line,#e5e7eb);border-radius:14px;
+  background:var(--card,#fff);color:var(--text,#111827);
+  font:inherit;cursor:pointer;text-align:center}
+.langganan-pilihan-kartu b{font-size:16px;line-height:1.25}
+.langganan-pilihan-kartu span{color:var(--muted,#667085);font-size:13px;line-height:1.3}
+.langganan-pilihan-kartu:hover{border-color:#f97316}
+.langganan-pilihan-kartu:focus-visible{outline:2px solid #f97316;outline-offset:2px}
+.langganan-pilihan-judul{margin-top:14px}
+.langganan-alamat{display:grid;gap:4px;margin:10px 0 0}
+.langganan-alamat span{color:var(--muted,#667085);font-size:13px}
+.langganan-alamat code{font:600 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
+  overflow-wrap:anywhere;word-break:break-word}
+.langganan-salin,.langganan-simpan-qr{margin-top:10px}
+.langganan-menunggu{display:flex;gap:10px;align-items:flex-start}
+.langganan-menunggu-titik{width:12px;height:12px;flex:0 0 12px;margin-top:4px;border-radius:50%;background:#f97316;animation:langganan-menunggu 1.2s ease-in-out infinite}
+@keyframes langganan-menunggu{0%,100%{opacity:1}50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.langganan-menunggu-titik{animation:none}}
+:root[data-theme="gelap"] .langganan-pilihan-kartu{background:#111c30;
+  border-color:#2b3d5c;color:#eef3fb}
+:root[data-theme="gelap"] .langganan-pilihan-kartu span,
+:root[data-theme="gelap"] .langganan-alamat span{color:#a8b3c7}
+@media(max-width:560px){
+  .langganan-pilihan{grid-template-columns:1fr}
+  .langganan-pilihan-utama{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .langganan-pilihan-kartu{min-height:56px}
+}
+@media(forced-colors:active){
+  .langganan-pilihan-kartu{border-color:CanvasText;background:Canvas;color:CanvasText}
+  .langganan-pilihan-kartu span{color:CanvasText}
+}
+
+/* v318 susunan tombol Langganan: akar tombol web hanya
+   setengah lebar adalah p{max-width:70ch}. Khusus kartu
+   Langganan semua tombol selebar isi, berpasangan sama
+   lebar, tepi kiri-kanan selaras kolom. */
+.profil-langganan p{max-width:none}
+.profil-langganan .alur-tombol{width:100%;margin-top:10px}
+.profil-langganan .alur-tombol .btn{flex:1 1 0;min-width:0;width:100%}
+.profil-langganan .profil-simpan{width:100%}
+.profil-langganan .profil-simpan .btn{width:100%}
+.profil-langganan .profil-unggah{display:grid;grid-template-columns:minmax(0,1fr);
+  gap:6px;width:100%}
+.profil-langganan .profil-unggah-tombol{width:100%;justify-content:center}
+.profil-langganan .profil-unggah-nama{text-align:center}
