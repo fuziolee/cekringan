@@ -1,6 +1,6 @@
-// v326 Kolom kode gift kecil satu baris di atas
-// halaman streamer: Sudah bayar? Akses kode, diklik
-// baru kolom + tombol terbuka. Kode tampil langkah 2,
+// v327 Tombol Kembali Profil berkotak di semua isi
+// Profil (Akun, Langganan, Pengaturan, Nama halaman,
+// Nama streamer, Dompet, Email, Kata sandi).
 // bukti/pembayaran cocok gift langsung masuk antrean.
 // Email gift tidak dikirim. Salin alamat/jumlah
 // kripto hanya langkah 1, gift dan langganan.
@@ -9584,7 +9584,7 @@ const pages = {
       </div>
       <div class="form-result profil-foto-hasil"></div>
       </section>`;
-    const kembali=(href,teks)=>`<p class="profil-kembali"><a href="${href}"><span class="profil-kembali-panah" aria-hidden="true">‹</span><span>${teks}</span></a></p>`;
+    const kembali=(href,teks)=>`<p class="profil-kembali"><a class="btn ghost btn-small" href="${href}"><span class="profil-kembali-panah" aria-hidden="true">‹</span><span>${teks}</span></a></p>`;
     // v304 Mode uji hanya akun uji dan terlihat di Profil
     // utama, bukan tersembunyi di Pengaturan. Saat nyala
     // banner di atas sudah menjelaskan, jadi kartu ini
