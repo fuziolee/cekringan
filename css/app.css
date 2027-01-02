@@ -7777,11 +7777,6 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
 .dompet-hapus{color:#b91c1c}
 .dompet-tambah{margin-top:14px}
 .dompet-tambah-tombol{width:100%;justify-content:center;min-height:48px}
-.dompet-tambah-pilihan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.dompet-tambah-pilihan[hidden]{display:none}
-.dompet-tambah-pilihan button{min-height:46px;padding:8px 6px;border:1px solid var(--line);border-radius:11px;background:var(--card,#fff);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
-.dompet-tambah-pilihan button:hover,.dompet-tambah-pilihan button:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:2px}
-@media (max-width:480px){.dompet-tambah-pilihan{grid-template-columns:1fr}}
 .metode-bayar{margin:0 0 14px}
 .metode-bayar-label{display:block;font-weight:700;color:var(--ink);margin-bottom:5px}
 .metode-bayar-pil{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
@@ -7830,3 +7825,27 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
    lain, di atas judul Dompet, bukan samping judul
    penerima. Satu tombol saja berganti tujuan. */
 .profil-kembali[hidden]{display:none}
+/* v331 Tambah penerima langsung di dalam: Jenis
+   penerima dropdown custom di dalam saja. */
+.dompet-tambah-dalam{margin-bottom:12px}
+.dompet-tambah-dalam[hidden]{display:none}
+.dompet-tambah-dalam .dompet-penerima-panel-kepala{margin-bottom:10px}
+.dompet-tambah-dalam label{margin-bottom:0}
+
+/* v331 Kolom Dompet rapat standar: label ke kolom 5px,
+   antar kolom 10px, kolom ke error/hint 4px. Berlaku
+   Tambah penerima dan isi penerima lama, semua jenis. */
+.wallet-form label{margin-top:9px}
+.wallet-form .dompet-tambah-dalam{margin-bottom:9px}
+.wallet-form .dompet-tambah-dalam .dompet-penerima-panel-kepala{margin-bottom:9px}
+.wallet-form .dompet-tambah-dalam label{margin-top:0}
+.wallet-form .dompet-penerima-panel{padding-top:0}
+.wallet-form .dompet-penerima-panel>label:first-child{margin-top:0}
+.wallet-form label .dropdown{margin-top:2px}
+.wallet-form label input:not([type="checkbox"]):not([type="file"]){margin-top:2px}
+.wallet-form .field-hint,.wallet-form .field-error{margin-top:4px}
+.wallet-form .profil-foto-baris{margin-top:10px}
+.wallet-form .dompet-penerima-panel>.profil-foto-baris:first-child{margin-top:0}
+.wallet-form .profil-foto-baris{margin-bottom:0}
+.wallet-form .dompet-penerima-panel>.hint{margin:10px 0 0}
+.wallet-form .profil-unggah .field-error{margin-top:-2px}
