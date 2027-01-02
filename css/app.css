@@ -1,3 +1,4 @@
+/* Cekringan v322 — Dompet QRIS statis, QR sesama jenis, gift QRIS Dompet. */
 /* Cekringan v276 — Overlay Subathon cek15 tampilan. */
 /* Cekringan v275 — Overlay Subathon cek14 tampilan. */
 /* Cekringan v274 — Overlay Subathon cek13. */
@@ -7635,3 +7636,15 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
 .dompet-pratinjau[hidden]{display:none}
 .dompet-pratinjau img,.dompet-pratinjau svg{
   width:min(220px,100%);height:auto;display:block}
+
+/* v322 Gift QR bukan merchant + Kripto: QR gambar
+   tersimpan Dompet utuh di kotak QR, tombol langkah
+   selebar isi berpasangan sama lebar tepi selaras,
+   alamat kripto pecah rapi sama Langganan. */
+.gift-link .alur-tombol{width:100%;margin-top:10px}
+.gift-link .alur-tombol .btn{flex:1 1 0;min-width:0}
+.gift-link p{max-width:none}
+.gift-qr-gambar{width:min(260px,100%);height:auto;display:block}
+.gift-link .langganan-alamat{margin-top:10px}
+.gift-link .hint{margin-top:10px}
+.gift-link>p>.btn,.gift-link [data-langkah="3"]>p>.btn{display:flex;justify-content:center;width:100%}
