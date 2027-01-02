@@ -7626,3 +7626,12 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
   gap:6px;width:100%}
 .profil-langganan .profil-unggah-tombol{width:100%;justify-content:center}
 .profil-langganan .profil-unggah-nama{text-align:center}
+
+/* v321 Dompet: pratinjau QR upload di dalam kolom,
+   gambar QR utuh tidak meluber web/HP. */
+.dompet-pratinjau{display:grid;place-items:center;
+  margin-top:10px;padding:14px;background:#fff;
+  border:1px solid var(--line,#e5e7eb);border-radius:14px}
+.dompet-pratinjau[hidden]{display:none}
+.dompet-pratinjau img,.dompet-pratinjau svg{
+  width:min(220px,100%);height:auto;display:block}
