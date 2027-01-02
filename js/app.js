@@ -9928,7 +9928,7 @@ const pages = {
         }
         return `<div class="dompet-penerima" data-penerima-id="${id}" data-penerima-type="${esc(r.type)}">
         <div class="dompet-penerima-kepala">
-          <button type="button" class="dompet-penerima-buka" data-buka-penerima><b data-judul-penerima>${esc(judulPenerima(r))}</b><span aria-hidden="true">›</span></button>
+          <button type="button" class="dompet-penerima-buka" data-buka-penerima><b data-judul-penerima>${esc(judulPenerima(r))}</b></button>
           <label class="dompet-aktif" aria-label="${T('Aktifkan','Activate')} ${esc(judulPenerima(r))}">${switchHtml('walletActive-'+id,r.active!==false,'data-aktif-penerima')}</label>
           <button type="button" class="dompet-hapus" data-hapus-penerima aria-label="${T('Hapus','Delete')} ${esc(judulPenerima(r))}" title="${T('Hapus','Delete')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg></button>
         </div>
