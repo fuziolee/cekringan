@@ -9415,7 +9415,6 @@ function ceklisBuktiHtml(checks,en,otomatis=false){
   if(!checks||!checks.length) return '';
   const T=(id,enT)=>en?enT:id;
   return `<div class="bukti-ceklis" role="status" aria-label="${otomatis?T('Hasil pemeriksaan otomatis','Automatic check result'):T('Hasil pemeriksaan bukti','Proof check result')}">
-    <p class="bukti-ceklis-judul">${otomatis?T('Hasil pemeriksaan otomatis','Automatic check result'):T('Hasil pemeriksaan bukti','Proof check result')}</p>
     <ul>${checks.map(c=>`<li class="${c.ok?'cocok':'tidak-cocok'}">
       <span class="bukti-ceklis-tanda" aria-hidden="true">${c.ok
         ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></svg>'
@@ -9474,8 +9473,9 @@ function langgananHtml(store){
   // lewat batas bayar QRIS disembunyikan, bukti yang
   // sudah dibayar masih bisa diunggah 2 menit; lewat itu
   // tagihan kedaluwarsa dan tidak bisa dibayar. Upload
-  // bukti wajib; teks dan contoh OCR hanya mode uji,
-  // akun biasa jujur pemeriksaan server belum live.
+  // bukti wajib; teks dan contoh OCR hanya mode uji.
+  // v319 Akun biasa tidak melihat QRIS/alamat kripto
+  // contoh: pembayaran belum asli belum bisa dibayar.
   const st=subscriptionStatus(store);
   const inv=store.subscription.invoice;
   const en=store.account.language==='en';
@@ -9509,10 +9509,10 @@ function langgananHtml(store){
   const ringkasan=`
     <div class="row"><span>${T('Keadaan','Status')}</span><b>${label}</b></div>
     <div class="row"><span>${T('Sampai','Until')}</span><b class="profil-tidak-patah">${sampai}</b></div>
-    ${promoSelamanya?'':`<div class="row"><span>${T('Harga','Price')}</span><b class="profil-tidak-patah">${inv&&inv.method==='kripto'?formatKripto(2,inv.symbol)+T('/bulan','/month'):T('Rp25.000 atau 2 kripto/bulan','Rp25,000 or 2 crypto/month')}</b></div>`}
+    ${promoSelamanya?'':`<div class="row"><span>${T('Harga','Price')}</span><b class="profil-tidak-patah">${store.modeUji&&inv&&inv.method==='kripto'?formatKripto(2,inv.symbol)+T('/bulan','/month'):T('Rp25.000 atau 2 kripto/bulan','Rp25,000 or 2 crypto/month')}</b></div>`}
     <div class="row"><span>${T('Potongan gift','Gift cut')}</span><b>0%</b></div>
-    ${st.peringatan?`<div class="notice"><b>${T('Pengingat:','Reminder:')}</b> ${T('langganan habis dalam seminggu. Perpanjang supaya fitur tidak mati.','your subscription ends within a week. Renew so features stay on.')}</div>`:''}
-    ${!st.aktif?(st.endsAt
+    ${st.peringatan?`<div class="notice"><b>${T('Pengingat:','Reminder:')}</b> ${store.modeUji?T('langganan habis dalam seminggu. Perpanjang supaya fitur tidak mati.','your subscription ends within a week. Renew so features stay on.'):T('langganan habis dalam seminggu.','your subscription ends within a week.')}</div>`:''}
+    ${store.modeUji&&!st.aktif?(st.endsAt
       ?`<div class="notice"><b>${T('Langganan habis dan langsung mati','Subscription expired and switched off')}</b> ${T('tanpa tenggang. Bayar untuk menyalakan lagi.','with no grace period. Pay to turn it back on.')}</div>`
       :`<div class="notice">${T('Bayar Rp25.000 atau 2 kripto untuk menyalakan fitur selama 1 bulan.','Pay Rp25,000 or 2 crypto to turn features on for 1 month.')}</div>`):''}`;
   const kripto=inv?.method==='kripto';
@@ -9522,13 +9522,10 @@ function langgananHtml(store){
   const langkahHtml=!(masaBayar||masaUnggah)?'':`
     ${kepalaLangkah(en,langkahAwal,'Langkah langganan','Subscription steps',null,kripto?namaLangkahKripto:null)}
     <div data-langkah="1" ${langkahAwal===1?'':'hidden'}>
-      <h3 class="page-title">${inv.method==='kripto'?T('Langkah 1 · Bayar kripto','Step 1 · Pay crypto'):T('Langkah 1 · Bayar QRIS','Step 1 · Pay QRIS')}</h3>
-      ${masaBayar?`<div class="notice">${T('Tagihan berlaku','Invoice valid for')} <b class="countdown" data-expires="${inv.expiresAt}">05:00</b> ${T('lagi, sampai jam','more, until')} ${jamBerlaku}. ${kripto
-        ?T('Bayar sebelum habis. Pembayaran masuk terdeteksi otomatis, tanpa upload bukti dan tanpa tempel hash.','Pay before it expires. Incoming payment is detected automatically, with no proof upload and no hash to paste.')
-        :T('Bayar sebelum habis, lalu upload buktinya.','Pay before it expires, then upload the proof.')}</div>`
+      ${masaBayar?`<div class="notice">${T('Tagihan berlaku','Invoice valid for')} <b class="countdown" data-expires="${inv.expiresAt}">05:00</b> ${T('lagi, sampai jam','more, until')} ${jamBerlaku}.</div>`
       :`<div class="notice"><b>${T('Batas bayar sudah lewat. Jangan bayar sekarang.','Payment deadline has passed. Do not pay now.')}</b> ${kripto
-        ?T('Bila sudah membayar sebelum batasnya, pembayaran masuk tetap diperiksa otomatis. Sisa waktu pemeriksaan','If you already paid before the deadline, the incoming payment is still checked automatically. Check time left')
-        :T('Bila sudah membayar sebelum batasnya, upload buktinya. Sisa waktu upload','If you already paid before the deadline, upload the proof. Upload time left')} <b class="countdown" data-expires="${inv.expiresAt+UPLOAD_GRACE}">02:00</b>.</div>`}
+        ?T('Sisa waktu pemeriksaan','Check time left')
+        :T('Sisa waktu upload','Upload time left')} <b class="countdown" data-expires="${inv.expiresAt+UPLOAD_GRACE}">02:00</b>.</div>`}
       ${inv.method==='kripto'?`
       <div class="row"><span>${T('Kripto','Crypto')}</span><b>${esc(inv.cryptoLabel)}</b></div>
       <div class="row"><span>${T('Langganan 1 bulan','1 month subscription')}</span><b>${formatKripto(inv.amount,inv.symbol)}</b></div>
@@ -9548,16 +9545,11 @@ function langgananHtml(store){
     </div>
     <div data-langkah="2" ${langkahAwal===2?'':'hidden'}>
       ${kripto?`
-      <h3 class="page-title">${T('Langkah 2 · Menunggu pembayaran masuk','Step 2 · Waiting for payment')}</h3>
-      <div class="notice langganan-menunggu" role="status"><span class="langganan-menunggu-titik" aria-hidden="true"></span><span><b>${T('Menunggu pembayaran masuk.','Waiting for your payment.')}</b> ${T('Web memantau alamat penerima, jaringan, dan jumlah unik di bawah ini. Tidak perlu upload bukti dan tidak perlu tempel hash.','We watch the recipient address, network, and unique amount below. No proof upload and no hash to paste.')}</span></div>
       <div class="row"><span>${T('Kripto','Crypto')}</span><b>${esc(inv.cryptoLabel)}</b></div>
       <div class="row"><span>${T('Jumlah unik','Unique amount')}</span><b>${formatKripto(inv.total,inv.symbol)}</b></div>
       <div class="langganan-alamat"><span>${T('Alamat penerima','Recipient address')}</span><code>${esc(inv.address)}</code></div>
-      <p class="hint">${T('Begitu pembayaran masuk dan cocok, langganan langsung aktif sendiri.','As soon as the payment arrives and matches, your subscription turns on by itself.')}</p>
       <p class="alur-tombol">${tombolLangkah(1,T('Kembali','Back'))}<button class="btn ghost" type="button" data-sub-cancel>${T('Batalkan tagihan','Cancel invoice')}</button></p>`
       :`
-      <h3 class="page-title">${T('Langkah 2 · Upload bukti','Step 2 · Upload proof')}</h3>
-      <p>${T('Upload screenshot bukti bayar','Upload a screenshot of the payment proof')} ${rp(inv.total,store.account.language)}.</p>
       <form class="sub-proof-form" novalidate>
         <label class="profil-unggah"><span class="btn ghost btn-small profil-unggah-tombol">${T('Upload bukti','Upload proof')}</span><input type="file" name="proofFile" accept="image/*" data-nama-file><span class="hint profil-unggah-nama" data-nama-file-teks>${T('Belum ada file','No file chosen')}</span></label>
         <div class="proof-preview"></div>
@@ -9568,7 +9560,6 @@ function langgananHtml(store){
       </form>`}
     </div>
     <div data-langkah="3" ${langkahAwal===3?'':'hidden'}>
-      <h3 class="page-title">${kripto?T('Langkah 3 · Pemeriksaan otomatis','Step 3 · Automatic check'):T('Langkah 3 · Pemeriksaan bukti','Step 3 · Proof check')}</h3>
       <div data-bukti-ceklis>${ceklisLanggananTerakhir?ceklisBuktiHtml(ceklisLanggananTerakhir,en,kripto):''}</div>
       <div data-langkah3-hasil>${hasilLanggananTerakhir
         ?(hasilLanggananTerakhir.ok
@@ -9581,10 +9572,11 @@ function langgananHtml(store){
   return `<section class="card profil-langganan" data-langkah-akar><h2>${T('Langganan','Subscription')}</h2>
     ${ringkasan}
     ${promoSelamanya?''
+    :!store.modeUji?`
+      <div class="notice" role="status"><b>${T('Pembayaran langganan belum bisa dibayar.','Subscription payment is not available yet.')}</b> ${T('QRIS dan alamat kripto asli belum dipasang. Jangan kirim pembayaran ke mana pun dulu.','The real QRIS and crypto address are not set up yet. Do not send payment anywhere yet.')}</div>`
     :hasilLanggananTerakhir&&hasilLanggananTerakhir.ok&&!tagihanAda?`
       ${kepalaLangkah(en,3,'Langkah langganan','Subscription steps',null,hasilLanggananTerakhir.method==='kripto'?[T('Bayar kripto','Pay crypto'),T('Menunggu pembayaran','Waiting for payment'),T('Pemeriksaan otomatis','Automatic check')]:null)}
       <div data-langkah="3">
-        <h3 class="page-title">${hasilLanggananTerakhir.method==='kripto'?T('Langkah 3 · Pemeriksaan otomatis','Step 3 · Automatic check'):T('Langkah 3 · Pemeriksaan bukti','Step 3 · Proof check')}</h3>
         <div data-bukti-ceklis>${ceklisLanggananTerakhir?ceklisBuktiHtml(ceklisLanggananTerakhir,en,hasilLanggananTerakhir.method==='kripto'):''}</div>
         <div class="notice"><b>${hasilLanggananTerakhir.method==='kripto'?T('Pembayaran masuk. Langganan aktif.','Payment received. Subscription is active.'):T('Bukti cocok. Langganan aktif.','Proof matches. Subscription is active.')}</b></div>
       </div>`
@@ -19423,6 +19415,7 @@ function bind(){
     box.innerHTML=`<img class="profil-bukti-pratinjau" src="${url}" alt="${en?'Proof preview':'Pratinjau bukti'}"><p class="hint">${esc(file.name)}</p>`;
   }));
   document.querySelectorAll('[data-sub-kripto]').forEach(btn=>btn.addEventListener('click',()=>{
+    if(!loadStore().modeUji) return;
     tampilPilihanKripto=true; render();
     document.querySelector('.langganan-pilihan-judul')
       ?.scrollIntoView({block:'nearest',behavior:'instant'});
@@ -19436,7 +19429,8 @@ function bind(){
     tampilPilihanKripto=false; langkahLanggananAwal=1; render();
   }));
   document.querySelectorAll('[data-sub-pay]').forEach(btn=>btn.addEventListener('click',()=>{
-    const store=loadStore(); ceklisLanggananTerakhir=null;
+    const store=loadStore(); if(!store.modeUji) return;
+    ceklisLanggananTerakhir=null;
     hasilLanggananTerakhir=null; langkahLanggananAwal=1;
     tampilPilihanKripto=false;
     createSubscriptionInvoice(store,Date.now(),btn.dataset.subPay||'qris'); render();
