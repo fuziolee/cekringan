@@ -1,3 +1,4 @@
+/* Cekringan v325 — Kode gift salin + akses halaman streamer, tanpa email gift. */
 /* Cekringan v323 — Dompet gift cek4: QRIS Indonesia, nama penerima QR, QR buat ulang, token jelas. */
 /* Cekringan v276 — Overlay Subathon cek15 tampilan. */
 /* Cekringan v275 — Overlay Subathon cek14 tampilan. */
@@ -7654,6 +7655,7 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
 .gift-link-summary{margin:0 0 10px}
 .gift-link-summary .notice{margin-top:10px}
 .gift-link [data-langkah="1"]>.notice{margin:10px 0}
+.gift-link [data-langkah="3"]>.notice{margin-bottom:10px}
 
 /* v324 Langkah 1 gift ringkas: baris rapat, QR HP
    lebih kecil, tombol aksi menempel bawah layar HP
@@ -7668,5 +7670,27 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
     background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);
     border-radius:16px;padding:0 10px 10px;
     box-shadow:0 8px 24px rgba(15,23,42,.14)}
+  /* Kripto HP: QR utuh di atas tombol sticky. */
+  .gift-link [data-langkah="1"]:has(.langganan-alamat) .row{padding:5px 0}
+  .gift-link [data-langkah="1"]:has(.langganan-alamat) .notice{margin:6px 0;padding:8px 12px}
+  .gift-link [data-langkah="1"]:has(.langganan-alamat) .alur-qr svg{width:min(105px,100%)}
   :root[data-theme="gelap"] .gift-link .gift-aksi{background:#111c30;border-color:#2b3d5c}
 }
+
+/* v325 Kode gift: akses dari halaman streamer + salin kode. */
+.streamer-kode{margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px 14px}
+.streamer-kode label{display:block;font-size:14px;font-weight:700;color:#1d2939}
+.streamer-kode-baris{display:flex;gap:10px;margin-top:7px}
+.streamer-kode input{flex:1;min-width:0;height:50px;border:1px solid #d0d7e4;border-radius:12px;background:#fff;padding:0 16px;font-size:16px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.streamer-kode .btn{min-height:50px;white-space:nowrap}
+.streamer-kode .hint{margin:7px 0 0}
+.streamer-kode .form-result:empty{display:none}
+.streamer-kode .form-result p{margin:8px 0 0}
+:root[data-theme="gelap"] .streamer-kode{background:#2a1608;border-color:#7c3f16}
+:root[data-theme="gelap"] .streamer-kode label{color:#fde8d7}
+:root[data-theme="gelap"] .streamer-kode input{background:#0a1128;border-color:#2b3d5c;color:#eef3fb}
+.kode-gift-kotak{margin:14px 0}
+.kode-gift-kotak .unique-code{margin:0 0 10px;padding:16px 12px;font-size:34px}
+.kode-gift-kotak .alur-tombol{margin:0}
+.kode-gift-kotak .btn{width:100%;min-height:50px}
+@media(max-width:520px){.streamer-kode-baris{flex-direction:column}.streamer-kode .btn{width:100%}.kode-gift-kotak .unique-code{font-size:30px}}
