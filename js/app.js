@@ -1093,30 +1093,50 @@ function pesanTerlihat(text){
 // Daftar/Profil, nama pemilik wallet, dan judul target
 // Milestone. Emoji/simbol saja ditolak di kolomnya, bukan
 // lolos lalu tampil kosong atau hilang dari bacaan.
-function validateNamaWajib(label,value,field,max=30){
+function validateNamaWajib(label,value,field,max=30,language='id'){
+  const en=language==='en';
   const nama=String(value||'').replace(/\s+/g,' ').trim();
-  if(!nama) return {ok:false,field,reason:`${label} wajib diisi.`};
+  if(!nama) return {ok:false,field,
+    reason:en?`${label} is required.`:`${label} wajib diisi.`};
   if(nama.length>max)
-    return {ok:false,field,reason:`${label} maksimal ${max} huruf.`};
+    return {ok:false,field,
+      reason:en?`${label} is at most ${max} characters.`
+        :`${label} maksimal ${max} huruf.`};
   if(adaEmoji(nama))
-    return {ok:false,field,reason:alasanEmoji(label)};
+    return {ok:false,field,reason:alasanEmoji(label,language)};
   if(!namaBisaDibacakan(nama))
     return {ok:false,field,
-      reason:`${label} harus berisi huruf/angka, bukan emoji/simbol saja.`};
+      reason:en?`${label} must contain letters/numbers, not only emoji/symbols.`
+        :`${label} harus berisi huruf/angka, bukan emoji/simbol saja.`};
   return {ok:true,value:nama};
 }
-function validateProfileSettings({profileName,profileSlug}={}){
-  const nama=validateNamaWajib('Nama streamer',profileName,'profileName',30);
+// v329 Satu teks nama halaman sudah dipakai streamer lain,
+// dipakai cek ketik, cek submit, dan bentrok unik server.
+function alasanFormatSlug(language){
+  return language==='en'
+    ?'Page name must be 3-20 characters: lowercase letters, numbers, hyphens (not at the start/end).'
+    :'Nama halaman 3-20 karakter: huruf kecil, angka, tanda hubung (tidak di awal/akhir).';
+}
+function alasanSlugDipakai(language){
+  return language==='en'
+    ?'That page name is already taken by another streamer. Choose another name.'
+    :'Nama halaman itu sudah dipakai streamer lain. Pilih nama lain.';
+}
+function validateProfileSettings({profileName,profileSlug,language}={}){
+  const en=language==='en';
+  const nama=validateNamaWajib(en?'Streamer name':'Nama streamer',
+    profileName,'profileName',30,language);
   if(!nama.ok) return nama;
   const slug=String(profileSlug||'').trim().toLowerCase();
   if(!/^[a-z0-9][a-z0-9-]{1,18}[a-z0-9]$/.test(slug))
     return {ok:false,field:'profileSlug',
-      reason:'Nama halaman 3-20 karakter: huruf kecil, angka, tanda hubung (tidak di awal/akhir).'};
+      reason:alasanFormatSlug(language)};
   // v306 Nama rute web tidak boleh jadi nama halaman:
   // linknya bentrok halaman Cekringan sendiri.
   if(typeof RESERVED_SLUGS!=='undefined'&&RESERVED_SLUGS.has(slug))
     return {ok:false,field:'profileSlug',
-      reason:'Nama halaman itu dipakai Cekringan. Pilih nama lain.'};
+      reason:en?'That page name is used by Cekringan. Choose another name.'
+        :'Nama halaman itu dipakai Cekringan. Pilih nama lain.'};
   return {ok:true,profileName:nama.value,profileSlug:slug};
 }
 // v321 Dompet Penerima cukup 3 (user 2027-01-02):
@@ -6898,6 +6918,9 @@ function bersihkanErrorKolom(form){
       ?.querySelector('.field-hint');
     if(petunjuk) petunjuk.hidden=false;
   });
+  form.querySelectorAll('[data-error-sembunyi]').forEach(el=>{
+    el.hidden=false; delete el.dataset.errorSembunyi;
+  });
   form.querySelectorAll('[aria-invalid="true"]').forEach(el=>{
     el.removeAttribute('aria-invalid');
     el.classList.remove('input-tidak-sah');
@@ -6968,6 +6991,13 @@ function tampilkanErrorKolom(form,valid,opsi={}){
   teks.className='error field-error'; teks.dataset.fieldError=valid.field||'';
   if(valid.field==='consent') form.dataset.consentPernahError='1'; teks.setAttribute('role','alert'); teks.id='error-'+Math.random().toString(36).slice(2,8); if(kolom){ if(kolom.dataset.describedbyAwal===undefined) kolom.dataset.describedbyAwal=kolom.getAttribute('aria-describedby')||''; const awal=kolom.dataset.describedbyAwal.split(/\s+/).filter(id=>id&&id!==teks.id).join(' '); kolom.dataset.describedbyAwal=awal; kolom.setAttribute('aria-describedby',(awal?awal+' ':'')+teks.id); }
   teks.textContent=valid.reason;
+  // v329 Error menggantikan petunjuk kolomnya (sama seperti
+  // error statis), tidak tampil dobel isi yang sama.
+  const petunjukDinamis=wadah.querySelector('.field-hint');
+  if(petunjukDinamis&&!petunjukDinamis.hidden){
+    petunjukDinamis.hidden=true;
+    petunjukDinamis.dataset.errorSembunyi='1';
+  }
   // v208 Error nominal menggantikan peringatan hidupnya,
   // tidak tampil rangkap; error rapat tepat sesudah kolom,
   // bukan sesudah hint di akhir label.
@@ -6984,11 +7014,14 @@ function tampilkanErrorKolom(form,valid,opsi={}){
   else if(wadah.classList.contains('check')
       ||wadah.classList.contains('item-col'))
     wadah.appendChild(teks);
-  else kolom.after(teks);
+  // v329 Kolom berbungkus (cekringan.id/..., mata sandi):
+  // error rapat di bawah bungkusnya, bukan masuk ke dalam
+  // bungkus sampai terpotong.
+  else (kolom.closest('.auth-slug,.auth-pw')||kolom).after(teks);
   if(kolom){ kolom.setAttribute('aria-invalid','true');
     kolom.classList.add('input-tidak-sah');
     {
-      const bersihkan=()=>{ if(form.classList.contains('gift-form')&&['name','email','message','manualLink','consent'].includes(valid.field)) return; if(kolom.name==='consent'&&!kolom.checked) return; teks.remove(); kolom.removeAttribute('aria-invalid'); kolom.classList.remove('input-tidak-sah'); if(kolom.dataset.describedbyAwal!==undefined){ if(kolom.dataset.describedbyAwal) kolom.setAttribute('aria-describedby',kolom.dataset.describedbyAwal); else kolom.removeAttribute('aria-describedby'); delete kolom.dataset.describedbyAwal; } };
+      const bersihkan=()=>{ if(form.classList.contains('gift-form')&&['name','email','message','manualLink','consent'].includes(valid.field)) return; if(kolom.name==='consent'&&!kolom.checked) return; teks.remove(); if(petunjukDinamis?.dataset.errorSembunyi){petunjukDinamis.hidden=false;delete petunjukDinamis.dataset.errorSembunyi;} kolom.removeAttribute('aria-invalid'); kolom.classList.remove('input-tidak-sah'); if(kolom.dataset.describedbyAwal!==undefined){ if(kolom.dataset.describedbyAwal) kolom.setAttribute('aria-describedby',kolom.dataset.describedbyAwal); else kolom.removeAttribute('aria-describedby'); delete kolom.dataset.describedbyAwal; } };
       kolom.addEventListener('input',bersihkan,{once:kolom.name!=='consent'});
       kolom.addEventListener('change',bersihkan,{once:kolom.name!=='consent'});
       if(opsi.fokus!==false){
@@ -7480,9 +7513,24 @@ function validasiFormSimpan(form){
       songListOn:!!data.get('songListOn'),
       language:loadStore().account.language,
       songListMaxTersimpan:loadStore().settings.songListMax});
-  else if(form.classList.contains('profile-form'))
+  else if(form.classList.contains('profile-form')){
+    const bahasaProfil=loadStore().account.language;
     valid=validateProfileSettings({profileName:data.get('profileName'),
-      profileSlug:data.get('profileSlug')});
+      profileSlug:data.get('profileSlug'),language:bahasaProfil});
+    // v329 Nama halaman baru hanya boleh lanjut ke konfirmasi
+    // sesudah cek ketersediaan membuktikan belum dipakai
+    // streamer lain; nama sendiri yang tersimpan dikecualikan.
+    if(valid.ok&&valid.profileSlug!==loadStore().profile.slug){
+      const cek=form._slugCek;
+      if(!cek||cek.slug!==valid.profileSlug||cek.status!=='tersedia')
+        valid={ok:false,field:'profileSlug',
+          reason:cek?.slug===valid.profileSlug&&cek.status==='dipakai'
+            ?alasanSlugDipakai(bahasaProfil)
+            :bahasaProfil==='en'
+              ?'Page name availability has not been checked yet. Wait a moment, then save again.'
+              :'Ketersediaan nama halaman belum selesai dicek. Tunggu sebentar, lalu simpan lagi.'};
+    }
+  }
   else if(form.classList.contains('wallet-form'))
     valid=validateWalletSettings(nilaiDompetForm(form,loadStore()));
   else if(form.classList.contains('milestone-form')){
@@ -8734,8 +8782,11 @@ async function checkSlugAvailable(slug,client){
     return {available:false,checked:false,reason:'gagal-cek'};
   }
 }
-function ruleListHtml(items){
-  return `<ul class="auth-rules">${items.map(([key,text])=>`<li data-rule="${key}"><span class="auth-rule-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></span><span class="auth-rule-text">${text}</span></li>`).join('')}</ul>`;
+function ruleListHtml(items,kelas=''){
+  // v329 Ceklis Nama halaman Profil: benar ceklis oranye,
+  // salah silang merah, belum dicek lingkaran kosong.
+  const silang=kelas?'<svg class="auth-rule-silang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>':'';
+  return `<ul class="auth-rules ${kelas}">${items.map(([key,text])=>`<li data-rule="${key}"><span class="auth-rule-mark"><svg class="auth-rule-ceklis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>${silang}</span><span class="auth-rule-text">${text}</span></li>`).join('')}</ul>`;
 }
 function passwordFieldHtml(name,label,placeholder,extra='',autocomplete='new-password'){
   return `<label>${label}<span class="auth-pw"><input name="${name}" type="password" placeholder="${placeholder}" ${extra} autocomplete="${autocomplete}" required><button class="auth-eye" type="button" data-eye="${name}" aria-pressed="false" aria-label="Tampilkan ${label.toLowerCase()}" title="Tampilkan ${label.toLowerCase()}">${EYE_SVG}</button></span></label>`;
@@ -9133,6 +9184,9 @@ function alasanGagalSimpan(error){
   const teks=String((error&&error.message)||(error&&error.details)||error||'').toLowerCase();
   const kode=String((error&&error.code)||'');
   const en=typeof loadStore==='function'&&loadStore().account.language==='en';
+  if(kode==='23505'||teks.includes('duplicate key')
+      ||teks.includes('already exists'))
+    return alasanSlugDipakai(en?'en':'id');
   if(kode==='42703'||kode==='PGRST204'||teks.includes('column')||teks.includes('schema cache'))
     return en?'Not saved: server column missing. Contact admin, then save again.'
        :'Belum tersimpan: kolom server belum ada. Hubungi admin, lalu simpan lagi.';
@@ -9660,7 +9714,7 @@ const pages = {
       <section class="card"><h2>${T('Nama halaman','Page name')}</h2>
       <form class="profile-form" novalidate>
         <input type="hidden" name="profileName" value="${esc(store.profile.name)}">
-        <label>${T('Link halaman','Page link')}<span class="auth-slug profil-slug"><span>cekringan.id/</span><input name="profileSlug" maxlength="20" data-batas-huruf="20" pattern="[a-z0-9-]+" value="${esc(store.profile.slug)}" autocomplete="off" required></span><small class="field-hint">${T('3-20 karakter: huruf kecil, angka, tanda hubung. Tidak di awal/akhir.','3-20 characters: lowercase letters, numbers, hyphens. Not at the start/end.')}</small></label>
+        <label>${T('Link halaman','Page link')}<span class="auth-slug profil-slug"><span>cekringan.id/</span><input name="profileSlug" maxlength="20" data-batas-huruf="20" pattern="[a-z0-9-]+" value="${esc(store.profile.slug)}" autocomplete="off" required></span>${ruleListHtml([['slugLength',T('3-20 karakter','3-20 characters')],['slugChars',T('Huruf kecil, angka, dan tanda hubung','Lowercase letters, numbers, and hyphens')],['slugEnds',T('Tanda hubung tidak di awal/akhir','Hyphen not at the start/end')],['slugAvailable',T('Nama tersedia','Name available')]],'profil-aturan')}</label>
         <p class="hint profil-pratinjau-link">${T('Link kamu:','Your link:')} <b data-profil-link-pratinjau>cekringan.id/${esc(store.profile.slug)}</b></p>
         <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan nama halaman','Save page name')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
       </form></section>`;
@@ -17498,25 +17552,109 @@ function bind(){
     const tombol=form.querySelector('button[type="submit"]');
     if(!tombol||(!slugEl&&!namaEl)) return;
     if(slugEl?.type==='hidden'&&namaEl?.type==='hidden') return;
-    const periksa=(tampilError)=>{
+    // v329 Cek nama halaman sudah dipakai streamer lain saat
+    // mengetik, memakai cek yang sama dengan Daftar
+    // (checkSlugAvailable). Nama tersimpan sendiri
+    // dikecualikan; Simpan mati sampai terbukti tersedia.
+    let slugTimer=null,slugToken=0;
+    const jadwalCekSlug=(slug)=>{
+      clearTimeout(slugTimer);
+      const token=++slugToken;
+      form._slugCek={slug,status:'memeriksa'};
+      slugTimer=setTimeout(async()=>{
+        const hasil=await checkSlugAvailable(slug);
+        if(token!==slugToken) return;
+        form._slugCek={slug,
+          status:hasil.available&&hasil.checked?'tersedia'
+            :hasil.checked&&hasil.reason==='sudah-dipakai'?'dipakai'
+            :'gagal'};
+        periksa(true);
+      },400);
+    };
+    const periksa=(tampilError,dariInput=false)=>{
       const data=new FormData(form);
-      const valid=validateProfileSettings({
+      const bahasa=profilEn()?'en':'id';
+      let valid=validateProfileSettings({
         profileName:data.get('profileName'),
-        profileSlug:data.get('profileSlug')});
+        profileSlug:data.get('profileSlug'),language:bahasa});
       const berubah=formSimpanAwal.get('profile-form')
         !==tandaTanganForm(form);
-      tombol.disabled=!berubah||!valid.ok;
-      tombol.classList.toggle('simpan-belum-sah',!valid.ok);
+      let menungguCek=false;
+      if(valid.ok&&slugEl&&slugEl.type!=='hidden'
+          &&valid.profileSlug!==loadStore().profile.slug){
+        const cek=form._slugCek;
+        if(!cek||cek.slug!==valid.profileSlug
+            ||(dariInput&&cek.status==='gagal'))
+          jadwalCekSlug(valid.profileSlug);
+        const status=form._slugCek?.status;
+        if(status==='dipakai')
+          valid={ok:false,field:'profileSlug',
+            reason:alasanSlugDipakai(bahasa)};
+        else if(status!=='tersedia'){
+          menungguCek=true;
+          if(status==='gagal')
+            valid={ok:false,field:'profileSlug',
+              reason:bahasa==='en'
+                ?'Page name availability could not be checked. Check your connection, then type again.'
+                :'Ketersediaan nama halaman belum bisa dicek. Periksa koneksi, lalu ketik lagi.'};
+        }
+      }
+      // v329 Huruf besar bukan huruf kecil: ceklis baris
+      // huruf kecil silang merah dan Simpan mati, tidak
+      // disimpan diam-diam jadi huruf kecil.
+      if(valid.ok&&slugEl&&slugEl.type!=='hidden'
+          &&String(slugEl.value||'').trim()!==valid.profileSlug)
+        valid={ok:false,field:'profileSlug',
+          reason:alasanFormatSlug(bahasa)};
+      // v329 Ceklis aturan Nama halaman hidup saat mengetik:
+      // benar ceklis oranye, salah silang merah, ketersediaan
+      // yang belum terbukti lingkaran kosong (tidak mengarang).
+      const daftarAturan=form.querySelector('.profil-aturan');
+      if(daftarAturan&&slugEl&&slugEl.type!=='hidden'){
+        const mentah=String(slugEl.value||'').trim();
+        const aturan=registrationRules({slug:mentah});
+        const cek=form._slugCek;
+        aturan.slugAvailable=mentah!==''&&mentah===loadStore().profile.slug
+          ?true
+          :cek&&cek.slug===mentah
+            ?(cek.status==='tersedia'?true
+              :cek.status==='dipakai'?false:null)
+          :typeof RESERVED_SLUGS!=='undefined'&&RESERVED_SLUGS.has(mentah)
+            ?false:null;
+        daftarAturan.querySelectorAll('[data-rule]').forEach(li=>{
+          const nilai=aturan[li.dataset.rule];
+          li.classList.toggle('ok',nilai===true);
+          li.classList.toggle('tidak',nilai===false);
+          li.dataset.state=nilai===true?'ok':nilai===false?'tidak':'belum';
+          li.setAttribute('aria-label',li.textContent.trim()+': '
+            +(nilai===true?(bahasa==='en'?'met':'terpenuhi')
+              :nilai===false?(bahasa==='en'?'not met':'belum terpenuhi')
+              :(bahasa==='en'?'not checked yet':'belum dicek')));
+        });
+      }
+      tombol.disabled=!berubah||!valid.ok||menungguCek;
+      tombol.classList.toggle('simpan-belum-sah',!valid.ok||menungguCek);
       const pratinjau=form.querySelector('[data-profil-link-pratinjau]');
       if(pratinjau) pratinjau.textContent='cekringan.id/'
         +String(slugEl?.value||'').trim().toLowerCase();
-      if(tampilError&&!valid.ok)
+      // v329 Aturan format dan sudah dipakai sudah ditunjuk
+      // ceklisnya; kalimat error yang sama tidak ditampil
+      // dobel. Garis merah kolom tetap. Alasan lain (dipakai
+      // Cekringan, gagal cek) tetap kalimat error di bawah kolom.
+      const cukupCeklis=!valid.ok&&valid.field==='profileSlug'
+        &&daftarAturan&&(valid.reason===alasanFormatSlug(bahasa)
+          ||valid.reason===alasanSlugDipakai(bahasa));
+      if(tampilError&&!valid.ok&&cukupCeklis){
+        bersihkanErrorKolom(form);
+        slugEl.classList.add('input-tidak-sah');
+        slugEl.setAttribute('aria-invalid','true');
+      }else if(tampilError&&!valid.ok)
         tampilkanErrorKolom(form,valid,{fokus:false});
       else if(valid.ok) bersihkanErrorKolom(form);
       return valid;
     };
-    form.addEventListener('input',()=>periksa(true));
-    form.addEventListener('change',()=>periksa(true));
+    form.addEventListener('input',()=>periksa(true,true));
+    form.addEventListener('change',()=>periksa(true,true));
     periksa(false);
   });
   document.querySelectorAll('.wallet-form').forEach(form=>{
@@ -21253,9 +21391,24 @@ function bind(){
     }
     if(form.classList.contains('profile-form')){
       const store=loadStore(); const data=new FormData(form);
+      const bahasaProfil=store.account.language;
       const valid=validateProfileSettings({profileName:data.get('profileName'),
-        profileSlug:data.get('profileSlug')});
+        profileSlug:data.get('profileSlug'),language:bahasaProfil});
       if(!valid.ok){ tampilkanErrorKolom(form,valid); return; }
+      // v329 Cek ulang tepat sebelum simpan: nama bisa baru
+      // saja diambil streamer lain sesudah cek saat mengetik.
+      if(valid.profileSlug!==store.profile.slug){
+        const hasilCek=await checkSlugAvailable(valid.profileSlug);
+        if(!(hasilCek.available&&hasilCek.checked)){
+          tampilkanErrorKolom(form,{field:'profileSlug',
+            reason:hasilCek.checked&&hasilCek.reason==='sudah-dipakai'
+              ?alasanSlugDipakai(bahasaProfil)
+              :bahasaProfil==='en'
+                ?'Page name availability could not be checked. Check your connection, then save again.'
+                :'Ketersediaan nama halaman belum bisa dicek. Periksa koneksi, lalu simpan lagi.'});
+          return;
+        }
+      }
       store.profile.name=valid.profileName;
       store.profile.slug=valid.profileSlug;
       await simpanPengaturanServer(store,'.profile-form'); return;
@@ -22873,4 +23026,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,aksesKodeGift,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,prosesPembayaranKriptoOtomatis,SUB_CRYPTO_OPTIONS,SUB_CRYPTO_PRICE,formatKripto,parseBuktiKriptoLangganan,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,petunjukDompet,teksTujuanDompet,alamatKriptoSah,bacaPayloadQris,periksaQrBukanMerchant,qrisStatisDompet,metodeBayarDompet,nominalTokenSah,giftToken,nominalGiftTeks,totalGiftTeks,durasiMediaToken,prosesPembayaranKriptoGiftOtomatis,batalkanLinkGift,KATALOG_TOKEN_GIFT,normalkanDompet,DOMPET_APLIKASI_QR,DOMPET_KRIPTO,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,labelMetodeBayar,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,akunBolehModeUji,modeUjiAktif,buatStoreUji,nyalakanModeUji,matikanModeUji,seedModeUji,modeUjiHtml,MODE_UJI_EMAIL,MODE_UJI_KEY,MODE_UJI_DATA_KEY,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,aksesKodeGift,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,prosesPembayaranKriptoOtomatis,SUB_CRYPTO_OPTIONS,SUB_CRYPTO_PRICE,formatKripto,parseBuktiKriptoLangganan,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,alasanSlugDipakai,alasanFormatSlug,validateWalletSettings,petunjukDompet,teksTujuanDompet,alamatKriptoSah,bacaPayloadQris,periksaQrBukanMerchant,qrisStatisDompet,metodeBayarDompet,nominalTokenSah,giftToken,nominalGiftTeks,totalGiftTeks,durasiMediaToken,prosesPembayaranKriptoGiftOtomatis,batalkanLinkGift,KATALOG_TOKEN_GIFT,normalkanDompet,DOMPET_APLIKASI_QR,DOMPET_KRIPTO,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,labelMetodeBayar,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,akunBolehModeUji,modeUjiAktif,buatStoreUji,nyalakanModeUji,matikanModeUji,seedModeUji,modeUjiHtml,MODE_UJI_EMAIL,MODE_UJI_KEY,MODE_UJI_DATA_KEY,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
