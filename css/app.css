@@ -7534,7 +7534,7 @@ button.profil-foto-kepala{border:0;padding:0;background:none;
 .alur-tombol .btn{flex:1}
 .alur-qr{margin:10px 0;padding:12px}
 .alur-qr svg{width:min(260px,100%)}
-.gift-link [data-langkah][hidden]{display:none}
+[data-langkah-akar] [data-langkah][hidden]{display:none}
 :root[data-theme="gelap"] .alur-langkah li{color:#a8b3c7}
 :root[data-theme="gelap"] .alur-langkah li.aktif{color:#fdba74}
 :root[data-theme="gelap"] .alur-langkah li.selesai{color:#e5e7eb}
@@ -7563,3 +7563,14 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
   body.gift-mode .card{flex:1}
   body.gift-mode .card{max-width:none;min-height:0;padding:20px 18px 24px;border:0;border-radius:0;box-shadow:none}
 }
+
+/* v315 Langganan langkah per langkah: nomor sama lebar
+   selebar isi kartu Profil, judul langkah rapat. */
+.profil-langganan .alur-langkah{margin-top:14px}
+.profil-langganan h3.page-title{font-size:20px;line-height:1.25;
+  margin:0 0 10px;color:var(--ink,#111827)}
+:root[data-theme="gelap"] .profil-langganan h3.page-title{color:#eef3fb}
+
+/* v315 jarak tombol Bayar langganan: tombol di luar
+   form, jarak atas standar 10px dari garis di atasnya. */
+.profil-langganan>p.profil-simpan{margin-top:10px}
