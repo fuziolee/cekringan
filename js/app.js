@@ -1,3 +1,8 @@
+// v324 Dompet gift cek5: QR non selain DANA belum
+// bisa disimpan, Lagu kripto tanpa janji TTS, token
+// berhenti di maks, QRIS statis+nama sah, bukti
+// penerima/referensi format lain terbaca, tombol
+// gift HP ringkas terlihat.
 // v322 Gift QR bukan merchant + Kripto jalan lokal:
 // QR bukan merchant bayar sesama aplikasi nominal unik
 // diketik sendiri + upload bukti; Kripto nominal token
@@ -1242,7 +1247,16 @@ function bacaPayloadQris(payload){
     if(!teks) return null;
     const items=parseTlv(teks);
     const ambil=tag=>items.find(([t])=>t===tag)?.[1]||'';
-    if(ambil('00')!=='01'||!ambil('59')) return null;
+    // v324 Tag dobel, tag penanda statis selain 11/12,
+    // dan nama penerima kosong/spasi/simbol saja bukan
+    // QRIS sah: gift tidak boleh dibuat dari QR aneh
+    // dan Penerima di gift tidak boleh kosong.
+    if(new Set(items.map(([t])=>t)).size!==items.length)
+      return null;
+    const namaQris=ambil('59').replace(/\s+/g,' ').trim();
+    if(ambil('00')!=='01'
+        ||!['11','12'].includes(ambil('01'))
+        ||!/[\p{L}\p{N}]/u.test(namaQris)) return null;
     const crc=ambil('63');
     const body=items.filter(([t])=>t!=='63')
       .map(([t,v])=>tlv(t,v)).join('')+'6304';
@@ -1270,7 +1284,7 @@ function bacaPayloadQris(payload){
     // Dompet hanya menerima QRIS statis (tag 01 = 11,
     // tanpa nominal); nominal gift dibuat web per link.
     const dinamis=ambil('01')==='12'||!!ambil('54');
-    return {name:ambil('59'),city:ambil('60'),
+    return {name:namaQris,city:ambil('60').trim(),
       provider,merchantId,dinamis,qrisIndonesia:
         qrisIndonesia&&ambil('58')==='ID'
         &&ambil('53')==='360',
@@ -1307,11 +1321,13 @@ function normalkanDompet(wallet){
 // v322 QR bukan merchant dijaga sesama jenis. Pola
 // yang sudah terverifikasi dari QR asli: DANA berupa
 // URL https host qr.dana.id, path dua segmen, segmen
-// terakhir token 24 karakter, tanpa query. Aplikasi
-// lain polanya belum terverifikasi (jangan menebak):
-// QRIS penyedia beda dan teks asal tetap ditolak,
-// URL https/QRIS penyedia sama diterima dengan
-// catatan belum terverifikasi polanya.
+// terakhir token 24 karakter, tanpa query.
+// v324 Aplikasi lain polanya belum terverifikasi dari
+// QR asli (jangan menebak), jadi belum bisa disimpan
+// sama sekali: streamer tidak bisa salah pasang QR
+// aplikasi lain yang baru ketahuan saat penonton
+// membayar. Pilihan yang jalan sekarang DANA, atau
+// QRIS merchant/Kripto.
 function periksaQrBukanMerchant(app,payload,en){
   const teks=String(payload||'').trim();
   const info=bacaPayloadQris(teks);
@@ -1321,12 +1337,14 @@ function periksaQrBukanMerchant(app,payload,en){
     return {ok:false,reason:en
       ?'That is a QRIS, not a DANA recipient QR. Upload the QR from the DANA app (only payable with DANA).'
       :'QR itu QRIS, bukan QR penerima DANA. Upload QR dari aplikasi DANA (cuma bisa dibayar pakai DANA).'};
-  if(info){
-    if(info.provider===app)
-      return {ok:true,info,terverifikasi:app!=='DANA'?false:true};
+  if(info&&app!=='DANA'){
+    if(info.provider!==app)
+      return {ok:false,reason:en
+        ?`That QR provider is ${info.provider||'unknown'}, not ${app}. Upload the ${app} recipient QR.`
+        :`QR itu penyedianya ${info.provider||'tidak dikenal'}, bukan ${app}. Upload QR penerima ${app}.`};
     return {ok:false,reason:en
-      ?`That QR provider is ${info.provider||'unknown'}, not ${app}. Upload the ${app} recipient QR.`
-      :`QR itu penyedianya ${info.provider||'tidak dikenal'}, bukan ${app}. Upload QR penerima ${app}.`};
+      ?`The ${app} recipient QR pattern is not verified from a real QR yet, so it cannot be saved yet. Use DANA, merchant QRIS, or Crypto for now.`
+      :`Pola QR penerima ${app} belum terverifikasi dari QR asli, jadi belum bisa disimpan. Pakai DANA, QRIS merchant, atau Kripto dulu.`};
   }
   let url=null;
   try{ url=new URL(teks); }catch(e){}
@@ -1346,12 +1364,9 @@ function periksaQrBukanMerchant(app,payload,en){
     return {ok:false,reason:en
       ?`That is a DANA QR, not ${app}. Upload the ${app} recipient QR.`
       :`QR itu QR DANA, bukan ${app}. Upload QR penerima ${app}.`};
-  if(!url||url.protocol!=='https:'||url.username||url.password
-      ||!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(url.hostname))
-    return {ok:false,reason:en
-      ?`That QR is not a readable ${app} recipient QR. Upload the QR from the ${app} app.`
-      :`QR itu bukan QR penerima ${app} yang terbaca. Upload QR dari aplikasi ${app}.`};
-  return {ok:true,info:null,terverifikasi:false};
+  return {ok:false,reason:en
+    ?`The ${app} recipient QR pattern is not verified from a real QR yet, so it cannot be saved yet. Use DANA, merchant QRIS, or Crypto for now.`
+    :`Pola QR penerima ${app} belum terverifikasi dari QR asli, jadi belum bisa disimpan. Pakai DANA, QRIS merchant, atau Kripto dulu.`};
 }
 // v322 QRIS statis Dompet streamer satu sumber untuk
 // gift: hanya type QRIS merchant dengan payload statis
@@ -1658,7 +1673,7 @@ function hasilSisipBatasHuruf(nilai,awal,akhir,sisip,batas,hitung){
   return {value:teks.slice(0,a)+diterima+teks.slice(b),
     caret:a+diterima.length,penuh:diterima.length<masuk.length};
 }
-function hasilSisipBatasAngka(nilai,awal,akhir,sisip,maks){
+function hasilSisipBatasAngka(nilai,awal,akhir,sisip,maks,berhentiDiMaks=false){
   const teks=String(nilai??''), masuk=String(sisip??'');
   const a=Math.max(0,Math.min(teks.length,awal??teks.length));
   const b=Math.max(a,Math.min(teks.length,akhir??a));
@@ -1670,7 +1685,16 @@ function hasilSisipBatasAngka(nilai,awal,akhir,sisip,maks){
   // (tempel 200.000.000 tidak boleh jadi 20.000.000).
   const calonUtuh=teks.slice(0,a)+masuk+teks.slice(b);
   const angkaUtuh=Number(calonUtuh.replace(/[^0-9]/g,''));
-  if(Number.isFinite(angkaUtuh)&&angkaUtuh>maks) return null;
+  if(Number.isFinite(angkaUtuh)&&angkaUtuh>maks){
+    // v324 Kolom token berhenti di maks: ketik 10001
+    // berhenti 10000, tidak tertahan di 1000 dan tidak
+    // berubah jadi nominal lain. Kolom lain tetap
+    // menolak utuh seperti v252.
+    if(berhentiDiMaks)
+      return {value:String(maks),caret:String(maks).length,
+        penuh:true};
+    return null;
+  }
   const diterima=masuk;
   if(!diterima) return null;
   return {value:teks.slice(0,a)+diterima+teks.slice(b),
@@ -5846,7 +5870,10 @@ function createGiftLink(store, data, now=Date.now()){
     // mengubah janji katalog dan tidak menolak isi asli
     // sesudah uang masuk. Isi yang diedit sesudah bayar
     // tetap diperiksa daftar terbaru di redeemCode.
-    ttsEligible:!!((store.settings||DEFAULTS).ttsOn
+    // v324 Pesan lagu tidak dibacakan: gift Lagu tidak
+    // berhak TTS berapa pun nominal/tokennya.
+    ttsEligible:data.tab!=='lagu'
+      &&!!((store.settings||DEFAULTS).ttsOn
       &&(kripto?amountToken>=2
         :amount>=(store.settings||DEFAULTS).minTts)),
     // v230 Durasi tampil pesan dikunci saat link dibuat,
@@ -5895,8 +5922,13 @@ function parseProofText(text,merchantName=MERCHANT.name){
   // label wajib diikuti pemisah : atau spasi, nilai
   // minimal 3 huruf/angka dan wajib mengandung angka,
   // supaya kata Referensi sendiri tidak tertangkap.
-  const refMatch=raw.match(/(?:no\.?\s*)?(?:referensi|reference|ref|rrn|id transaksi|transaction id)\s*[:#]?\s+((?=[A-Za-z0-9-]{3,}(?![A-Za-z0-9-]))[A-Za-z0-9-]*\d[A-Za-z0-9-]*)/i)
-    ||raw.match(/(?:no\.?\s*)?(?:referensi|reference|ref|rrn|id transaksi|transaction id)\s*[:#]\s*((?=[A-Za-z0-9-]{3,}(?![A-Za-z0-9-]))[A-Za-z0-9-]*\d[A-Za-z0-9-]*)/i);
+  // v324 Referensi boleh berisi garis miring/titik/
+  // garis bawah (REF/12345, REF.12345) terbaca utuh;
+  // tanda baca ekor kalimat dibuang.
+  const refMatch=raw.match(/(?:no\.?\s*)?(?:referensi|reference|ref|rrn|id transaksi|transaction id)\s*[:#]?\s+((?=[A-Za-z0-9._\/-]{3,}(?![A-Za-z0-9._\/-]))[A-Za-z0-9._\/-]*\d[A-Za-z0-9._\/-]*)/i)
+    ||raw.match(/(?:no\.?\s*)?(?:referensi|reference|ref|rrn|id transaksi|transaction id)\s*[:#]\s*((?=[A-Za-z0-9._\/-]{3,}(?![A-Za-z0-9._\/-]))[A-Za-z0-9._\/-]*\d[A-Za-z0-9._\/-]*)/i);
+  const referensiBersih=refMatch
+    ?refMatch[1].replace(/[._\/-]+$/,'').toUpperCase():null;
   let paidAt=null;
   const iso=raw.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*(WIB|WITA|WIT|UTC|GMT)?/i);
   const dmy=raw.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})[ ,T]+(\d{2}):(\d{2})(?::(\d{2}))?\s*(WIB|WITA|WIT|UTC|GMT)?/i);
@@ -5904,17 +5936,34 @@ function parseProofText(text,merchantName=MERCHANT.name){
   if(iso){paidAt=iso[7]?Date.UTC(+iso[1],+iso[2]-1,+iso[3],+iso[4]-tzOffset[iso[7].toUpperCase()],+iso[5],+(iso[6]||0)):new Date(+iso[1],+iso[2]-1,+iso[3],+iso[4],+iso[5],+(iso[6]||0)).getTime();}
   else if(dmy){paidAt=dmy[7]?Date.UTC(+dmy[3],+dmy[2]-1,+dmy[1],+dmy[4]-tzOffset[dmy[7].toUpperCase()],+dmy[5],+(dmy[6]||0)):new Date(+dmy[3],+dmy[2]-1,+dmy[1],+dmy[4],+dmy[5],+(dmy[6]||0)).getTime();}
   const penerimaBaris=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  const nama=String(merchantName||'').trim().toLowerCase();
-  const recipient=penerimaBaris.some(line=>{
-    const l=line.toLowerCase().replace(/^(penerima|merchant|tujuan)\s*:?\s+/,'').trim();
-    return l===nama;
+  const nama=String(merchantName||'').replace(/\s+/g,' ')
+    .trim().toLowerCase();
+  // v324 Penerima terbaca format lain: label titik dua
+  // tanpa spasi (Penerima:Nama), nama diikuti kota satu
+  // baris (Nama Jakarta), dan nama tersamar bintang
+  // (Muhammad F***) yang huruf terlihatnya cocok.
+  const recipient=!!nama&&penerimaBaris.some(line=>{
+    const l=line.toLowerCase()
+      .replace(/^(penerima|merchant|tujuan|recipient)\s*:\s*/,'')
+      .replace(/^(penerima|merchant|tujuan|recipient)\s+/,'')
+      .replace(/\s+/g,' ').trim();
+    if(l===nama||l.startsWith(nama+' ')) return true;
+    if(!l.includes('*')) return false;
+    const terlihat=l.replace(/[^\p{L}\p{N}]/gu,'');
+    if(terlihat.length<3) return false;
+    const pola='^'+l.split('*').map(bagian=>
+      bagian.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))
+      .join('[^\\s]*')+'(?:\\s+.*)?$';
+    try{ return new RegExp(pola).test(nama); }
+    catch(e){ return false; }
   });
   return {
     okStatus:!negatif&&/berhasil|sukses/i.test(raw),
     amount:amountMatch?Number(amountMatch[1].replace(/\./g,'')):null,
     recipient,
     paidAt,
-    reference:refMatch?refMatch[1].toUpperCase():null
+    reference:referensiBersih&&referensiBersih.length>=3
+      ?referensiBersih:null
   };
 }
 function verifyProof(store, link, proofText, now=Date.now(), language){
@@ -8594,7 +8643,7 @@ function giftForm(tab){
       data-min="${tab.min}" data-autoplay-limit="${tab.autoplayLimit||DEFAULTS.autoplayLimit}"
       data-tts-on="${tab.ttsOn!==false}" data-min-tts="${tab.minTts||DEFAULTS.minTts}">
     <fieldset ${alasanMati?'disabled':''}>
-    <label>${kriptoForm?T('Nominal','Amount')+' '+esc(tab.symbol||'USDT'):T('Nominal','Amount')} ${tandaWajib(en)}<input name="custom" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan ${kriptoForm?'data-token-bulat="1"':''} data-batas-angka="${kriptoForm?'10000':'10000000'}" placeholder="${kriptoForm?T('Contoh 5','Example 5'):T('Contoh 7.500','Example 7.500')}" value="${angkaRibuan(terpilih)}">${kriptoForm?`<small class="field-hint">${T('Token bulat saja, 1 sampai 10.000. Desimal tidak diterima.','Whole tokens only, 1 to 10,000. Decimals are not accepted.')}</small>`:''}<small class="field-warning" id="nominal-warning-${tab.id}" data-nominal-warning hidden></small></label>
+    <label>${kriptoForm?T('Nominal','Amount')+' '+esc(tab.symbol||'USDT'):T('Nominal','Amount')} ${tandaWajib(en)}<input name="custom" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan ${kriptoForm?'data-token-bulat="1" data-berhenti-di-maks="1"':''} data-batas-angka="${kriptoForm?'10000':'10000000'}" placeholder="${kriptoForm?T('Contoh 5','Example 5'):T('Contoh 7.500','Example 7.500')}" value="${angkaRibuan(terpilih)}">${kriptoForm?`<small class="field-hint">${T('Token bulat saja, 1 sampai 10.000. Desimal tidak diterima.','Whole tokens only, 1 to 10,000. Decimals are not accepted.')}</small>`:''}<small class="field-warning" id="nominal-warning-${tab.id}" data-nominal-warning hidden></small></label>
     ${catalogHtml(tab)}${kriptoForm?'':sliderHtml(tab)}
     <div class="gift-summary" data-gift-summary aria-live="polite"></div>
     <label>${T('Nama','Name')} ${tandaWajib(en)}<input name="name" maxlength="30" data-batas-huruf="30" placeholder="${T('Nama kamu','Your name')}" autocomplete="name" required></label>
@@ -9438,7 +9487,7 @@ const pages = {
       <p class="streamer-rule">${tab.paymentMethod==='kripto'
         ?`${store.account.language==='en'?'Pay':'Bayar'} ${esc(tab.cryptoLabel)} · ${store.account.language==='en'?'token amount, not rupiah':'nominal token, bukan rupiah'} · ${tab.id==='teks'
           ?(store.account.language==='en'?'message benefit is the same at every amount; TTS starts at 2 tokens (1 token has no TTS)':'manfaat pesan sama di semua nominal; TTS mulai 2 token (1 token tanpa TTS)')
-          :`${store.account.language==='en'?'30 seconds per token':'30 detik per token'} · ${store.account.language==='en'?'max.':'maks.'} ${formatDurasiMenitDetik(maksMedia,store.account.language==='en'?'en':'id')} · ${store.account.language==='en'?'larger amounts stay at the max.':'nominal lebih besar tetap maks.'} · ${store.account.language==='en'?'TTS starts at 2 tokens':'TTS mulai 2 token'}`} · ${store.account.language==='en'?'does not add rupiah Milestone or Subathon seconds':'tidak menambah Milestone rupiah atau detik Subathon'}`
+          :`${store.account.language==='en'?'30 seconds per token':'30 detik per token'} · ${store.account.language==='en'?'max.':'maks.'} ${formatDurasiMenitDetik(maksMedia,store.account.language==='en'?'en':'id')} · ${store.account.language==='en'?'larger amounts stay at the max.':'nominal lebih besar tetap maks.'} · ${tab.id==='lagu'?(store.account.language==='en'?'song message is not read aloud':'pesan lagu tidak dibacakan'):(store.account.language==='en'?'TTS starts at 2 tokens':'TTS mulai 2 token')}`} · ${store.account.language==='en'?'does not add rupiah Milestone or Subathon seconds':'tidak menambah Milestone rupiah atau detik Subathon'}`
         :`${tab.paymentMethod==='qr-bukan-merchant'
           ?`${store.account.language==='en'?'Pay with':'Bayar pakai'} ${esc(tab.walletApp)} · `:''}Min. ${rp(tab.min)}${tab.id==='teks'?'':` · ${rp(set.pricePerSecond)}/${store.account.language==='en'?'second':'detik'} · ${store.account.language==='en'?'max.':'maks.'} ${formatDurasiMenitDetik(maksMedia,store.account.language==='en'?'en':'id')}`}`}</p>
       ${giftForm(tab)}`:`<div class="notice">${store.account.language==='en'?'The streamer subscription has expired, gifts are off.':'Langganan streamer sudah habis, gift sedang mati.'}</div>`}
@@ -9650,7 +9699,7 @@ const pages = {
         </select></label>
         <label>${T('Nama penerima','Recipient name')} ${tandaWajib(en)}<input name="walletRecipientName" maxlength="60" data-batas-huruf="60" value="${esc(w.qrRecipientName||'')}" autocomplete="name" ${nonaktif('qr-bukan-merchant')} required><small class="field-hint">${T('Nama persis yang tampil di aplikasi penerima. Boleh beda dari nama streamer.','Exact name shown in the recipient app. It may differ from the streamer name.')}</small></label>
         <p class="profil-foto-baris">${unggah('qrFile',T('Upload QR','Upload QR'),w.qrFileName)}</p>
-        <p class="hint profil-petunjuk">${T('QR DANA diperiksa sesama jenis. Aplikasi lain polanya belum terverifikasi, pastikan QR dari aplikasi yang dipilih.','DANA QR is checked to be the same kind. Other apps are not pattern-verified yet, make sure the QR is from the chosen app.')}</p>
+        <p class="hint profil-petunjuk">${T('Yang sudah bisa disimpan baru QR DANA, diperiksa sesama jenis. Aplikasi lain polanya belum terverifikasi dari QR asli, jadi belum bisa disimpan.','Only DANA QR can be saved so far, checked to be the same kind. Other apps are not pattern-verified from a real QR yet, so they cannot be saved yet.')}</p>
         ${pratinjau('qr','',w.qrPayload,T('Pratinjau QR penerima','Recipient QR preview'))}
         <div data-qr-info ${namaQr||kotaQr||penyediaQr?'':'hidden'}>
           <div class="row"><span>${T('Nama di QR','Name on QR')}</span><b data-qr-nama>${esc(namaQr||'-')}</b></div>
@@ -10375,14 +10424,16 @@ pages.giftLink=function(id){
   const posisiSendiri=giftSendiri?store.queue.filter(q=>q.queue===giftSendiri.queue&&['menunggu','ditahan','diputar'].includes(q.status)).sort((a,b)=>urutanAntrean(a)-urutanAntrean(b)).findIndex(q=>q.id===giftSendiri.id)+1:0;
   const en=store.account.language==='en';
   const T=(id,enT)=>en?enT:id;
+  // v324 Ringkasan ringkas: jenis+nama satu baris,
+  // gift+angka unik satu baris, supaya tombol langkah 1
+  // terlihat di HP tanpa gulir jauh.
   const ringkasanGift=`<div class="gift-link-summary">
-    <div class="row"><span>${T('Jenis gift','Gift type')}</span><b>${link.tab==='lagu'?T('Lagu','Song'):link.tab==='video'?'Video':T('Pesan','Message')}</b></div>
+    <div class="row"><span>${T('Jenis gift','Gift type')}</span><b>${link.tab==='lagu'?T('Lagu','Song'):link.tab==='video'?'Video':T('Pesan','Message')} · ${esc(link.anonymous?'Someone':link.name)}</b></div>
     ${link.tab!=='teks'?`<div class="row"><span>${mediaLink?.kind==='tiktok-pendek'?T('Durasi gift','Gift duration'):T('Durasi diputar','Play duration')}</span><b>${formatDurasiMenitDetik(link.durationSeconds??durasiMedia(link.amount,store.settings),en?'en':'id')}${mediaLink?.kind==='tiktok-pendek'?T(' · link pendek belum bisa diputar otomatis, streamer membuka link aslinya dari Kontrol Live',' · short link cannot play automatically yet; the streamer opens the original link from Live Control'):''}</b></div>
     <div class="row"><span>${T('Sumber','Source')}</span><b>${mediaLink?esc(namaSumberMedia(mediaLink)):'-'}</b></div>
     <div class="row"><span>Link</span><b class="gift-link-url">${esc(link.mediaLink||'-')}</b></div>
     ${(link.tab==='video'||link.tab==='lagu')&&link.manualLink?`<div class="row"><span>${T('Link khusus','Special link')}</span><b class="gift-link-url">${esc(link.manualLink)}</b></div>`:''}`:''}
     ${link.tab==='teks'&&link.mediaLink?`<div class="row"><span>${T('Link khusus','Special link')}</span><b class="gift-link-url">${esc(link.mediaLink)}</b></div>`:''}
-    <div class="row"><span>${T('Nama tampil','Display name')}</span><b>${esc(link.anonymous?'Someone':link.name)}</b></div>
     <div class="row"><span>${T('Pesan','Message')}</span><b>“${esc(link.message)}”</b></div>
     ${giftBelumDisetujui(store,{...link,approved:false})?`<div class="notice">${T('Gift besar ditahan. Sesudah bayar, streamer memeriksa uang masuk dulu sebelum pesan dan media diputar.','Large gift held. After payment, the streamer checks the money first before the message and media play.')}</div>`:''}
   </div>`;
@@ -10412,34 +10463,34 @@ pages.giftLink=function(id){
       ${ringkasanGift}
       ${kriptoLink?`
       <div class="row"><span>${T('Kripto','Crypto')}</span><b>${esc(link.cryptoLabel)}</b></div>
-      <div class="row"><span>Gift</span><b>${formatKripto(link.amountToken,link.symbol)}</b></div>
-      <div class="row"><span>${T('Angka unik','Unique digits')}</span><b>${formatKripto(link.suffix/1000000,link.symbol)}</b></div>
+      <div class="row"><span>Gift + ${T('angka unik','unique digits')}</span><b>${formatKripto(link.amountToken,link.symbol)} + ${formatKripto(link.suffix/1000000,link.symbol)}</b></div>
       <div class="row"><span>${T('Total bayar','Total to pay')}</span><b>${formatKripto(link.totalToken,link.symbol)}</b></div>`
       :qrNonLink?`
-      <div class="row"><span>${T('Aplikasi','App')}</span><b>${esc(link.walletApp)}</b></div>
-      <div class="row"><span>${T('Penerima','Recipient')}</span><b>${esc(link.recipientName||'')}</b></div>
-      <div class="row"><span>Gift</span><b>${rp(link.amount,en?'en':'id')}</b></div>
-      <div class="row"><span>${T('Angka unik','Unique digits')}</span><b>${rp(link.suffix,en?'en':'id')}</b></div>
+      <div class="row"><span>${T('Penerima','Recipient')}</span><b>${esc(link.walletApp)} · ${esc(link.recipientName||'')}</b></div>
+      <div class="row"><span>Gift + ${T('angka unik','unique digits')}</span><b>${rp(link.amount,en?'en':'id')} + ${rp(link.suffix,en?'en':'id')}</b></div>
       <div class="row"><span>${T('Total bayar','Total to pay')}</span><b>${rp(link.total,en?'en':'id')}</b></div>`
       :`
       <div class="row"><span>${T('Penerima','Recipient')}</span><b>${esc(link.recipientName||'')}</b></div>
-      <div class="row"><span>Gift</span><b>${rp(link.amount,en?'en':'id')}</b></div>
-      <div class="row"><span>${T('Angka unik','Unique digits')}</span><b>${rp(link.suffix,en?'en':'id')}</b></div>
+      <div class="row"><span>Gift + ${T('angka unik','unique digits')}</span><b>${rp(link.amount,en?'en':'id')} + ${rp(link.suffix,en?'en':'id')}</b></div>
       <div class="row"><span>${T('Total bayar','Total to pay')}</span><b>${rp(link.total,en?'en':'id')}</b></div>`}
       ${masaUnggahBukti?`<div class="notice">${T('Batas bayar 5 menit sudah lewat. Jangan bayar sekarang. Bila kamu sudah membayar sebelum batasnya, lanjut','The 5 minute payment deadline has passed. Do not pay now. If you already paid before the deadline, continue')} ${kriptoLink?T('menunggu pemeriksaan. Sisa waktu pemeriksaan','waiting for the check. Check time left'):T('upload buktinya. Sisa waktu unggah bukti','to upload the proof. Upload time left')} <b class="countdown" data-expires="${link.expiresAt+UPLOAD_GRACE}">02:00</b>.</div>`
       :kriptoLink?`<p>${T('Link berlaku','Link valid for')} <b class="countdown" data-expires="${link.expiresAt}">05:00</b> ${T('lagi. Kirim tepat','more. Send exactly')} ${formatKripto(link.totalToken,link.symbol)}.</p>
       <div class="notice">${T('Kirim hanya','Send only')} ${esc(link.symbol)} ${T('lewat jaringan','on the')} ${esc(link.network)}${en?' network':' '}${T('ke alamat ini. Jaringan atau token lain bisa hilang.','to this address. Another network or token can be lost.')}</div>
       <div class="qr-box alur-qr">${qrSvg(link.address,link.cryptoLabel)}</div>
       <div class="langganan-alamat"><span>${T('Alamat penerima','Recipient address')}</span><code>${esc(link.address)}</code></div>
-      <p class="alur-tombol langganan-salin"><button class="btn ghost" type="button" data-copy-teks="${esc(link.address)}">${T('Salin alamat','Copy address')}</button><button class="btn ghost" type="button" data-copy-teks="${formatKripto(link.totalToken)}">${T('Salin jumlah','Copy amount')}</button></p>`
+      `
       :qrNonLink?`<p>${T('Link berlaku','Link valid for')} <b class="countdown" data-expires="${link.expiresAt}">05:00</b> ${T('lagi. Pindai QR ini pakai','more. Scan this QR with')} ${esc(link.walletApp)}${T(', lalu ketik sendiri total',', then type the total yourself')} ${rp(link.total,en?'en':'id')}.</p>
       <div class="qr-box alur-qr">${qrSvg(link.qrPayload,T('QR penerima','Recipient QR')+' '+link.walletApp)}</div>
-      <p class="alur-tombol langganan-salin"><button class="btn ghost" type="button" data-copy-teks="${link.total}">${T('Salin nominal','Copy amount')}</button><button class="btn ghost" type="button" data-simpan-qr>${T('Simpan QR','Save QR')}</button></p>`
+      `
       :`<p>${T('Link berlaku','Link valid for')} <b class="countdown" data-expires="${link.expiresAt}">05:00</b> ${T('lagi. Pindai QRIS dan bayar tepat','more. Scan the QRIS and pay exactly')} ${rp(link.total,en?'en':'id')}.</p>
       <div class="qr-box alur-qr">${qrSvg(link.qrisPayload)}</div>
-      <p class="alur-tombol langganan-simpan-qr"><button class="btn ghost" type="button" data-simpan-qr>${T('Simpan QR','Save QR')}</button></p>
-`}
+      `}
+      <div class="gift-aksi">
+      ${masaUnggahBukti?'':kriptoLink?`<p class="alur-tombol langganan-salin"><button class="btn ghost" type="button" data-copy-teks="${esc(link.address)}">${T('Salin alamat','Copy address')}</button><button class="btn ghost" type="button" data-copy-teks="${formatKripto(link.totalToken)}">${T('Salin jumlah','Copy amount')}</button></p>`
+      :qrNonLink?`<p class="alur-tombol langganan-salin"><button class="btn ghost" type="button" data-copy-teks="${link.total}">${T('Salin nominal','Copy amount')}</button><button class="btn ghost" type="button" data-simpan-qr>${T('Simpan QR','Save QR')}</button></p>`
+      :`<p class="alur-tombol langganan-simpan-qr"><button class="btn ghost" type="button" data-simpan-qr>${T('Simpan QR','Save QR')}</button></p>`}
       <p class="alur-tombol">${tombolLangkah(2,T('Sudah bayar, lanjut','I have paid, continue'),true)}</p>
+      </div>
       ${kriptoLink&&!masaUnggahBukti?`<p class="alur-tombol langganan-tombol-bawah"><button class="btn ghost" type="button" data-gift-cancel>${T('Batalkan tagihan','Cancel invoice')}</button></p>`:''}
     </div>
     <div data-langkah="2" ${langkahAwal===2?'':'hidden'}>
@@ -17212,7 +17263,8 @@ function pasangBatasKerasKolom(){
           input.dataset.batasHitung)
       :hasilSisipBatasAngka(input.value,
           input.selectionStart,input.selectionEnd,sisip,
-          Number(input.dataset.batasAngka));
+          Number(input.dataset.batasAngka),
+          input.dataset.berhentiDiMaks==='1');
     if(hasil&&!hasil.penuh) return;
     event.preventDefault();
     if(!hasil){
@@ -18119,7 +18171,9 @@ function bind(){
       // v323 Token bulat tanpa pemisah: 1.5/1,5 ditolak
       // apa adanya, tidak berubah jadi 15 token.
       if(input.dataset.tokenBulat==='1'){
-        if(/[^0-9]/.test(mentah)){
+        if(/[^0-9]/.test(mentah)
+            &&!/^\d{1,3}([.,])\d{3}(\1\d{3})*$/
+              .test(mentah.trim())){
           input.setAttribute('aria-invalid','true');
           input.classList.add('input-tidak-sah');
           return;
@@ -18500,7 +18554,12 @@ function bind(){
       if(kriptoForm){
         const n=Number(raw.replace(/[^0-9]/g,''));
         const enT=bahasaForm()==='en';
-        return nominalTokenSah(n)!==null&&/^\d+$/.test(raw)
+        // v324 5.000 cara Indonesia (dan 5,000 Inggris)
+        // adalah lima ribu token, bukan desimal. 1.5/1,5
+        // tetap ditolak apa adanya.
+        const formatToken=/^\d+$/.test(raw)
+          ||/^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(raw);
+        return nominalTokenSah(n)!==null&&formatToken
           ?{ok:true,amount:n}
           :{ok:false,amount:n||0,reason:enT
             ?`Gift amount must be 1 to 10,000 ${form.dataset.symbol||'tokens'} in whole tokens.`
@@ -18625,7 +18684,8 @@ function bind(){
           volume:storeRingkasan.settings.videoVolume,ttsVolume:storeRingkasan.settings.ttsVolume,
           maxAmount:kriptoForm?null:10000000,
           language:storeRingkasan.account.language,
-          ttsDibacakan:form.dataset.ttsOn==='true'
+          ttsDibacakan:tab!=='lagu'
+            &&form.dataset.ttsOn==='true'
             &&(kriptoForm?amount>=2
               :amount>=Number(form.dataset.minTts))});
       }
@@ -20856,7 +20916,9 @@ function bind(){
       const slider=form.querySelector('.slider');
       const customRaw=String(data.get('custom')||'').trim();
       const amount=form.dataset.paymentMethod==='kripto'
-        ?(/^\d+$/.test(customRaw)?Number(customRaw):0)
+        ?((/^\d+$/.test(customRaw)
+          ||/^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(customRaw))
+          ?Number(customRaw.replace(/[^0-9]/g,'')):0)
         :customRaw?parseNominalBebas(customRaw).amount
         :Number(selected&&selected.dataset.amount) || Number(slider&&slider.value);
       const tab=TABS.find(t=>t.id===form.dataset.tab);
