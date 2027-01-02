@@ -7481,3 +7481,14 @@ button.profil-foto-kepala{border:0;padding:0;background:none;
   padding-top:4px;padding-bottom:4px}
 .profil-pil button{min-height:40px;padding-top:0;
   padding-bottom:0;line-height:1.2}
+
+/* v311 Scroll Kontrol HP: wadah gift besar dan antrean
+   tidak menahan geseran jari. Isi meluber, wadah scroll
+   sendiri dulu; sesudah mentok, geseran yang sama lanjut
+   menggeser halaman sampai bawah (tanpa contain).
+   Isi tidak meluber, wadah tidak scroll sama sekali,
+   geseran langsung menggeser halaman. Hanya wadah ini. */
+.kontrol-held-scroll,.kontrol-queue-scroll{
+  overscroll-behavior:auto;touch-action:pan-y}
+.kontrol-held-scroll.tidak-meluber,
+.kontrol-queue-scroll.tidak-meluber{overflow-y:hidden}
