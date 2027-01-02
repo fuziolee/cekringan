@@ -1,4 +1,4 @@
-/* Cekringan v326 — Kode gift kecil satu baris di atas halaman streamer. */
+/* Cekringan v327 — Tombol Kembali Profil berkotak semua isi Profil. */
 /* Cekringan v323 — Dompet gift cek4: QRIS Indonesia, nama penerima QR, QR buat ulang, token jelas. */
 /* Cekringan v276 — Overlay Subathon cek15 tampilan. */
 /* Cekringan v275 — Overlay Subathon cek14 tampilan. */
@@ -7701,3 +7701,30 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
 .kode-gift-kotak .alur-tombol{margin:0}
 .kode-gift-kotak .btn{width:100%;min-height:50px}
 @media(max-width:520px){.kode-gift-kotak .unique-code{font-size:30px}}
+
+
+/* v327 Tombol Kembali Profil berkotak seperti tombol
+   Batal/Kembali lain: kotak ghost, teks oranye, tinggi
+   44px, panah + teks satu baris. Satu helper kembali()
+   dipakai Akun, Langganan, Pengaturan, Nama halaman,
+   Nama streamer, Dompet, Email, Kata sandi. */
+.profil-kembali a.btn{gap:6px;min-height:44px;padding:0 16px;
+  color:#ea580c;font-weight:700;border-radius:12px}
+.profil-kembali a.btn:hover{color:#c2410c;border-color:#fdba74;
+  background:#fff7ed}
+.profil-kembali a.btn:focus-visible{outline:3px solid rgba(249,115,22,.45);
+  outline-offset:2px}
+:root[data-theme="gelap"] .profil-kembali a.btn{color:#fdba74}
+:root[data-theme="gelap"] .profil-kembali a.btn:hover{color:#fed7aa;
+  border-color:#7c3f16;background:#2a1608}
+@media(forced-colors:active){
+  .profil-kembali a.btn{color:CanvasText;border-color:CanvasText}
+  .profil-kembali a.btn:focus-visible{outline:2px solid Highlight}
+}
+/* v327 koreksi: di web tepi kiri tombol Kembali persis
+   selaras tepi kiri kartu isi di bawahnya, tidak masuk
+   19px seperti teks Kembali lama. HP tetap 18px. */
+@media(min-width:701px){
+  body.profil-mode .profil-ole>.profil-kembali{
+    padding-left:0;padding-right:0}
+}
