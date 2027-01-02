@@ -7654,3 +7654,19 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
 .gift-link-summary{margin:0 0 10px}
 .gift-link-summary .notice{margin-top:10px}
 .gift-link [data-langkah="1"]>.notice{margin:10px 0}
+
+/* v324 Langkah 1 gift ringkas: baris rapat, QR HP
+   lebih kecil, tombol aksi menempel bawah layar HP
+   supaya terlihat tanpa gulir jauh (link 5 menit). */
+.gift-link [data-langkah="1"] .row{padding:9px 0}
+.gift-link .gift-aksi{margin-top:4px}
+.gift-link .gift-aksi .alur-tombol{margin-top:10px}
+@media(max-width:760px){
+  .gift-link .alur-qr{padding:10px}
+  .gift-link .alur-qr svg{width:min(165px,100%)}
+  .gift-link .gift-aksi{position:sticky;bottom:8px;z-index:3;
+    background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);
+    border-radius:16px;padding:0 10px 10px;
+    box-shadow:0 8px 24px rgba(15,23,42,.14)}
+  :root[data-theme="gelap"] .gift-link .gift-aksi{background:#111c30;border-color:#2b3d5c}
+}
