@@ -19282,7 +19282,7 @@ function bind(){
     const en=loadStore().account.language==='en';
     mintaKonfirmasiMengambang(btn,{
       judul:en?'Cancel invoice?':'Batalkan tagihan?',
-      pesan:en?'This invoice will be deleted.':'Tagihan ini akan dihapus.',
+      pesan:en?'Do not cancel if you have already paid. The invoice will be deleted and the proof can no longer be checked.':'Jangan batalkan bila sudah membayar. Tagihan akan dihapus dan bukti tidak bisa diperiksa lagi.',
       ya:en?'Yes, cancel':'Ya, batalkan',
       onYa:()=>{ const store=loadStore();
         store.subscription.invoice=null; hasilLanggananTerakhir=null;
