@@ -1157,44 +1157,184 @@ function validateProfileSettings({profileName,profileSlug}={}){
       reason:'Nama halaman itu dipakai Cekringan. Pilih nama lain.'};
   return {ok:true,profileName:nama.value,profileSlug:slug};
 }
-function validateWalletSettings({walletType,walletOwner,walletNumber,walletProvider,walletApp,walletNetwork,walletAddress,qrisFileName,qrFileName}={}){
-  const type=['qris-merchant','qr-bukan-merchant','kripto','bank'].includes(walletType)?walletType:'bank';
+// v321 Dompet Penerima cukup 3 (user 2027-01-02):
+// QRIS merchant, QR bukan merchant, Kripto.
+// Bank/e-wallet dihapus; masuknya lewat QR bukan
+// merchant saja, tanpa Lainnya (koreksi user
+// 2027-01-02). Daftar aplikasi QR bukan merchant
+// satu sumber untuk dropdown cari + validator.
+const DOMPET_APLIKASI_QR=['BRI','BCA','Mandiri','BNI','BSI',
+  'CIMB Niaga','Danamon','Permata','BTN','Jenius','SeaBank',
+  'Bank Jago','Blu BCA','DANA','OVO','GoPay','ShopeePay','LinkAja'];
+const DOMPET_KRIPTO=['USDT BEP20','USDC Base'];
+const PENYEDIA_QRIS={'93600002':'BRI','93600008':'Mandiri',
+  '93600009':'BNI','93600014':'BCA','93600914':'GoPay',
+  '93600915':'DANA','93600918':'OVO','93600919':'LinkAja',
+  '93600920':'ShopeePay'};
+// v321 Baca isi QRIS dari payload hasil decode gambar:
+// nama tag 59, kota tag 60, penyedia dari Merchant PAN
+// tag 26-51, ID merchant subtag 02. CRC wajib cocok,
+// gambar bukan QRIS tidak lolos hanya karena ada file.
+function bacaPayloadQris(payload){
+  try{
+    const teks=String(payload||'').trim();
+    if(!teks) return null;
+    const items=parseTlv(teks);
+    const ambil=tag=>items.find(([t])=>t===tag)?.[1]||'';
+    if(ambil('00')!=='01'||!ambil('59')) return null;
+    const crc=ambil('63');
+    const body=items.filter(([t])=>t!=='63')
+      .map(([t,v])=>tlv(t,v)).join('')+'6304';
+    if(!crc||crc16(body)!==crc.toUpperCase()) return null;
+    let provider='',merchantId='';
+    for(const [tag,val] of items){
+      const n=Number(tag);
+      if(n<26||n>51) continue;
+      let sub=[]; try{sub=parseTlv(val);}catch(e){continue;}
+      const subAmbil=t=>sub.find(([x])=>x===t)?.[1]||'';
+      const globalId=subAmbil('00'),pan=subAmbil('01');
+      merchantId=subAmbil('02')||merchantId;
+      provider=PENYEDIA_QRIS[pan.slice(0,8)]
+        ||DOMPET_APLIKASI_QR.find(x=>globalId.toUpperCase().includes(
+            x.toUpperCase().replace(/[^A-Z]/g,'')))
+        ||(pan?'Kode '+pan.slice(0,8):'');
+      if(provider||merchantId) break;
+    }
+    return {name:ambil('59'),city:ambil('60'),
+      provider,merchantId};
+  }catch(e){ return null; }
+}
+// v321 Data Dompet lama dirapikan satu sumber: type bank
+// lama jadi QR bukan merchant (aplikasi dari provider
+// lama bila ada di daftar, selain itu kosong wajib
+// pilih + QR wajib upload), jaringan kripto lama di luar dua
+// pilihan kembali USDT BEP20. Kolom Bank lama
+// provider/number/owner dibuang.
+function normalkanDompet(wallet){
+  const w={...(wallet&&typeof wallet==='object'?wallet:{})};
+  if(w.type==='bank'||!['qris-merchant','qr-bukan-merchant','kripto'].includes(w.type)){
+    if(w.type==='bank'){
+      w.type='qr-bukan-merchant';
+      w.app=DOMPET_APLIKASI_QR.includes(w.provider)
+        ?w.provider:'';
+    }else w.type='qris-merchant';
+  }
+  if(w.app&&!DOMPET_APLIKASI_QR.includes(w.app)) w.app='';
+  delete w.appOther;
+  if(!DOMPET_KRIPTO.includes(w.network))
+    w.network=/base|usdc/i.test(String(w.network||''))
+      ?'USDC Base':'USDT BEP20';
+  delete w.provider; delete w.number; delete w.owner;
+  return w;
+}
+function validateWalletSettings({walletType,walletApp,walletNetwork,walletAddress,qrisFileName,qrFileName,qrisPayload,qrPayload,language}={}){
+  const en=language==='en';
+  const type=['qris-merchant','qr-bukan-merchant','kripto']
+    .includes(walletType)?walletType:'qris-merchant';
   if(type==='qris-merchant'){
-    if(!String(qrisFileName||'').trim())
-      return {ok:false,field:'qrisFile',reason:'Upload QRIS merchant dulu.'};
-    return {ok:true,type,walletOwner:String(walletOwner||'').trim()};
+    const info=bacaPayloadQris(qrisPayload);
+    if(!info)
+      return {ok:false,field:'qrisFile',reason:en
+        ?'Upload a readable merchant QRIS first.'
+        :'Upload QRIS merchant yang terbaca dulu.'};
+    return {ok:true,type,qrisInfo:info};
   }
   if(type==='qr-bukan-merchant'){
-    if(adaEmoji(walletApp))
-      return {ok:false,field:'walletApp',reason:alasanEmoji('Aplikasi')};
-    if(!String(qrFileName||'').trim())
-      return {ok:false,field:'qrFile',reason:'Upload QR penerima dulu.'};
-    return {ok:true,type,walletOwner:String(walletOwner||'').trim()};
+    if(!DOMPET_APLIKASI_QR.includes(walletApp))
+      return {ok:false,field:'walletApp',reason:en
+        ?'Choose an app first.':'Pilih aplikasi dulu.'};
+    if(!String(qrPayload||'').trim())
+      return {ok:false,field:'qrFile',reason:en
+        ?'Upload a readable recipient QR first.'
+        :'Upload QR penerima yang terbaca dulu.'};
+    return {ok:true,type,app:walletApp,
+      qrInfo:bacaPayloadQris(qrPayload)};
   }
-  if(type==='kripto'){
-    const alamat=String(walletAddress||'').trim();
-    if(!alamat)
-      return {ok:false,field:'walletAddress',reason:'Alamat wallet wajib diisi.'};
-    if(adaEmoji(alamat)||adaEmoji(walletNetwork))
-      return {ok:false,field:'walletAddress',reason:alasanEmoji('Alamat wallet')};
-    if(/\s/.test(alamat)||alamat.length<12)
-      return {ok:false,field:'walletAddress',
-        reason:'Alamat wallet tidak sah. Periksa lagi, tanpa spasi.'};
-    return {ok:true,type,walletOwner:String(walletOwner||'').trim()};
-  }
-  const nama=validateNamaWajib('Nama penerima',walletOwner,'walletOwner',60);
-  if(!nama.ok) return nama;
-  const nomor=String(walletNumber||'').trim();
-  if(!nomor)
-    return {ok:false,field:'walletNumber',reason:'Nomor penerima wajib diisi.'};
-  if(adaEmoji(nomor))
-    return {ok:false,field:'walletNumber',reason:alasanEmoji('Nomor penerima')};
-  if(!/^[+0-9][0-9 .()-]{4,39}$/.test(nomor))
-    return {ok:false,field:'walletNumber',
-      reason:'Nomor penerima hanya angka, spasi, tanda hubung.'};
-  if(adaEmoji(walletProvider))
-    return {ok:false,field:'walletProvider',reason:alasanEmoji('Bank / e-wallet')};
-  return {ok:true,type,walletOwner:nama.value};
+  if(!DOMPET_KRIPTO.includes(walletNetwork))
+    return {ok:false,field:'walletNetwork',reason:en
+      ?'Choose USDT BEP20 or USDC Base.'
+      :'Pilih USDT BEP20 atau USDC Base.'};
+  const alamat=String(walletAddress||'').trim();
+  if(!alamat)
+    return {ok:false,field:'walletAddress',reason:en
+      ?'Wallet address is required.':'Alamat wallet wajib diisi.'};
+  if(!/^0x[0-9a-fA-F]{40}$/.test(alamat))
+    return {ok:false,field:'walletAddress',reason:en
+      ?`Address does not match ${walletNetwork}. It must start with 0x and have 42 characters.`
+      :`Alamat tidak sesuai ${walletNetwork}. Harus diawali 0x dan 42 karakter.`};
+  return {ok:true,type,network:walletNetwork,address:alamat};
+}
+// v321 Nilai Dompet dari form satu sumber untuk periksa
+// tombol, konfirmasi, dan simpan: payload hasil decode
+// draft upload menang atas payload tersimpan.
+function nilaiDompetForm(form,store){
+  const data=new FormData(form);
+  const lama=normalkanDompet(store.profile.wallet||{});
+  const draft=form._dompetDraft||{};
+  return {walletType:data.get('walletType'),
+    walletApp:data.get('walletApp'),
+    walletNetwork:data.get('walletNetwork'),
+    walletAddress:data.get('walletAddress'),
+    qrisFileName:draft.qris?.fileName||lama.qrisFileName||'',
+    qrFileName:draft.qr?.fileName||lama.qrFileName||'',
+    qrisPayload:draft.qris?draft.qris.payload:(lama.qrisPayload||''),
+    qrPayload:draft.qr?draft.qr.payload:(lama.qrPayload||''),
+    language:store.account.language};
+}
+let jsQrDimuat=null;
+function muatJsQr(){
+  if(typeof jsQR!=='undefined') return Promise.resolve(true);
+  if(jsQrDimuat) return jsQrDimuat;
+  jsQrDimuat=new Promise(resolve=>{
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+    script.onload=()=>resolve(typeof jsQR!=='undefined');
+    script.onerror=()=>resolve(false);
+    document.head.appendChild(script);
+  });
+  return jsQrDimuat;
+}
+// v321 Decode gambar QR di perangkat streamer: pembaca
+// bawaan browser dulu, jsQR cadangan. Pratinjau gambar
+// yang diupload ikut disimpan kecil supaya streamer
+// melihat QR miliknya sesudah refresh.
+async function bacaGambarQr(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((resolve,reject)=>{
+      const el=new Image();
+      el.onload=()=>resolve(el);
+      el.onerror=()=>reject(new Error('gambar-rusak'));
+      el.src=url;
+    });
+    const buatCanvas=maks=>{
+      const skala=Math.min(1,maks/Math.max(img.width,img.height));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(img.width*skala));
+      canvas.height=Math.max(1,Math.round(img.height*skala));
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      return canvas;
+    };
+    const canvas=buatCanvas(1600);
+    let payload='';
+    if(typeof BarcodeDetector!=='undefined'){
+      try{
+        const hasil=await new BarcodeDetector({formats:['qr_code']})
+          .detect(canvas);
+        payload=hasil[0]?.rawValue||'';
+      }catch(e){}
+    }
+    if(!payload&&await muatJsQr()){
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      const data=ctx.getImageData(0,0,canvas.width,canvas.height);
+      payload=jsQR(data.data,canvas.width,canvas.height,
+        {inversionAttempts:'attemptBoth'})?.data||'';
+    }
+    return {payload:String(payload||'').trim(),
+      preview:buatCanvas(480).toDataURL('image/png')};
+  }finally{ URL.revokeObjectURL(url); }
 }
 // v214 Target Milestone satu validator: format titik ribuan
 // sama kolom nominal lain, tidak diam-diam jadi nominal lain.
@@ -3243,7 +3383,7 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,son
     alertShape:DEFAULTS.alertShape,alertAccent:DEFAULTS.alertAccent,alertTextSize:DEFAULTS.alertTextSize,alertPosition:DEFAULTS.alertPosition,alertHorizontalPosition:DEFAULTS.alertHorizontalPosition,
     alertAnimation:DEFAULTS.alertAnimation,alertSound:DEFAULTS.alertSound,alertSoundVolume:DEFAULTS.alertSoundVolume},
   profile:{name:'RakaPlay',slug:'rakaplay',photo:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><rect width="240" height="240" fill="url(#g)"/><circle cx="120" cy="92" r="42" fill="#fff" opacity=".92"/><path d="M42 240c8-58 42-84 78-84s70 26 78 84z" fill="#fff" opacity=".92"/></svg>'),
-    wallet:{type:'bank',provider:'DANA',number:'0812-3456-7890',owner:'RakaPlay Contoh',app:'DANA',network:'TRON (TRC20)',address:'',qrisFileName:'',qrFileName:''},qrisName:'',qrisCity:'',qrisProvider:'',qrisMerchantId:''},
+    wallet:{type:'qris-merchant',app:'DANA',network:'USDT BEP20',address:'',qrisFileName:'',qrisPayload:'',qrisPreview:'',qrFileName:'',qrPayload:'',qrPreview:'',qrName:'',qrCity:'',qrProvider:''},qrisName:'',qrisCity:'',qrisProvider:'',qrisMerchantId:''},
   account:{id:null,email:'raka@contoh.id',region:'Indonesia',passwordHash:null,pendingEmail:null,emailCode:null,language:'id',theme:'terang',loggedIn:false,isAdmin:false},
   milestone:{title:DEFAULTS.milestoneTitle,target:DEFAULTS.milestoneTarget,collected:0,giftCount:0,lastGiftAmount:null,lastGiftName:null,lastGiftId:null,periodId:1,periodStartedAt:null},
   subathon:{enabled:false,running:false,started:false,title:DEFAULTS.subathonTitle,startSeconds:3600,periodStartSeconds:3600,remainingSeconds:3600,addedSeconds:0,manualAddedSeconds:0,manualGrossAddedSeconds:0,historicalAddedSeconds:0,periodId:1,periodStartedAt:null,
@@ -4811,7 +4951,7 @@ function ensureState(store){
   }
   store.subscription=isiBawaan(objek(store.subscription),STATE_TEMPLATE.subscription);
   store.profile=isiBawaan(objek(store.profile),STATE_TEMPLATE.profile);
-  store.profile.wallet=isiBawaan(objek(store.profile.wallet),STATE_TEMPLATE.profile.wallet);
+  store.profile.wallet=normalkanDompet(isiBawaan(objek(store.profile.wallet),STATE_TEMPLATE.profile.wallet));
   store.account=isiBawaan(objek(store.account),STATE_TEMPLATE.account);
   // v167 Nama lama yang hanya simbol tidak tampil kosong:
   // nama streamer kembali ke nama halaman, judul Milestone
@@ -6903,9 +7043,7 @@ function validasiFormSimpan(form){
     valid=validateProfileSettings({profileName:data.get('profileName'),
       profileSlug:data.get('profileSlug')});
   else if(form.classList.contains('wallet-form'))
-    valid=validateWalletSettings({walletType:data.get('walletType'),walletOwner:data.get('walletOwner'),walletNumber:data.get('walletNumber'),walletProvider:data.get('walletProvider'),walletApp:data.get('walletApp'),walletNetwork:data.get('walletNetwork'),walletAddress:data.get('walletAddress'),
-      qrisFileName:form.querySelector('[name=qrisFile]')?.files[0]?.name||loadStore().profile.wallet?.qrisFileName||'',
-      qrFileName:form.querySelector('[name=qrFile]')?.files[0]?.name||loadStore().profile.wallet?.qrFileName||''});
+    valid=validateWalletSettings(nilaiDompetForm(form,loadStore()));
   else if(form.classList.contains('milestone-form')){
     // v221 Judul dan target sama-sama tidak sah: kedua error
     // tampil sekaligus, error target tidak hilang ditimpa
@@ -8900,14 +9038,17 @@ const pages = {
     // v301 Profil menu di dalam halaman: atas foto + nama
     // + nama halaman selebar penuh, menu Akun, Langganan,
     // Pengaturan. Isi tampil di dalam Profil, ada kembali.
-    // Pengaturan isi Dompet + Tampilan dan bahasa. Dompet
-    // pilihan Penerima 4: QRIS merchant, QR bukan merchant,
-    // Kripto, Bank/e-wallet. Inggris penuh, contoh jujur,
-    // kolom rapat, Upload tombol sendiri.
+    // Pengaturan isi Dompet + Tampilan dan bahasa. v321
+    // Dompet Penerima cukup 3: QRIS merchant, QR bukan
+    // merchant, Kripto. Bank/e-wallet dihapus. Inggris
+    // penuh, contoh jujur, kolom rapat.
     const store=loadStore();
-    const w={type:'bank',provider:'DANA',number:'',owner:'',
-      app:'DANA',network:'TRON (TRC20)',address:'',
-      qrisFileName:'',qrFileName:'',...(store.profile.wallet||{})};
+    const w=normalkanDompet({type:'qris-merchant',app:'DANA',
+      network:'USDT BEP20',address:'',
+      qrisFileName:'',qrisPayload:'',qrisPreview:'',
+      qrFileName:'',qrPayload:'',qrPreview:'',
+      qrName:'',qrCity:'',qrProvider:'',
+      ...(store.profile.wallet||{})});
     const en=store.account.language==='en';
     const T=(id,enT)=>en?enT:id;
     const menu=new URLSearchParams(
@@ -8921,12 +9062,6 @@ const pages = {
     const adaFoto=!!store.profile.photo;
     // v308 Wilayah kosong jangan ditutup bawaan Indonesia.
     const wilayah=String(store.account.region||store.profile.region||'').trim();
-    const qrisNama=store.profile.qrisName
-      ?((namaBisaDibacakan(store.profile.qrisName)
-        ||adaEmoji(store.profile.qrisName))
-        ?store.profile.qrisName
-        :T('Nama QRIS belum terbaca','QRIS name not read yet'))
-      :T('Belum diunggah','Not uploaded yet');
     const unggah=(name,teks,sudah='')=>`<label class="profil-unggah"><span class="btn ghost btn-small profil-unggah-tombol">${teks}</span><input type="file" name="${name}" accept="image/*" data-nama-file><span class="hint profil-unggah-nama" data-nama-file-teks>${esc(sudah||T('Belum ada file','No file chosen'))}</span></label>`;
     const ikon={
       akun:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-3.8 3.7-6 7.5-6s6.7 2.2 7.5 6"/>',
@@ -9070,35 +9205,51 @@ const pages = {
     }else if(menu==='dompet'){
       const bagian=(id,inner)=>`<div data-dompet-bagian="${id}" ${w.type===id?'':'hidden'}>${inner}</div>`;
       const nonaktif=id=>w.type===id?'':'disabled';
+      const infoQris=bacaPayloadQris(w.qrisPayload);
+      const namaQris=infoQris?.name||store.profile.qrisName||'';
+      const kotaQris=infoQris?.city||store.profile.qrisCity||'';
+      const penyediaQris=infoQris?.provider
+        ||store.profile.qrisProvider||'';
+      const infoQr=bacaPayloadQris(w.qrPayload);
+      const namaQr=infoQr?.name||w.qrName||'';
+      const kotaQr=infoQr?.city||w.qrCity||'';
+      const penyediaQr=infoQr?.provider||w.qrProvider||'';
+      const pratinjau=(jenis,preview,payload,label)=>`
+        <div class="dompet-pratinjau" data-dompet-pratinjau="${jenis}" ${preview||payload?'':'hidden'}>
+          ${preview?`<img src="${esc(preview)}" alt="${esc(label)}">`
+            :payload?qrSvg(payload,label):''}
+        </div>`;
       isi=`${kembali('#/profil?menu=pengaturan',T('Kembali ke Pengaturan','Back to Settings'))}
       <section class="card"><h2>${T('Dompet','Wallet')}</h2>
       <form class="wallet-form" novalidate>
-        <label>${T('Penerima','Recipient')}<select name="walletType">
+        <label>${T('Penerima','Recipient')} ${tandaWajib(en)}<select name="walletType">
           <option value="qris-merchant" ${w.type==='qris-merchant'?'selected':''}>QRIS merchant</option>
           <option value="qr-bukan-merchant" ${w.type==='qr-bukan-merchant'?'selected':''}>${T('QR bukan merchant','Non-merchant QR')}</option>
           <option value="kripto" ${w.type==='kripto'?'selected':''}>${T('Kripto','Crypto')}</option>
-          <option value="bank" ${w.type==='bank'?'selected':''}>Bank / e-wallet</option>
         </select></label>
         ${bagian('qris-merchant',`
-        <div class="row"><span>${T('Nama di QRIS','Name on QRIS')}</span><b>${esc(qrisNama)}${adaEmoji(store.profile.qrisName)?` <span class="error">(${T('emoji tidak boleh','emoji not allowed')})</span>`:''}</b></div>
-        <div class="row"><span>${T('Kota','City')}</span><b>${esc(store.profile.qrisCity||'-')}</b></div>
-        <p class="profil-foto-baris">${unggah('qrisFile',T('Upload QRIS','Upload QRIS'),w.qrisFileName)}</p>`)}
+        <p class="profil-foto-baris">${unggah('qrisFile',T('Upload QRIS','Upload QRIS'),w.qrisFileName)}</p>
+        ${pratinjau('qris',w.qrisPreview,w.qrisPayload,T('Pratinjau QRIS merchant','Merchant QRIS preview'))}
+        <div class="row"><span>${T('Nama di QRIS','Name on QRIS')}</span><b data-qris-nama>${esc(namaQris||T('Belum diunggah','Not uploaded yet'))}</b></div>
+        <div class="row"><span>${T('Kota','City')}</span><b data-qris-kota>${esc(kotaQris||'-')}</b></div>
+        <div class="row"><span>${T('Penyedia','Provider')}</span><b data-qris-penyedia>${esc(penyediaQris||'-')}</b></div>`)}
         ${bagian('qr-bukan-merchant',`
-        <label>${T('Aplikasi','App')}<select name="walletApp" ${nonaktif('qr-bukan-merchant')}>
-          ${['DANA','OVO','GoPay','ShopeePay','LinkAja','BRI','BCA','Mandiri','BNI'].map(x=>`<option ${w.app===x?'selected':''}>${x}</option>`).join('')}
+        <label>${T('Aplikasi','App')} ${tandaWajib(en)}<select name="walletApp" data-dropdown-search="1" data-dropdown-search-placeholder="${T('Cari aplikasi','Search app')}" data-dropdown-empty="${T('Tidak ada aplikasi yang cocok.','No matching app.')}" ${nonaktif('qr-bukan-merchant')}>
+          ${w.app?'':`<option value="" selected>${T('Pilih aplikasi','Choose app')}</option>`}
+          ${DOMPET_APLIKASI_QR.map(x=>`<option value="${esc(x)}" ${w.app===x?'selected':''}>${esc(x)}</option>`).join('')}
         </select></label>
-        <p class="profil-foto-baris">${unggah('qrFile',T('Upload QR','Upload QR'),w.qrFileName)}</p>`)}
+        <p class="profil-foto-baris">${unggah('qrFile',T('Upload QR','Upload QR'),w.qrFileName)}</p>
+        ${pratinjau('qr',w.qrPreview,w.qrPayload,T('Pratinjau QR penerima','Recipient QR preview'))}
+        <div data-qr-info ${namaQr||kotaQr||penyediaQr?'':'hidden'}>
+          <div class="row"><span>${T('Nama di QR','Name on QR')}</span><b data-qr-nama>${esc(namaQr||'-')}</b></div>
+          <div class="row"><span>${T('Kota','City')}</span><b data-qr-kota>${esc(kotaQr||'-')}</b></div>
+          <div class="row"><span>${T('Penyedia','Provider')}</span><b data-qr-penyedia>${esc(penyediaQr||'-')}</b></div>
+        </div>`)}
         ${bagian('kripto',`
-        <label>${T('Jaringan','Network')}<select name="walletNetwork" ${nonaktif('kripto')}>
-          ${['TRON (TRC20)','BNB Smart Chain (BEP20)','Ethereum (ERC20)','Solana','Polygon'].map(x=>`<option ${w.network===x?'selected':''}>${x}</option>`).join('')}
+        <label>${T('Kripto','Crypto')} ${tandaWajib(en)}<select name="walletNetwork" ${nonaktif('kripto')}>
+          ${DOMPET_KRIPTO.map(x=>`<option value="${esc(x)}" ${w.network===x?'selected':''}>${esc(x)}</option>`).join('')}
         </select></label>
-        <label>${T('Alamat wallet','Wallet address')}<input name="walletAddress" maxlength="120" data-batas-huruf="120" value="${esc(w.address)}" ${nonaktif('kripto')} required></label>`)}
-        ${bagian('bank',`
-        <label>Bank / e-wallet<select name="walletProvider" ${nonaktif('bank')}>
-          ${['BCA','BRI','BNI','Mandiri','CIMB Niaga','Danamon','Permata','BSI','Jago','SeaBank','Blu','DANA','OVO','GoPay','ShopeePay','LinkAja',T('Lainnya','Other')].map(x=>`<option ${w.provider===x?'selected':''}>${x}</option>`).join('')}
-        </select></label>
-        <label>${T('Nomor penerima','Recipient number')}<input name="walletNumber" inputmode="tel" maxlength="40" data-batas-huruf="40" value="${esc(w.number)}" ${nonaktif('bank')} required></label>
-        <label>${T('Nama penerima','Recipient name')}<input name="walletOwner" maxlength="60" data-batas-huruf="60" value="${esc(w.owner)}" ${nonaktif('bank')} required></label>`)}
+        <label>${T('Alamat wallet','Wallet address')} ${tandaWajib(en)}<input name="walletAddress" maxlength="42" data-batas-huruf="42" value="${esc(w.address)}" autocomplete="off" spellcheck="false" ${nonaktif('kripto')} required><small class="field-hint">${T('Alamat BEP20 dan Base diawali 0x, 42 karakter.','BEP20 and Base addresses start with 0x, 42 characters.')}</small></label>`)}
         <p class="hint profil-petunjuk">${T('Dompet tersimpan di perangkat ini. Sistem bayar QR bukan merchant dan Kripto menyusul.','Wallet is stored on this device. Non-merchant QR and crypto payment systems are coming later.')}</p>
         <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan dompet','Save wallet')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
       </form></section>`;
@@ -15861,10 +16012,18 @@ function enhanceDropdowns(){
       menu.hidden=false;
       positionDropdown(box);
       const terpilih=menu.querySelector('.dropdown-option.selected');
-      // Gulir di dalam daftar saja ke pilihan terpilih, halaman
-      // jangan ikut bergerak, juga saat ada kolom cari.
-      if(terpilih) menu.scrollTop=Math.max(0,terpilih.offsetTop-menu.clientHeight/2+terpilih.offsetHeight/2);
       const cariEl=menu.querySelector('.dropdown-search input');
+      // Gulir di dalam daftar saja ke pilihan terpilih, halaman
+      // jangan ikut bergerak. v321 Kolom cari lengket tidak
+      // boleh menutup baris di atas pilihan terpilih.
+      if(terpilih){
+        const tinggiCari=cariEl
+          ?cariEl.closest('.dropdown-search').offsetHeight:0;
+        menu.scrollTop=tinggiCari
+          ?Math.max(0,terpilih.offsetTop-tinggiCari-54)
+          :Math.max(0,terpilih.offsetTop-menu.clientHeight/2
+            +terpilih.offsetHeight/2);
+      }
       if(cariEl){ cariEl.focus({preventScroll:true}); return; }
       terpilih?.focus({preventScroll:true});
     };
@@ -16277,9 +16436,7 @@ function labelKolomEmoji(input,en=false){
     profileName:['Nama streamer','Streamer name'],
     profileSlug:['Nama halaman','Page name'],
     slug:['Nama halaman','Page name'],
-    walletOwner:['Nama pemilik','Owner name'],
-    walletNumber:['Nomor wallet / bank','Wallet / bank number'],
-    walletProvider:['Penyedia wallet / bank','Wallet / bank provider'],
+    walletAddress:['Alamat wallet','Wallet address'],
     ttsNickname:['Nama panggilan TTS','TTS nickname'],
     title:['Judul Milestone','Milestone title'],
     name:['Nama pengirim','Sender name'],
@@ -16693,18 +16850,12 @@ function bind(){
     if(!tombol) return;
     const periksa=(tampilError)=>{
       const data=new FormData(form);
-      const valid=validateWalletSettings({
-        walletType:data.get('walletType'),
-        walletOwner:data.get('walletOwner'),
-        walletNumber:data.get('walletNumber'),
-        walletProvider:data.get('walletProvider'),
-        walletApp:data.get('walletApp'),
-        walletNetwork:data.get('walletNetwork'),
-        walletAddress:data.get('walletAddress'),
-        qrisFileName:form.querySelector('[name=qrisFile]')?.files[0]?.name
-          ||loadStore().profile.wallet?.qrisFileName||'',
-        qrFileName:form.querySelector('[name=qrFile]')?.files[0]?.name
-          ||loadStore().profile.wallet?.qrFileName||''});
+      let valid=validateWalletSettings(nilaiDompetForm(form,loadStore()));
+      // v321 Alasan upload QR yang persis jangan ditimpa
+      // alasan validator umum saat form diperiksa ulang.
+      if(!valid.ok&&form._dompetError
+        &&form._dompetError.field===valid.field)
+        valid={...valid,reason:form._dompetError.reason};
       const berubah=formSimpanAwal.get('wallet-form')
         !==tandaTanganForm(form);
       tombol.disabled=!berubah||!valid.ok;
@@ -16714,6 +16865,84 @@ function bind(){
       else if(valid.ok) bersihkanErrorKolom(form);
       return valid;
     };
+    // v321 Upload QRIS/QR dibaca saat dipilih: pratinjau
+    // + nama/kota/penyedia tampil sebelum Simpan, gambar
+    // bukan QR/QRIS ditolak di kolom uploadnya.
+    form._dompetDraft=form._dompetDraft||{};
+    const pasangUpload=(namaInput,jenis)=>{
+      const input=form.querySelector(`[name=${namaInput}]`);
+      if(!input) return;
+      input.addEventListener('change',async()=>{
+        const file=input.files[0]; if(!file) return;
+        const en=loadStore().account.language==='en';
+        const gagal=pesan=>{
+          form._dompetError={field:namaInput,reason:pesan};
+          form._dompetDraft[jenis]={payload:'',preview:'',
+            fileName:file.name};
+          const wadah=form.querySelector(
+            `[data-dompet-pratinjau="${jenis}"]`);
+          if(wadah){ wadah.hidden=true; wadah.innerHTML=''; }
+          tampilkanErrorKolom(form,{field:namaInput,reason:pesan},
+            {fokus:false});
+          form.dispatchEvent(new Event('change',{bubbles:true}));
+        };
+        if(!['image/png','image/jpeg','image/webp'].includes(file.type)){
+          gagal(en?'QR image must be PNG, JPG, or WebP.'
+            :'Gambar QR harus PNG, JPG, atau WebP.'); return;
+        }
+        if(file.size>5*1024*1024){
+          gagal(en?'QR image is too large. Max 5 MB.'
+            :'Gambar QR terlalu besar. Maksimal 5 MB.'); return;
+        }
+        let hasil;
+        try{ hasil=await bacaGambarQr(file); }
+        catch(e){
+          gagal(en?'QR image could not be read. Choose another image.'
+            :'Gambar QR tidak bisa dibaca. Pilih gambar lain.'); return;
+        }
+        if(!hasil.payload){
+          gagal(en?'No QR code was read in that image.'
+            :'QR tidak terbaca di gambar itu.'); return;
+        }
+        const info=bacaPayloadQris(hasil.payload);
+        if(jenis==='qris'&&!info){
+          gagal(en?'That QR is not a readable merchant QRIS.'
+            :'QR itu bukan QRIS merchant yang terbaca.'); return;
+        }
+        delete form._dompetError;
+        form._dompetDraft[jenis]={payload:hasil.payload,
+          preview:hasil.preview,fileName:file.name};
+        const wadah=form.querySelector(
+          `[data-dompet-pratinjau="${jenis}"]`);
+        if(wadah){
+          wadah.hidden=false;
+          wadah.innerHTML='';
+          const img=document.createElement('img');
+          img.src=hasil.preview;
+          img.alt=en?'QR preview':'Pratinjau QR';
+          wadah.appendChild(img);
+        }
+        const isiTeks=(penanda,nilai)=>{
+          const el=form.querySelector(penanda);
+          if(el) el.textContent=nilai||'-';
+        };
+        if(jenis==='qris'){
+          isiTeks('[data-qris-nama]',info.name);
+          isiTeks('[data-qris-kota]',info.city);
+          isiTeks('[data-qris-penyedia]',info.provider);
+        }else{
+          const kotak=form.querySelector('[data-qr-info]');
+          if(kotak) kotak.hidden=!info;
+          isiTeks('[data-qr-nama]',info?.name);
+          isiTeks('[data-qr-kota]',info?.city);
+          isiTeks('[data-qr-penyedia]',info?.provider);
+        }
+        bersihkanErrorKolom(form);
+        form.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+    };
+    pasangUpload('qrisFile','qris');
+    pasangUpload('qrFile','qr');
     form.addEventListener('input',()=>periksa(true));
     form.addEventListener('change',()=>periksa(true));
     periksa(false);
@@ -20190,25 +20419,35 @@ function bind(){
       await simpanPengaturanServer(store,'.profile-form'); return;
     }
     if(form.classList.contains('wallet-form')){
-      const store=loadStore(); const data=new FormData(form);
-      const valid=validateWalletSettings({walletType:data.get('walletType'),
-        walletOwner:data.get('walletOwner'),walletNumber:data.get('walletNumber'),
-        walletProvider:data.get('walletProvider'),walletApp:data.get('walletApp'),
-        walletNetwork:data.get('walletNetwork'),walletAddress:data.get('walletAddress'),
-        qrisFileName:form.querySelector('[name=qrisFile]')?.files[0]?.name||store.profile.wallet?.qrisFileName||'',
-        qrFileName:form.querySelector('[name=qrFile]')?.files[0]?.name||store.profile.wallet?.qrFileName||''});
+      const store=loadStore();
+      const valid=validateWalletSettings(nilaiDompetForm(form,store));
       if(!valid.ok){ tampilkanErrorKolom(form,valid); return; }
-      const lama=store.profile.wallet||{};
+      const lama=normalkanDompet(store.profile.wallet||{});
+      const draft=form._dompetDraft||{};
       store.profile.wallet={...lama,type:valid.type,
-        provider:String(data.get('walletProvider')||lama.provider||'DANA'),
-        number:String(data.get('walletNumber')||lama.number||'').trim(),
-        owner:valid.type==='bank'?valid.walletOwner:(lama.owner||''),
-        app:String(data.get('walletApp')||lama.app||'DANA'),
-        network:String(data.get('walletNetwork')||lama.network||'TRON (TRC20)'),
-        address:String(data.get('walletAddress')||lama.address||'').trim(),
-        qrisFileName:form.querySelector('[name=qrisFile]')?.files[0]?.name||lama.qrisFileName||'',
-        qrFileName:form.querySelector('[name=qrFile]')?.files[0]?.name||lama.qrFileName||''};
-      saveStore(store);
+        app:valid.app||lama.app||'DANA',
+        network:valid.network||lama.network||'USDT BEP20',
+        address:valid.address??lama.address??'',
+        qrisFileName:draft.qris?.fileName||lama.qrisFileName||'',
+        qrisPayload:draft.qris?draft.qris.payload:(lama.qrisPayload||''),
+        qrisPreview:draft.qris?draft.qris.preview:(lama.qrisPreview||''),
+        qrFileName:draft.qr?.fileName||lama.qrFileName||'',
+        qrPayload:draft.qr?draft.qr.payload:(lama.qrPayload||''),
+        qrPreview:draft.qr?draft.qr.preview:(lama.qrPreview||''),
+        qrName:valid.qrInfo?.name||lama.qrName||'',
+        qrCity:valid.qrInfo?.city||lama.qrCity||'',
+        qrProvider:valid.qrInfo?.provider||lama.qrProvider||''};
+      if(valid.qrisInfo){
+        store.profile.qrisName=valid.qrisInfo.name;
+        store.profile.qrisCity=valid.qrisInfo.city;
+        store.profile.qrisProvider=valid.qrisInfo.provider;
+        store.profile.qrisMerchantId=valid.qrisInfo.merchantId;
+      }
+      if(!saveStore(store)){
+        beriTahuGagal('.wallet-form',
+          teksGagalSimpanLokal(store.account.language==='en'));
+        return;
+      }
       beriTahuTersimpan('.wallet-form','Berhasil disimpan.',false); return;
     }
     if(form.classList.contains('email-form')){
@@ -21783,4 +22022,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,prosesPembayaranKriptoOtomatis,SUB_CRYPTO_OPTIONS,SUB_CRYPTO_PRICE,formatKripto,parseBuktiKriptoLangganan,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,akunBolehModeUji,modeUjiAktif,buatStoreUji,nyalakanModeUji,matikanModeUji,seedModeUji,modeUjiHtml,MODE_UJI_EMAIL,MODE_UJI_KEY,MODE_UJI_DATA_KEY,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,prosesPembayaranKriptoOtomatis,SUB_CRYPTO_OPTIONS,SUB_CRYPTO_PRICE,formatKripto,parseBuktiKriptoLangganan,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,bacaPayloadQris,normalkanDompet,DOMPET_APLIKASI_QR,DOMPET_KRIPTO,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,akunBolehModeUji,modeUjiAktif,buatStoreUji,nyalakanModeUji,matikanModeUji,seedModeUji,modeUjiHtml,MODE_UJI_EMAIL,MODE_UJI_KEY,MODE_UJI_DATA_KEY,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
