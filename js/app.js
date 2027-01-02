@@ -1,8 +1,9 @@
-// v315 Langganan langkah per langkah seperti gift:
-// 1 bayar QRIS, 2 upload bukti, 3 pemeriksaan ceklis;
-// nomor sama lebar selebar isi, kolom persis Profil.
-// Promo admin tidak hilang sendiri; referensi pendek
-// terbaca utuh. Hanya Langganan.
+// v316 Langganan fix cek3: hasil bukti cocok tidak
+// nyangkut sesudah meninggalkan Langganan, kembali lagi
+// tombol Bayar tampil dan hasil lama bersih. Bukti yang
+// 4 ceklis publiknya cocok tetapi pemeriksaan internal
+// belum lolos ditolak dengan kalimat umum yang jelas,
+// tanpa membuka pemeriksaan internal. Gift diselaraskan.
 // v314 Alur gift penonton: isi gift hanya di halaman
 // streamer sebelum bayar. Link gift 1 bayar QRIS,
 // 2 upload bukti, 3 pemeriksaan bukti; cocok gift
@@ -479,7 +480,11 @@ function verifySubscriptionProof(store,proofText,now=Date.now(),language){
     return fail(alasan[gagal.id],checks);
   }
   if(!p.okStatus||p.tandaEditan)
-    return fail(en?'Successful payment status could not be read in the proof.':'Status pembayaran berhasil tidak terbaca di bukti.',checks);
+    // v316 Pemeriksaan internal tidak dibuka ke publik:
+    // 4 ceklis bisa cocok semua, jadi hasil akhirnya
+    // kalimat umum yang jelas dan bisa ditindaklanjuti,
+    // bukan alasan internal yang membingungkan.
+    return fail(en?'This proof cannot be accepted yet. Upload a clear, complete screenshot of the proof and check it again.':'Bukti ini belum bisa diterima. Upload screenshot bukti yang jelas dan utuh, lalu periksa lagi.',checks);
   store.usedRefs.push(p.reference); recordProof(store,p.reference,'cocok',now);
   inv.status='terbayar';
   const base=Math.max(now,store.subscription.endsAt||now);
@@ -5401,7 +5406,11 @@ function verifyProof(store, link, proofText, now=Date.now(), language){
     return fail(alasan[gagal.id],checks);
   }
   if(!p.okStatus||p.tandaEditan)
-    return fail(en?'Successful payment status could not be read in the proof.':'Status pembayaran berhasil tidak terbaca di bukti.',checks);
+    // v316 Pemeriksaan internal tidak dibuka ke publik:
+    // 4 ceklis bisa cocok semua, jadi hasil akhirnya
+    // kalimat umum yang jelas dan bisa ditindaklanjuti,
+    // bukan alasan internal yang membingungkan.
+    return fail(en?'This proof cannot be accepted yet. Upload a clear, complete screenshot of the proof and check it again.':'Bukti ini belum bisa diterima. Upload screenshot bukti yang jelas dan utuh, lalu periksa lagi.',checks);
   store.usedRefs.push(p.reference); recordProof(store,p.reference,'cocok',now);
   // v168 Kunci hak suara/daftar kata sudah dipasang saat
   // link dibuat. Link lama yang belum punya kunci saja yang
@@ -8817,6 +8826,9 @@ const pages = {
     const menu=new URLSearchParams(
       (typeof location!=='undefined'
         ?location.hash.split('?')[1]||'':'')).get('menu');
+    // v316 Pindah ke Akun/Pengaturan/menu Profil lain
+    // membersihkan hasil Langganan lama.
+    if(menu!=='langganan') bersihkanHasilLangganan();
     const bolehModeUji=akunBolehModeUji(store);
     const modeUjiNyala=!!store.modeUji;
     const adaFoto=!!store.profile.photo;
@@ -9331,6 +9343,15 @@ let hasilGiftTerakhir=null;
 let langkahGiftAwal=1;
 let langkahLanggananAwal=1;
 let hasilLanggananTerakhir=null;
+// v316 Hasil pemeriksaan Langganan hanya untuk tampilan
+// sesaat sesudah periksa. Meninggalkan Langganan
+// membersihkannya, jadi kembali lagi tombol Bayar tampil
+// dan ceklis/hasil lama tidak nyangkut.
+function bersihkanHasilLangganan(){
+  ceklisLanggananTerakhir=null;
+  hasilLanggananTerakhir=null;
+  langkahLanggananAwal=1;
+}
 function tampilkanLangkah(akar,n){
   if(!akar) return;
   akar.querySelectorAll('[data-langkah]').forEach(el=>{
@@ -9712,7 +9733,7 @@ pages.giftLink=function(id){
     : link.status==='terbayar' ? `
     <div data-langkah="3">
       <h1 class="page-title">${T('Langkah 3 · Pemeriksaan bukti','Step 3 · Proof check')}</h1>
-      ${ceklisGiftTerakhir?ceklisBuktiHtml(ceklisGiftTerakhir,en):''}
+      ${hasilGiftTerakhir&&hasilGiftTerakhir.linkId===link.id&&ceklisGiftTerakhir?ceklisBuktiHtml(ceklisGiftTerakhir,en):''}
       <div class="notice"><b>${T('Bukti cocok.','Proof matches.')}</b> ${T('Gift yang sudah kamu isi di halaman streamer langsung dimasukkan ke antrean, tanpa isi ulang.','The gift you already filled in on the streamer page goes straight into the queue, with no need to fill it again.')}</div>
       ${hasilGiftTerakhir&&hasilGiftTerakhir.linkId===link.id&&hasilGiftTerakhir.error?`<p class="error" role="alert">${esc(hasilGiftTerakhir.error)}</p>`:''}
       ${formRedeemHtml(store,link)}
@@ -21211,6 +21232,10 @@ function render(){
   if(store.account.loggedIn && (route==='masuk' || route==='daftar' || route==='lupa-kata-sandi')) route='profil';
   else if(!store.account.loggedIn && streamerRoutes.includes(route)) route='masuk';
   else if(store.account.loggedIn && route==='admin' && !store.account.isAdmin) route='profil';
+  // v316 Keluar dari Profil ke halaman lain juga
+  // membersihkan hasil Langganan lama.
+  if(route!=='profil'&&route!=='pengaturan')
+    bersihkanHasilLangganan();
   // v131 Meninggalkan Overlay dengan isian belum disimpan harus
   // diperingatkan dulu, jangan hilang diam-diam.
   if(ruteTerakhir==='pengaturan-overlay'&&route!=='pengaturan-overlay'
