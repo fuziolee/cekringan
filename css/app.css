@@ -7590,6 +7590,10 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
 .langganan-pilihan-kartu:hover{border-color:#f97316}
 .langganan-pilihan-kartu:focus-visible{outline:2px solid #f97316;outline-offset:2px}
 .langganan-pilihan-judul{margin-top:14px}
+/* v320 judul Langganan lebih besar dari Pilih kripto:
+   Langganan judul halaman 18px, Pilih kripto subjudul
+   16px di bawahnya, bukan kebalik. */
+.profil-langganan h3.langganan-pilihan-judul{font-size:16px}
 .langganan-alamat{display:grid;gap:4px;margin:10px 0 0}
 .langganan-alamat span{color:var(--muted,#667085);font-size:13px}
 .langganan-alamat code{font:600 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
