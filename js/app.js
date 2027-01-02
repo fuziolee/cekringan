@@ -9476,6 +9476,8 @@ function langgananHtml(store){
   // bukti wajib; teks dan contoh OCR hanya mode uji.
   // v319 Akun biasa tidak melihat QRIS/alamat kripto
   // contoh: pembayaran belum asli belum bisa dibayar.
+  // v320 Ringkasan atas hanya sebelum bayar; pilihan
+  // kripto dan langkah 1-3 tanpa ringkasan.
   const st=subscriptionStatus(store);
   const inv=store.subscription.invoice;
   const en=store.account.language==='en';
@@ -9509,12 +9511,12 @@ function langgananHtml(store){
   const ringkasan=`
     <div class="row"><span>${T('Keadaan','Status')}</span><b>${label}</b></div>
     <div class="row"><span>${T('Sampai','Until')}</span><b class="profil-tidak-patah">${sampai}</b></div>
-    ${promoSelamanya?'':`<div class="row"><span>${T('Harga','Price')}</span><b class="profil-tidak-patah">${store.modeUji&&inv&&inv.method==='kripto'?formatKripto(2,inv.symbol)+T('/bulan','/month'):T('Rp25.000 atau 2 kripto/bulan','Rp25,000 or 2 crypto/month')}</b></div>`}
+    ${promoSelamanya?'':`<div class="row"><span>${T('Harga','Price')}</span><b class="profil-tidak-patah">${store.modeUji&&inv&&inv.method==='kripto'?formatKripto(2,inv.symbol)+T('/bulan','/month'):T('Rp25.000 atau 2 USDT','Rp25,000 or 2 USDT')}</b></div>`}
     <div class="row"><span>${T('Potongan gift','Gift cut')}</span><b>0%</b></div>
     ${st.peringatan?`<div class="notice"><b>${T('Pengingat:','Reminder:')}</b> ${store.modeUji?T('langganan habis dalam seminggu. Perpanjang supaya fitur tidak mati.','your subscription ends within a week. Renew so features stay on.'):T('langganan habis dalam seminggu.','your subscription ends within a week.')}</div>`:''}
     ${store.modeUji&&!st.aktif?(st.endsAt
       ?`<div class="notice"><b>${T('Langganan habis dan langsung mati','Subscription expired and switched off')}</b> ${T('tanpa tenggang. Bayar untuk menyalakan lagi.','with no grace period. Pay to turn it back on.')}</div>`
-      :`<div class="notice">${T('Bayar Rp25.000 atau 2 kripto untuk menyalakan fitur selama 1 bulan.','Pay Rp25,000 or 2 crypto to turn features on for 1 month.')}</div>`):''}`;
+      :`<div class="notice">${T('Bayar Rp25.000 atau 2 USDT untuk menyalakan fitur selama 1 bulan.','Pay Rp25,000 or 2 USDT to turn features on for 1 month.')}</div>`):''}`;
   const kripto=inv?.method==='kripto';
   const namaLangkahKripto=[T('Bayar kripto','Pay crypto'),
     T('Menunggu pembayaran','Waiting for payment'),
@@ -9569,8 +9571,12 @@ function langgananHtml(store){
       ${hasilLanggananTerakhir&&hasilLanggananTerakhir.ok?''
         :`<p class="alur-tombol">${tombolLangkah(2,kripto?T('Kembali menunggu pembayaran','Back to waiting for payment'):T('Kembali upload bukti','Back to upload proof'),false,'data-langkah3-kembali')}</p>`}
     </div>`;
+  const sedangBayar=store.modeUji&&!promoSelamanya&&
+    (masaBayar||masaUnggah||
+     (hasilLanggananTerakhir&&hasilLanggananTerakhir.ok&&!tagihanAda)||
+     (!tagihanMati&&tampilPilihanKripto));
   return `<section class="card profil-langganan" data-langkah-akar><h2>${T('Langganan','Subscription')}</h2>
-    ${ringkasan}
+    ${sedangBayar?'':ringkasan}
     ${promoSelamanya?''
     :!store.modeUji?`
       <div class="notice" role="status"><b>${T('Pembayaran langganan belum bisa dibayar.','Subscription payment is not available yet.')}</b> ${T('QRIS dan alamat kripto asli belum dipasang. Jangan kirim pembayaran ke mana pun dulu.','The real QRIS and crypto address are not set up yet. Do not send payment anywhere yet.')}</div>`
@@ -9592,7 +9598,7 @@ function langgananHtml(store){
       <p class="alur-tombol"><button class="btn ghost" type="button" data-sub-choice>${T('Kembali','Back')}</button></p><div class="form-result"></div>`
     :`<div class="langganan-pilihan langganan-pilihan-utama">
         <button class="langganan-pilihan-kartu" type="button" data-sub-pay="qris"><b>QRIS</b><span>${T('Rp25.000/bulan','Rp25,000/month')}</span></button>
-        <button class="langganan-pilihan-kartu" type="button" data-sub-kripto><b>${T('Kripto','Crypto')}</b><span>${T('2/bulan','2/month')}</span></button>
+        <button class="langganan-pilihan-kartu" type="button" data-sub-kripto><b>${T('Kripto','Crypto')}</b><span>${T('2 USDT/bulan','2 USDT/month')}</span></button>
       </div><div class="form-result"></div>`}
   </section>`;
 }
