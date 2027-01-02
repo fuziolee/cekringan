@@ -1,3 +1,13 @@
+// v314 Alur gift penonton: isi gift hanya di halaman
+// streamer sebelum bayar. Link gift 1 bayar QRIS,
+// 2 upload bukti, 3 pemeriksaan bukti; cocok gift
+// langsung masuk antrean tanpa isi ulang. Kode hanya
+// cadangan email bila halaman tertutup. Hanya alur gift.
+// v313 Bukti gift penonton selaras Langganan: hasil
+// pemeriksaan ceklis nominal, penerima, jam, referensi;
+// cocok oranye, tidak cocok silang merah, tanpa baris
+// editan publik. Teks dan contoh OCR hanya mode uji,
+// upload bukti wajib. Hanya bukti gift.
 // v312 Langganan Rp25.000: gratis 14 hari dihapus,
 // bayar dulu baru fitur nyala. Promo selamanya tanpa
 // tombol Bayar, tagihan ada masa berlaku dan kedaluwarsa
@@ -389,31 +399,35 @@ function recordProof(store,reference,hasil,now=Date.now()){
   store.proofs.push({reference:reference||null,hasil,at:now,
     deleteAt:hasil==='cocok'?now:now+30*DAY});
 }
-function ceklisBuktiLangganan(inv,p,store,en){
+function ceklisBukti(target,p,store,en){
+  // v313 Satu sumber ceklis bukti Langganan dan gift:
+  // nominal, penerima, jam, referensi. Pemeriksaan status
+  // dan tanda editan tetap internal, tidak ditampilkan.
   const jam=p&&p.paidAt?new Date(p.paidAt).toLocaleTimeString(
     en?'en-GB':'id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):null;
   const referensiBaru=!!(p&&p.reference)
-    &&!store.usedRefs.some(r=>String(r).toUpperCase()===p.reference);
+    &&!store.usedRefs.some(r=>String(r).trim().toUpperCase()===p.reference);
+  const jamCocok=!!p&&!!p.paidAt&&p.paidAt>=target.createdAt-60000
+    &&p.paidAt<=target.expiresAt;
   return [
-    {id:'nominal',ok:!!p&&p.amount===inv.total,
+    {id:'nominal',ok:!!p&&p.amount===target.total,
      label:en?'Amount':'Nominal',
      detail:p&&p.amount
-       ?(p.amount===inv.total
+       ?(p.amount===target.total
          ?`${rp(p.amount,en?'en':'id')} ${en?'matches':'cocok'}`
-         :`${rp(p.amount,en?'en':'id')} · ${en?'should be':'seharusnya'} ${rp(inv.total,en?'en':'id')}`)
+         :`${rp(p.amount,en?'en':'id')} · ${en?'should be':'seharusnya'} ${rp(target.total,en?'en':'id')}`)
        :(en?'could not be read':'tidak terbaca')},
     {id:'penerima',ok:!!p&&!!p.recipient,
      label:en?'Recipient':'Penerima',
      detail:p&&p.recipient
-       ?`Cekringan Contoh ${en?'matches':'cocok'}`
-       :(en?'does not match Cekringan Contoh':'tidak cocok dengan Cekringan Contoh')},
-    {id:'jam',ok:!!p&&!!p.paidAt&&p.paidAt>=inv.createdAt-60000
-       &&p.paidAt<=inv.expiresAt,
+       ?`${target.recipientName} ${en?'matches':'cocok'}`
+       :(en?`does not match ${target.recipientName}`:`tidak cocok dengan ${target.recipientName}`)},
+    {id:'jam',ok:jamCocok,
      label:en?'Time':'Jam',
      detail:jam
-       ?`${jam} · ${p.paidAt>=inv.createdAt-60000&&p.paidAt<=inv.expiresAt
-          ?(en?'within invoice validity':'dalam masa berlaku tagihan')
-          :(en?'outside invoice validity':'di luar masa berlaku tagihan')}`
+       ?`${jam} · ${jamCocok
+          ?(en?`within ${target.validityEn}`:`dalam ${target.validityId}`)
+          :(en?`outside ${target.validityEn}`:`di luar ${target.validityId}`)}`
        :(en?'could not be read':'tidak terbaca')},
     {id:'referensi',ok:referensiBaru,
      label:en?'Reference':'Referensi',
@@ -423,6 +437,16 @@ function ceklisBuktiLangganan(inv,p,store,en){
           :(en?'already used':'sudah pernah dipakai')}`
        :(en?'could not be read':'tidak terbaca')}
   ];
+}
+function ceklisBuktiLangganan(inv,p,store,en){
+  return ceklisBukti({total:inv.total,recipientName:'Cekringan Contoh',
+    createdAt:inv.createdAt,expiresAt:inv.expiresAt,
+    validityId:'masa berlaku tagihan',validityEn:'invoice validity'},p,store,en);
+}
+function ceklisBuktiGift(link,p,store,en){
+  return ceklisBukti({total:link.total,recipientName:MERCHANT.name,
+    createdAt:link.createdAt,expiresAt:link.expiresAt,
+    validityId:'masa berlaku link',validityEn:'link validity'},p,store,en);
 }
 function verifySubscriptionProof(store,proofText,now=Date.now(),language){
   ensureState(store); const inv=store.subscription.invoice;
@@ -5331,26 +5355,38 @@ function parseProofText(text,merchantName=MERCHANT.name){
     reference:refMatch?refMatch[1].toUpperCase():null
   };
 }
-function verifyProof(store, link, proofText, now=Date.now()){
+function verifyProof(store, link, proofText, now=Date.now(), language){
   const rusakLink=alasanLinkGiftRusak(link);
   if(rusakLink) return {ok:false,reason:rusakLink};
   ensureState(store);
   const sebelumVerify=structuredClone(store);
-  const fail=reason=>{ recordProof(store,null,'ditolak',now);
+  const en=(language||store.account?.language)==='en';
+  const fail=(reason,checks)=>{ recordProof(store,null,'ditolak',now);
     if(!saveStore(store))
       pulihkanStoreDariSnapshot(store,sebelumVerify);
-    return {ok:false,reason}; };
+    return {ok:false,reason,checks:checks||[]}; };
   if(link.status!=='menunggu-bayar') return fail('Link gift sudah selesai atau tidak berlaku.');
   if(now>link.expiresAt+UPLOAD_GRACE) return fail('Link gift sudah kedaluwarsa.');
   const p=parseProofText(proofText);
-  if(!p.okStatus) return fail('Status pembayaran berhasil tidak terbaca di bukti.');
-  if(p.amount!==link.total) return fail(`Nominal bukti ${p.amount?rp(p.amount):'tidak terbaca'} tidak sama dengan total bayar ${rp(link.total)}.`);
-  if(!p.recipient) return fail('Nama penerima di bukti tidak cocok dengan QRIS streamer.');
-  if(!p.paidAt || p.paidAt<link.createdAt-60000 || p.paidAt>link.expiresAt)
-    return fail('Waktu pembayaran di bukti di luar masa berlaku link 5 menit.');
-  if(!p.reference) return fail('Nomor referensi pembayaran tidak terbaca di bukti.');
-  if(store.usedRefs.some(r=>String(r).trim().toUpperCase()
-      ===p.reference)) return fail('Bukti ini sudah pernah dipakai.');
+  p.tandaEditan=/\b(edit|edited|diedit|hasil editan)\b/i.test(String(proofText||''));
+  const checks=ceklisBuktiGift(link,p,store,en);
+  const gagal=checks.find(c=>!c.ok);
+  if(gagal){
+    const alasan={
+      nominal:p.amount
+        ?(en?`Proof amount ${rp(p.amount,'en')} does not match the total to pay ${rp(link.total,'en')}.`
+             :`Nominal bukti ${rp(p.amount)} tidak sama dengan total bayar ${rp(link.total)}.`)
+        :(en?'Proof amount could not be read.':'Nominal bukti tidak terbaca.'),
+      penerima:en?'Recipient name in the proof does not match the streamer QRIS.':'Nama penerima di bukti tidak cocok dengan QRIS streamer.',
+      jam:en?'Payment time in the proof is outside the 5-minute link validity.':'Waktu pembayaran di bukti di luar masa berlaku link 5 menit.',
+      referensi:p.reference
+        ?(en?'This proof has already been used.':'Bukti ini sudah pernah dipakai.')
+        :(en?'Payment reference number could not be read in the proof.':'Nomor referensi pembayaran tidak terbaca di bukti.')
+    };
+    return fail(alasan[gagal.id],checks);
+  }
+  if(!p.okStatus||p.tandaEditan)
+    return fail(en?'Successful payment status could not be read in the proof.':'Status pembayaran berhasil tidak terbaca di bukti.',checks);
   store.usedRefs.push(p.reference); recordProof(store,p.reference,'cocok',now);
   // v168 Kunci hak suara/daftar kata sudah dipasang saat
   // link dibuat. Link lama yang belum punya kunci saja yang
@@ -5396,11 +5432,11 @@ function verifyProof(store, link, proofText, now=Date.now()){
         if(!(kunci in linkPulih)) delete link[kunci];
       Object.assign(link,structuredClone(linkPulih));
     }
-    return {ok:false,
-    reason:'Penyimpanan browser penuh; kode belum tersimpan. Jangan bayar lagi; kosongkan ruang, periksa bukti lagi.'};
+    return {ok:false,checks,
+    reason:en?'Browser storage is full; the code was not saved. Do not pay again; free up space and check the proof again.':'Penyimpanan browser penuh; kode belum tersimpan. Jangan bayar lagi; kosongkan ruang, periksa bukti lagi.'};
   }
   return {ok:true, code, redeemPath:'#/redeem/'+code,
-    expiresAt:now+CODE_TTL};
+    expiresAt:now+CODE_TTL,checks};
 }
 function redeemCode(store, code, media, now=Date.now()){
   const fail=reason=>({ok:false,reason});
@@ -8539,6 +8575,7 @@ function navTerpilihDariRute(route=''){
 function updateNav(store,route=''){
   document.body.classList.toggle('auth-mode',route==='masuk' || route==='daftar' || route==='lupa-kata-sandi');
   document.body.classList.toggle('streamer-mode',route==='streamer');
+  document.body.classList.toggle('gift-mode',route.startsWith('gift/')||route.startsWith('redeem/'));
   document.body.classList.toggle('kontrol-mode',route==='kontrol' || route==='kontrol-contoh');
   document.body.classList.toggle('overlay-settings-mode',route==='pengaturan-overlay');
   document.body.classList.toggle('pendukung-mode',route==='pendukung' || route==='pendukung-contoh');
@@ -9274,6 +9311,30 @@ function ceklisBuktiHtml(checks,en){
     </li>`).join('')}</ul></div>`;
 }
 let ceklisLanggananTerakhir=null;
+let ceklisGiftTerakhir=null;
+let hasilGiftTerakhir=null;
+let langkahGiftAwal=1;
+function tampilkanLangkahGift(akar,n){
+  if(!akar) return;
+  akar.querySelectorAll('[data-langkah]').forEach(el=>{
+    el.hidden=Number(el.dataset.langkah)!==n;});
+  akar.querySelectorAll('[data-langkah-tanda]').forEach(el=>{
+    const k=Number(el.dataset.langkahTanda);
+    el.classList.toggle('aktif',k===n);
+    el.classList.toggle('selesai',k<n);
+    if(k===n) el.setAttribute('aria-current','step');
+    else el.removeAttribute('aria-current');});
+  const judul=akar.querySelector(`[data-langkah="${n}"] h1,[data-langkah="${n}"] h2`);
+  judul?.setAttribute('tabindex','-1');
+  judul?.focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function kepalaLangkahGift(en,aktif){
+  const T=(id,enT)=>en?enT:id;
+  const nama=[T('Bayar QRIS','Pay QRIS'),T('Upload bukti','Upload proof'),
+    T('Pemeriksaan bukti','Proof check')];
+  return `<ol class="alur-langkah" aria-label="${T('Langkah gift','Gift steps')}">${nama.map((x,i)=>`<li data-langkah-tanda="${i+1}" class="${i+1===aktif?'aktif':i+1<aktif?'selesai':''}"${i+1===aktif?' aria-current="step"':''}><span>${i+1}</span><b>${x}</b></li>`).join('')}</ol>`;
+}
 function langgananHtml(store){
   // v312 Langganan Rp25.000 tanpa gratis 14 hari.
   // Promo selamanya tanpa tombol Bayar dan tanpa baris
@@ -9501,14 +9562,17 @@ function qrSvg(payload,label='QRIS dinamis contoh'){
 // redeem langsung dari email: kode sudah terisi, tahap
 // bayar dan pembuktian sudah dilewati, tidak bayar lagi.
 function formRedeemHtml(store,link){
+  const en=store.account.language==='en';
+  const T=(id,enT)=>en?enT:id;
   return `<form class="media-form" novalidate>
-        <label>Kode unik media ${tandaWajib()}<input name="code" maxlength="8" data-batas-huruf="8" value="${esc(link.code)}" required></label>
-        <label>Nama ${tandaWajib()}<input name="name" maxlength="30" data-batas-huruf="30" value="${esc(link.anonymous?'Someone':link.name)}" required></label>
-        <label>Email ${tandaWajib()}<input name="email" type="email" maxlength="254" data-batas-huruf="254" value="${esc(link.email)}" required readonly aria-describedby="redeem-email-hint"><small class="field-hint" id="redeem-email-hint">Sama dengan email saat bayar, tidak bisa diganti.</small></label>
-        ${messageFieldHtml(link.message,'Pesan '+tandaWajib())}
-        ${link.tab!=='teks'||link.manualLinkOnSnapshot!==false||linkKhususAktif(store.settings,'teks')?`<label>Link media ${link.tab==='teks'?tandaOpsional():tandaWajib()}<input name="mediaLink" type="url" maxlength="2000" data-batas-huruf="2000" value="${esc(link.mediaLink)}"></label>`:''}
-        ${(link.tab==='video'||link.tab==='lagu')&&(link.manualLinkOnSnapshot!==false||linkKhususAktif(store.settings,link.tab))?`<label>Link khusus untuk putar manual ${tandaOpsional()}<input name="manualLink" type="url" maxlength="2000" data-batas-huruf="2000" value="${esc(link.manualLink||'')}"><span class="field-hint">Tampil di overlay untuk putar manual.</span></label>`:''}
-        <p><button class="btn" type="submit">Kirim gift ke antrean</button></p>
+        <input type="hidden" name="code" value="${esc(link.code)}">
+        <div class="row"><span>${T('Nama tampil','Display name')}</span><b>${esc(link.anonymous?'Someone':link.name)}</b></div>
+        <div class="row"><span>Email</span><b>${esc(link.email)}</b></div>
+        <div class="row"><span>${T('Pesan','Message')}</span><b>“${esc(link.message)}”</b></div>
+        ${link.mediaLink?`<div class="row"><span>${link.tab==='teks'?T('Link khusus','Special link'):T('Link media','Media link')}</span><b class="gift-link-url">${esc(link.mediaLink)}</b></div>`:''}
+        ${(link.tab==='video'||link.tab==='lagu')&&link.manualLink?`<div class="row"><span>${T('Link khusus','Special link')}</span><b class="gift-link-url">${esc(link.manualLink)}</b></div>`:''}
+        <p class="hint">${T('Isi gift sudah dari halaman streamer, tidak perlu diisi ulang.','The gift details already came from the streamer page, no need to fill them again.')}</p>
+        <p><button class="btn" type="submit">${T('Masukkan gift ke antrean','Put gift in queue')}</button></p>
         <div class="form-result"></div>
       </form>`;
 }
@@ -9526,7 +9590,7 @@ pages.giftLink=function(id){
     link.id=id; store.links[id]=link; saveStore(store);
     if(id==='contoh-kode') verifyProof(store,link,proofExample(link));
   }
-  if(!link) return `<section class="card"><h1 class="page-title">Link gift tidak ditemukan</h1><p>Link khusus hanya berlaku untuk satu gift dan 5 menit.</p><p><a class="btn" href="#/streamer">Kembali ke halaman streamer</a></p></section>`;
+  if(!link) return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><section class="card"><h1 class="page-title">Link gift tidak ditemukan</h1><p>Link khusus hanya berlaku untuk satu gift dan 5 menit.</p><p><a class="btn" href="#/streamer">Kembali ke halaman streamer</a></p></section>`;
   const expired=Date.now()>link.expiresAt+UPLOAD_GRACE && link.status==='menunggu-bayar';
   const masaUnggahBukti=link.status==='menunggu-bayar'
     &&Date.now()>link.expiresAt&&!expired;
@@ -9551,41 +9615,72 @@ pages.giftLink=function(id){
     <div class="row"><span>Pesan</span><b>“${esc(link.message)}”</b></div>
     ${link.amount>batasEfektif?`<div class="notice">Gift ini di atas batas putar otomatis ${rp(batasEfektif)}. Sesudah bayar, streamer memeriksa uang masuk dulu sebelum pesan dan media diputar.</div>`:''}
   </div>`;
-  return `<div class="label">Link gift khusus · pengujian lokal ronde 2</div>
+  const en=store.account.language==='en';
+  const T=(id,enT)=>en?enT:id;
+  const langkahAwal=link.status==='terbayar'&&!codeExpired?3:1;
+  const hasilBaru=hasilGiftTerakhir
+    &&hasilGiftTerakhir.linkId===link.id
+    &&link.status==='masuk-antrean';
+  const tombolLangkah=(ke,label,utama=false,attrs='')=>
+    `<button class="btn${utama?'':' ghost'}" type="button" data-langkah-ke="${ke}" ${attrs}>${label}</button>`;
+  return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><div class="label">${T('Link gift khusus','Special gift link')}</div>
   <section class="card gift-link" data-link-id="${esc(link.id)}">
-    <h1 class="page-title">Bayar gift ${rp(link.amount)}</h1>
-    <p>QRIS hanya tampil di link ini. QRIS contoh sintetis untuk pengujian lokal, bukan QRIS asli.</p>
-    <div class="row"><span>Gift</span><b>${rp(link.amount)}</b></div>
-    <div class="row"><span>Angka unik</span><b>${rp(link.suffix)}</b></div>
-    <div class="row"><span>Total bayar</span><b>${rp(link.total)}</b></div>
-    ${ringkasanGift}
+    ${link.status==='menunggu-bayar'&&!expired||link.status==='terbayar'&&!codeExpired||hasilBaru?kepalaLangkahGift(en,hasilBaru?3:langkahAwal):''}
     ${link.status==='menunggu-bayar' && !expired ? `
-      ${masaUnggahBukti?`<div class="notice">Batas bayar 5 menit sudah lewat. Jangan bayar sekarang. Bila kamu sudah membayar sebelum batasnya, unggah buktinya di bawah ini. Sisa waktu unggah bukti <b class="countdown" data-expires="${link.expiresAt+UPLOAD_GRACE}">02:00</b>.</div>`
-      :`<p>Link berlaku <b class="countdown" data-expires="${link.expiresAt}">05:00</b> lagi. Pindai QRIS, bayar tepat ${rp(link.total)}, lalu unggah bukti di link ini.</p>
-      <div class="qr-box">${qrSvg(link.qrisPayload)}</div>
-      <p class="hint">Nominal tertanam di QRIS dinamis: ${rp(qrisAmount(link.qrisPayload))}. Payload contoh: <code class="payload">${esc(link.qrisPayload)}</code></p>`}
+    <div data-langkah="1" ${langkahAwal===1?'':'hidden'}>
+      <h1 class="page-title">${T('Langkah 1 · Bayar QRIS','Step 1 · Pay QRIS')}</h1>
+      <div class="row"><span>Gift</span><b>${rp(link.amount,en?'en':'id')}</b></div>
+      <div class="row"><span>${T('Angka unik','Unique digits')}</span><b>${rp(link.suffix,en?'en':'id')}</b></div>
+      <div class="row"><span>${T('Total bayar','Total to pay')}</span><b>${rp(link.total,en?'en':'id')}</b></div>
+      ${masaUnggahBukti?`<div class="notice">${T('Batas bayar 5 menit sudah lewat. Jangan bayar sekarang. Bila kamu sudah membayar sebelum batasnya, lanjut upload buktinya. Sisa waktu unggah bukti','The 5 minute payment deadline has passed. Do not pay now. If you already paid before the deadline, continue to upload the proof. Upload time left')} <b class="countdown" data-expires="${link.expiresAt+UPLOAD_GRACE}">02:00</b>.</div>`
+      :`<p>${T('Link berlaku','Link valid for')} <b class="countdown" data-expires="${link.expiresAt}">05:00</b> ${T('lagi. Pindai QRIS dan bayar tepat','more. Scan the QRIS and pay exactly')} ${rp(link.total,en?'en':'id')}.</p>
+      <div class="qr-box alur-qr">${qrSvg(link.qrisPayload)}</div>
+      <p class="hint">${T('QRIS contoh pengujian lokal, bukan QRIS asli.','Local test example QRIS, not a real one.')}</p>`}
+      <p class="alur-tombol">${tombolLangkah(2,T('Sudah bayar, lanjut','I have paid, continue'),true)}</p>
+    </div>
+    <div data-langkah="2" hidden>
+      <h2 class="page-title">${T('Langkah 2 · Upload bukti','Step 2 · Upload proof')}</h2>
+      <p>${T('Upload screenshot bukti bayar','Upload a screenshot of the payment proof')} ${rp(link.total,en?'en':'id')}.</p>
       <form class="proof-form" novalidate>
-        <label>Unggah bukti pembayaran<input type="file" name="proofFile" accept="image/*"></label>
+        <label class="profil-unggah"><span class="btn ghost btn-small profil-unggah-tombol">${T('Upload bukti','Upload proof')}</span><input type="file" name="proofFile" accept="image/*" data-nama-file><span class="hint profil-unggah-nama" data-nama-file-teks>${T('Belum ada file','No file chosen')}</span></label>
         <div class="proof-preview"></div>
-        <label>Teks hasil OCR bukti (pengujian lokal)<textarea name="proofText" rows="6" required placeholder="Tempel teks hasil OCR bukti di sini"></textarea></label>
-        <p class="hint">Di versi live OCR dan anti-editan berjalan di server. Di ronde ini teks OCR dimasukkan manual untuk pengujian alur.</p>
-        <p><button class="btn ghost" type="button" data-proof-example>Isi contoh hasil OCR yang cocok</button>
-        <button class="btn" type="submit">Periksa bukti</button></p>
+        ${store.modeUji?`<textarea class="sr-only" name="proofText" aria-hidden="true" tabindex="-1"></textarea>`:''}
+        <p class="hint">${T('Bukti cocok langsung dihapus. Bukti ditolak disimpan 30 hari untuk admin lalu dihapus.','Matching proof is deleted right away. Rejected proof is kept 30 days for admin, then deleted.')}</p>
+        ${store.modeUji?`<p class="profil-simpan"><button class="btn ghost" type="button" data-proof-example>${T('Isi contoh bukti','Fill example proof')}</button></p>`:''}
+        <p class="alur-tombol">${tombolLangkah(1,T('Kembali','Back'))}<button class="btn" type="submit" disabled>${T('Periksa bukti','Check proof')}</button></p>
         <div class="form-result"></div>
-      </form>`
-    : expired ? `<div class="notice">Link gift sudah kedaluwarsa. Ambil link gift baru dari halaman streamer.</div>
-      <p><a class="btn" href="#/streamer">Ambil link gift baru</a></p>`
-    : codeExpired ? `<div class="notice">Kode unik sudah kedaluwarsa atau sudah dipakai. Gift tidak bisa dikirim dari link ini.</div>
-      <p><a class="btn" href="#/streamer">Kembali ke halaman streamer</a></p>`
+      </form>
+    </div>
+    <div data-langkah="3" hidden>
+      <h2 class="page-title">${T('Langkah 3 · Pemeriksaan bukti','Step 3 · Proof check')}</h2>
+      <div data-bukti-ceklis></div>
+      <div data-langkah3-hasil></div>
+      <p class="alur-tombol">${tombolLangkah(2,T('Kembali upload bukti','Back to upload proof'),false,'data-langkah3-kembali')}</p>
+    </div>`
+    : expired ? `<h1 class="page-title">${T('Link gift kedaluwarsa','Gift link expired')}</h1><div class="notice">${T('Link gift sudah kedaluwarsa. Ambil link gift baru dari halaman streamer.','This gift link has expired. Get a new gift link from the streamer page.')}</div>
+      <p><a class="btn" href="#/streamer">${T('Ambil link gift baru','Get a new gift link')}</a></p>`
+    : codeExpired ? `<h1 class="page-title">${T('Kode tidak berlaku','Code no longer valid')}</h1><div class="notice">${T('Kode unik sudah kedaluwarsa atau sudah dipakai. Gift tidak bisa dikirim dari link ini.','The unique code has expired or was already used. This gift cannot be sent from this link.')}</div>
+      <p><a class="btn" href="#/streamer">${T('Kembali ke halaman streamer','Back to streamer page')}</a></p>`
     : link.status==='terbayar' ? `
-      <div class="notice"><b>Bukti cocok.</b> Kode unik media kamu:</div>
-      <div class="unique-code">${esc(link.code)}</div>
-      <p>Kode berlaku 1 jam, sekali pakai. Di versi live email berisi kode ini plus link redeem langsung; email sungguhan ronde server.</p><p><a class="btn ghost" href="#/redeem/${esc(link.code)}">Buka link redeem</a></p>
-${formRedeemHtml(store,link)}`
-    : `<div class="notice"><b>${giftSendiri?.status==='ditahan'?'Gift besar ditahan, menunggu streamer memeriksa uang masuk dan menyetujui.':giftSendiri?.status==='diputar'?'Gift kamu sedang diputar.':'Gift sudah masuk antrean.'}</b> Kode unik sudah hangus dan tidak bisa dipakai lagi.${giftSendiri?` Posisi antrean ${posisiSendiri||'-'}, perkiraan tunggu ${infoSendiri?.pausedByVideo?'belum bisa diperkirakan (video diputar)':infoSendiri?.paused?'belum bisa diperkirakan (antrean dijeda)':formatPerkiraanTunggu(infoSendiri?.estimatedWaitSeconds||0)}. ${giftSendiri.tab==='lagu'?'':`Suara pesan: ${giftSendiri.ttsEligible?'dibacakan':'tidak dibacakan'}.`} Volume: ${volumeMediaGift(giftSendiri)}%.${mediaLink?.startSeconds?' Mulai detik '+mediaLink.startSeconds+'.':''}`:''}</div>`}
+    <div data-langkah="3">
+      <h1 class="page-title">${T('Langkah 3 · Pemeriksaan bukti','Step 3 · Proof check')}</h1>
+      ${ceklisGiftTerakhir?ceklisBuktiHtml(ceklisGiftTerakhir,en):''}
+      <div class="notice"><b>${T('Bukti cocok.','Proof matches.')}</b> ${T('Gift yang sudah kamu isi di halaman streamer langsung dimasukkan ke antrean, tanpa isi ulang.','The gift you already filled in on the streamer page goes straight into the queue, with no need to fill it again.')}</div>
+      ${hasilGiftTerakhir&&hasilGiftTerakhir.linkId===link.id&&hasilGiftTerakhir.error?`<p class="error" role="alert">${esc(hasilGiftTerakhir.error)}</p>`:''}
+      ${formRedeemHtml(store,link)}
+      <p class="hint">${T('Kode cadangan','Backup code')} <b>${esc(link.code)}</b> ${T('dikirim ke email, hanya dipakai bila halaman ini tertutup sebelum gift masuk.','is sent by email, only for use if this page closes before the gift enters.')}</p>
+    </div>`
+    : hasilBaru ? `
+    <div data-langkah="3">
+      <h1 class="page-title">${T('Langkah 3 · Pemeriksaan bukti','Step 3 · Proof check')}</h1>
+      ${ceklisGiftTerakhir?ceklisBuktiHtml(ceklisGiftTerakhir,en):''}
+      <div class="notice"><b>${T('Bukti cocok, gift sudah masuk antrean.','Proof matches, your gift is in the queue.')}</b> ${T('Isi gift dari halaman streamer langsung dipakai, tidak diisi ulang.','The gift details from the streamer page were used directly, not filled again.')}</div>
+      <p class="hint">${T('Kode cadangan','Backup code')} <b>${esc(hasilGiftTerakhir.code||link.code||'')}</b> ${T('dikirim ke email, hanya dipakai bila halaman tertutup sebelum gift masuk. Gift ini sudah masuk, kode tidak perlu dipakai.','is sent by email, only for use if the page closes before the gift enters. This gift has entered, so the code does not need to be used.')}</p>
+      <p><a class="btn" href="#/streamer">${T('Kembali ke halaman streamer','Back to streamer page')}</a></p>
+    </div>`
+    : `<h1 class="page-title">${T('Gift terkirim','Gift sent')}</h1><div class="notice"><b>${giftSendiri?.status==='ditahan'?T('Gift besar ditahan, menunggu streamer memeriksa uang masuk dan menyetujui.','Large gift held, waiting for the streamer to check the money and approve.'):giftSendiri?.status==='diputar'?T('Gift kamu sedang diputar.','Your gift is now playing.'):T('Gift sudah masuk antrean.','Your gift is in the queue.')}</b> ${T('Kode unik sudah hangus dan tidak bisa dipakai lagi.','The unique code has been used and cannot be used again.')}${giftSendiri?` ${T('Posisi antrean','Queue position')} ${posisiSendiri||'-'}, ${T('perkiraan tunggu','estimated wait')} ${infoSendiri?.pausedByVideo?T('belum bisa diperkirakan (video diputar)','cannot be estimated yet (video playing)'):infoSendiri?.paused?T('belum bisa diperkirakan (antrean dijeda)','cannot be estimated yet (queue paused)'):formatPerkiraanTunggu(infoSendiri?.estimatedWaitSeconds||0)}.` :''}</div>`}
   </section>`;
 };
-
 // v253 Link redeem langsung dari email: melewati tahap
 // bayar dan pembuktian, kode terisi. Link mati sesudah
 // kode dipakai atau lewat 1 jam. Email sungguhan dan
@@ -9598,13 +9693,13 @@ pages.redeem=function(codeMentah){
   const link=entry?store.links?.[entry.linkId]:null;
   if(!entry||!link||entry.used||Date.now()>entry.expiresAt
       ||link.status!=='terbayar')
-    return `<section class="card gift-link"><h1 class="page-title">Link redeem tidak berlaku</h1><div class="notice">Kode sudah dipakai, lewat 1 jam, atau tidak dikenal. Gift tidak bisa dikirim dari link ini.</div><p><a class="btn" href="#/streamer">Kembali ke halaman streamer</a></p></section>`;
-  return `<div class="label">Redeem gift · sudah bayar dan bukti cocok</div>
+    return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><section class="card gift-link"><h1 class="page-title">Link redeem tidak berlaku</h1><div class="notice">Kode sudah dipakai, lewat 1 jam, atau tidak dikenal. Gift tidak bisa dikirim dari link ini.</div><p><a class="btn" href="#/streamer">Kembali ke halaman streamer</a></p></section>`;
+  return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><div class="label">Redeem gift · sudah bayar dan bukti cocok</div>
   <section class="card gift-link" data-link-id="${esc(link.id)}">
     <h1 class="page-title">Kirim gift ${rp(link.amount)}</h1>
     <div class="notice"><b>Sudah bayar.</b> Tidak perlu bayar atau unggah bukti lagi.</div>
     <div class="unique-code">${esc(code)}</div>
-    <p>Kode berlaku 1 jam sejak bukti cocok, sekali pakai. Sisa waktu <b class="countdown" data-expires="${entry.expiresAt}">60:00</b>.</p>
+    <p>Kode cadangan berlaku 1 jam sejak bukti cocok, sekali pakai. Sisa waktu <b class="countdown" data-expires="${entry.expiresAt}">60:00</b>. Isi gift sudah dari halaman streamer, tidak perlu diisi ulang.</p>
     ${formRedeemHtml(store,link)}
   </section>`;
 };
@@ -16497,12 +16592,12 @@ function bind(){
       btn.classList.toggle('on',tampil);
       input.focus({preventScroll:true});
     }));
-  document.querySelectorAll('.sub-proof-form').forEach(form=>{
+  document.querySelectorAll('.sub-proof-form,.proof-form').forEach(form=>{
     const teks=form.querySelector('[name=proofText]');
     const berkas=form.querySelector('[name=proofFile]');
     const tombol=form.querySelector('button[type="submit"]');
     if(!berkas||!tombol) return;
-    // v312 Upload bukti wajib; teks OCR hanya mode uji.
+    // v312/v313 Upload bukti wajib; teks OCR hanya mode uji.
     const periksa=()=>{
       const file=berkas.files&&berkas.files[0];
       tombol.disabled=!(file&&file.type.startsWith('image/')
@@ -19080,9 +19175,17 @@ function bind(){
   document.querySelectorAll('.slider').forEach(slider=>slider.addEventListener('input',()=>{
     const c=slider.closest('form').querySelector('[name=custom]'); if(c) c.value=angkaRibuan(slider.value);
   }));
+  document.querySelectorAll('[data-langkah-ke]').forEach(btn=>btn.addEventListener('click',()=>{
+    const akar=btn.closest('.gift-link');
+    const ke=Number(btn.dataset.langkahKe);
+    langkahGiftAwal=ke;
+    tampilkanLangkahGift(akar,ke);
+  }));
   document.querySelectorAll('[data-proof-example]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); const id=btn.closest('.gift-link').dataset.linkId;
-    btn.closest('form').querySelector('[name=proofText]').value=proofExample(store.links[id]);
+    const teksBukti=btn.closest('form').querySelector('[name=proofText]');
+    teksBukti.value=proofExample(store.links[id]);
+    teksBukti.dispatchEvent(new Event('input',{bubbles:true}));
   }));
   document.querySelectorAll('[name=proofFile]').forEach(input=>input.addEventListener('change',()=>{
     const file=input.files[0]; const box=input.closest('form').querySelector('.proof-preview');
@@ -19587,17 +19690,53 @@ function bind(){
       location.hash='#/gift/'+link.id; return;
     }
     if(form.classList.contains('proof-form')){
-      const store=loadStore(); const id=form.closest('.gift-link').dataset.linkId;
-      const res=verifyProof(store,store.links[id],form.querySelector('[name=proofText]').value);
-      if(!res.ok){ result.innerHTML=`<p class="error">Bukti ditolak: ${esc(res.reason)}</p>`; delete form.dataset.mengirim; return; }
-      render(); return;
+      const store=loadStore(); const en=store.account.language==='en';
+      const id=form.closest('.gift-link').dataset.linkId;
+      const berkas=form.querySelector('[name=proofFile]');
+      const file=berkas&&berkas.files&&berkas.files[0];
+      if(!file||!file.type.startsWith('image/')){
+        tampilkanErrorKolom(form,{field:'proofFile',
+          reason:en?'Proof image upload is required.':'Upload gambar bukti wajib.'});
+        delete form.dataset.mengirim; return;
+      }
+      const teks=form.querySelector('[name=proofText]');
+      if(!teks){
+        // v313 Akun biasa: OCR server belum live, jujur
+        // belum bisa memeriksa, gift tidak berubah.
+        const akar=form.closest('.gift-link');
+        const hasil=akar?.querySelector('[data-langkah3-hasil]');
+        if(hasil) hasil.innerHTML=notice(en
+          ?'Proof checking on the server is not live yet, so this proof cannot be checked and your gift has not changed.'
+          :'Pemeriksaan bukti di server belum live, bukti ini belum bisa diperiksa dan gift kamu tidak berubah.');
+        langkahGiftAwal=3; tampilkanLangkahGift(akar,3);
+        delete form.dataset.mengirim; return;
+      }
+      if(!teks.value.trim()){
+        tampilkanErrorKolom(form,{field:'proofText',
+          reason:en?'Example proof is required in test mode.':'Contoh bukti wajib diisi di mode uji.'});
+        delete form.dataset.mengirim; return;
+      }
+      const res=verifyProof(store,store.links[id],teks.value,Date.now(),en?'en':'id');
+      ceklisGiftTerakhir=res.checks||null;
+      if(!res.ok){
+        const akar=form.closest('.gift-link');
+        const slot=akar?.querySelector('[data-bukti-ceklis]');
+        if(slot) slot.innerHTML=ceklisBuktiHtml(res.checks,en);
+        const hasil=akar?.querySelector('[data-langkah3-hasil]');
+        if(hasil) hasil.innerHTML=`<p class="error" role="alert">${esc((en?'Proof rejected: ':'Bukti ditolak: ')+res.reason)}</p>`;
+        langkahGiftAwal=3; tampilkanLangkahGift(akar,3);
+        delete form.dataset.mengirim; return;
+      }
+      const masuk=redeemCode(store,res.code,{});
+      hasilGiftTerakhir={linkId:id,code:res.code,
+        error:masuk.ok?'':masuk.reason};
+      langkahGiftAwal=3; render(); return;
     }
     if(form.classList.contains('media-form')){
       const store=loadStore(); const data=new FormData(form);
-      const res=redeemCode(store,String(data.get('code')).trim().toUpperCase(),{mediaLink:data.get('mediaLink'),manualLink:data.get('manualLink'),name:data.get('name'),email:data.get('email'),message:data.get('message')});
+      const res=redeemCode(store,String(data.get('code')).trim().toUpperCase(),{});
       if(!res.ok){
-        if(res.field) tampilkanErrorKolom(form,res);
-        else result.innerHTML=`<p class="error">${esc(res.reason)}</p>`;
+        result.innerHTML=`<p class="error" role="alert">${esc(res.reason)}</p>`;
         delete form.dataset.mengirim;
         return; }
       render(); return;
