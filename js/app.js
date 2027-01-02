@@ -312,10 +312,16 @@ function nominalGiftSah(tab,amount){
 // rupiah: amount rupiah gift token 0 supaya Milestone/
 // Subathon rupiah tidak tercemar konversi diam-diam.
 const KATALOG_TOKEN_GIFT=[2,5,10,20];
-const BATAS_GIFT_BESAR_TOKEN=50;
 function nominalTokenSah(v){
   const n=typeof v==='number'?v:NaN;
   return Number.isInteger(n)&&n>=1&&n<=10000?n:null;
+}
+function alamatKriptoSah(v){
+  const alamat=String(v||'').trim();
+  // v323 Alamat nol formatnya sah tetapi uang yang
+  // dikirim ke sana hilang; ditolak di semua pintu.
+  return /^0x[0-9a-fA-F]{40}$/.test(alamat)
+    &&!/^0x0{40}$/i.test(alamat);
 }
 function giftToken(item){
   return nominalTokenSah(item?.amountToken)!==null
@@ -336,7 +342,7 @@ function alasanLinkGiftRusak(link){
       ?(nominalTokenSah(link.amountToken)===null
         ||!['USDT','USDC'].includes(link.symbol)
         ||!['BEP20','Base'].includes(link.network)
-        ||!/^0x[0-9a-fA-F]{40}$/.test(String(link.address||'')))
+        ||!alamatKriptoSah(link.address))
       :nominalGiftSah(link.tab,link.amount)===null)
     return 'Link gift rusak: nominalnya tidak sah. Buat link gift baru; kamu belum membayar dari link ini.';
   const dibuat=waktuMsSah(link.createdAt);
@@ -1241,19 +1247,23 @@ function bacaPayloadQris(payload){
     const body=items.filter(([t])=>t!=='63')
       .map(([t,v])=>tlv(t,v)).join('')+'6304';
     if(!crc||crc16(body)!==crc.toUpperCase()) return null;
-    let provider='',merchantId='';
+    let provider='',merchantId='',qrisIndonesia=false;
     for(const [tag,val] of items){
       const n=Number(tag);
       if(n<26||n>51) continue;
       let sub=[]; try{sub=parseTlv(val);}catch(e){continue;}
       const subAmbil=t=>sub.find(([x])=>x===t)?.[1]||'';
       const globalId=subAmbil('00'),pan=subAmbil('01');
-      merchantId=subAmbil('02')||merchantId;
-      provider=PENYEDIA_QRIS[pan.slice(0,8)]
+      // v323 Penanda QRIS Indonesia resmi di merchant
+      // account: ID.CO.QRIS.WWW. EMV luar negeri tanpa
+      // penanda ini bukan QRIS walau CRC-nya cocok.
+      if(globalId.toUpperCase()==='ID.CO.QRIS.WWW')
+        qrisIndonesia=true;
+      merchantId=merchantId||subAmbil('02');
+      provider=provider||PENYEDIA_QRIS[pan.slice(0,8)]
         ||DOMPET_APLIKASI_QR.find(x=>globalId.toUpperCase().includes(
             x.toUpperCase().replace(/[^A-Z]/g,'')))
         ||(pan?'Kode '+pan.slice(0,8):'');
-      if(provider||merchantId) break;
     }
     // v322 QRIS dinamis ditandai: tag 01 bernilai 12
     // dan/atau nominal tag 54 terkunci di QR-nya.
@@ -1261,7 +1271,9 @@ function bacaPayloadQris(payload){
     // tanpa nominal); nominal gift dibuat web per link.
     const dinamis=ambil('01')==='12'||!!ambil('54');
     return {name:ambil('59'),city:ambil('60'),
-      provider,merchantId,dinamis,
+      provider,merchantId,dinamis,qrisIndonesia:
+        qrisIndonesia&&ambil('58')==='ID'
+        &&ambil('53')==='360',
       amount:ambil('54')?Number(ambil('54')):null};
   }catch(e){ return null; }
 }
@@ -1286,6 +1298,10 @@ function normalkanDompet(wallet){
     w.network=/base|usdc/i.test(String(w.network||''))
       ?'USDC Base':'USDT BEP20';
   delete w.provider; delete w.number; delete w.owner;
+  // v323 Nama penerima QR bukan merchant kolom sendiri:
+  // nama di aplikasi bisa beda dari nama streamer.
+  w.qrRecipientName=String(w.qrRecipientName||w.qrName||'')
+    .replace(/\s+/g,' ').trim().slice(0,60);
   return w;
 }
 // v322 QR bukan merchant dijaga sesama jenis. Pola
@@ -1345,7 +1361,7 @@ function qrisStatisDompet(store){
   const w=normalkanDompet(store?.profile?.wallet||{});
   if(w.type!=='qris-merchant') return null;
   const info=bacaPayloadQris(w.qrisPayload);
-  if(!info||info.dinamis) return null;
+  if(!info||info.dinamis||!info.qrisIndonesia) return null;
   return {payload:String(w.qrisPayload).trim(),info};
 }
 // v322 Cara bayar gift dari Dompet streamer satu
@@ -1359,6 +1375,7 @@ function metodeBayarDompet(store,language){
   if(w.type==='qr-bukan-merchant'){
     const periksa=DOMPET_APLIKASI_QR.includes(w.app)
       &&String(w.qrPayload||'').trim()
+      &&String(w.qrRecipientName||'').trim()
       ?periksaQrBukanMerchant(w.app,w.qrPayload,en):null;
     if(!periksa?.ok)
       return {ok:false,method:w.type,reason:en
@@ -1366,14 +1383,12 @@ function metodeBayarDompet(store,language){
         :'Streamer belum memasang QR bukan merchant yang sah di Dompet, gift belum bisa dibayar. Kamu belum membayar.'};
     return {ok:true,method:w.type,app:w.app,
       qrPayload:String(w.qrPayload).trim(),
-      qrPreview:w.qrPreview||'',
-      recipientName:periksa.info?.name||w.qrName
-        ||store?.profile?.name||w.app};
+      recipientName:String(w.qrRecipientName).trim()};
   }
   if(w.type==='kripto'){
     const alamat=String(w.address||'').trim();
     if(!DOMPET_KRIPTO.includes(w.network)
-        ||!/^0x[0-9a-fA-F]{40}$/.test(alamat))
+        ||!alamatKriptoSah(alamat))
       return {ok:false,method:w.type,reason:en
         ?'The streamer has not set up a valid crypto address in Wallet yet, gifts cannot be paid yet. You have not paid.'
         :'Streamer belum memasang alamat kripto yang sah di Dompet, gift belum bisa dibayar. Kamu belum membayar.'};
@@ -1390,7 +1405,34 @@ function metodeBayarDompet(store,language){
     recipientName:dompetQris.info.name,
     qrisPayload:dompetQris.payload};
 }
-function validateWalletSettings({walletType,walletApp,walletNetwork,walletAddress,qrisFileName,qrFileName,qrisPayload,qrPayload,language}={}){
+// v323 Petunjuk Dompet mengikuti jenis yang dipilih,
+// bukan jenis tersimpan lama.
+function petunjukDompet(type,en){
+  if(type==='qr-bukan-merchant') return en
+    ?'Wallet is stored on this device. Gifts are paid with this QR in the same app, viewers type the unique amount, then upload proof. Server proof checking is not live yet.'
+    :'Dompet tersimpan di perangkat ini. Gift dibayar pakai QR ini sesama aplikasi, nominal unik diketik penonton, lalu upload bukti. Pemeriksaan bukti server belum live.';
+  if(type==='kripto') return en
+    ?'Wallet is stored on this device. Gifts are paid in tokens directly to this address, checked automatically with no proof. The server blockchain watcher is not live yet.'
+    :'Dompet tersimpan di perangkat ini. Gift dibayar token langsung ke alamat ini, diperiksa otomatis tanpa bukti. Pemantau blockchain server belum live.';
+  return en
+    ?'Wallet is stored on this device. Gifts use the merchant QRIS from this wallet, made dynamic with a unique amount per gift.'
+    :'Dompet tersimpan di perangkat ini. Gift memakai QRIS merchant dari Dompet ini, dibuat dinamis nominal unik per gift.';
+}
+// v323 Konfirmasi simpan menyebut tujuan uang baru.
+function teksTujuanDompet(valid,en){
+  if(valid.type==='qr-bukan-merchant') return en
+    ?`Gift money will go to ${valid.app} in the name of ${valid.recipientName}.`
+    :`Uang gift akan masuk ke ${valid.app} atas nama ${valid.recipientName}.`;
+  if(valid.type==='kripto') return en
+    ?`Gift money will go to ${valid.network}, address ${valid.address}.`
+    :`Uang gift akan masuk ke ${valid.network}, alamat ${valid.address}.`;
+  const nama=valid.qrisInfo?.name||'';
+  const penyedia=valid.qrisInfo?.provider||'';
+  return en
+    ?`Gift money will go to merchant QRIS ${nama}${penyedia?' ('+penyedia+')':''}.`
+    :`Uang gift akan masuk ke QRIS merchant ${nama}${penyedia?' ('+penyedia+')':''}.`;
+}
+function validateWalletSettings({walletType,walletApp,walletNetwork,walletAddress,walletRecipientName,qrisFileName,qrFileName,qrisPayload,qrPayload,language}={}){
   const en=language==='en';
   const type=['qris-merchant','qr-bukan-merchant','kripto']
     .includes(walletType)?walletType:'qris-merchant';
@@ -1400,6 +1442,10 @@ function validateWalletSettings({walletType,walletApp,walletNetwork,walletAddres
       return {ok:false,field:'qrisFile',reason:en
         ?'Upload a readable merchant QRIS first.'
         :'Upload QRIS merchant yang terbaca dulu.'};
+    if(!info.qrisIndonesia)
+      return {ok:false,field:'qrisFile',reason:en
+        ?'That is not an Indonesian QRIS. Upload your static Indonesian merchant QRIS.'
+        :'Itu bukan QRIS Indonesia. Upload QRIS merchant statis Indonesia kamu.'};
     if(info.dinamis)
       return {ok:false,field:'qrisFile',reason:en
         ?'That is a dynamic QRIS with a locked amount. Upload your static merchant QRIS; Cekringan creates the amount per gift.'
@@ -1410,6 +1456,16 @@ function validateWalletSettings({walletType,walletApp,walletNetwork,walletAddres
     if(!DOMPET_APLIKASI_QR.includes(walletApp))
       return {ok:false,field:'walletApp',reason:en
         ?'Choose an app first.':'Pilih aplikasi dulu.'};
+    const namaPenerima=String(walletRecipientName||'')
+      .replace(/\s+/g,' ').trim();
+    if(!namaPenerima)
+      return {ok:false,field:'walletRecipientName',reason:en
+        ?'Recipient name is required. Use the exact name shown in the app.'
+        :'Nama penerima wajib diisi. Pakai nama persis yang tampil di aplikasi.'};
+    if(namaPenerima.length>60||adaEmoji(namaPenerima))
+      return {ok:false,field:'walletRecipientName',reason:en
+        ?'Recipient name must be at most 60 characters and contain no emoji.'
+        :'Nama penerima maksimal 60 huruf dan tanpa emoji.'};
     if(!String(qrPayload||'').trim())
       return {ok:false,field:'qrFile',reason:en
         ?'Upload a readable recipient QR first.'
@@ -1419,6 +1475,7 @@ function validateWalletSettings({walletType,walletApp,walletNetwork,walletAddres
     if(!periksa.ok)
       return {ok:false,field:'qrFile',reason:periksa.reason};
     return {ok:true,type,app:walletApp,
+      recipientName:namaPenerima,
       qrInfo:periksa.info,
       qrTerverifikasi:periksa.terverifikasi};
   }
@@ -1430,7 +1487,11 @@ function validateWalletSettings({walletType,walletApp,walletNetwork,walletAddres
   if(!alamat)
     return {ok:false,field:'walletAddress',reason:en
       ?'Wallet address is required.':'Alamat wallet wajib diisi.'};
-  if(!/^0x[0-9a-fA-F]{40}$/.test(alamat))
+  if(/^0x0{40}$/i.test(alamat))
+    return {ok:false,field:'walletAddress',reason:en
+      ?'The zero address cannot receive money. Use your own wallet address.'
+      :'Alamat nol tidak bisa menerima uang. Pakai alamat wallet kamu sendiri.'};
+  if(!alamatKriptoSah(alamat))
     return {ok:false,field:'walletAddress',reason:en
       ?`Address does not match ${walletNetwork}. It must start with 0x and have 42 characters.`
       :`Alamat tidak sesuai ${walletNetwork}. Harus diawali 0x dan 42 karakter.`};
@@ -1447,6 +1508,7 @@ function nilaiDompetForm(form,store){
     walletApp:data.get('walletApp'),
     walletNetwork:data.get('walletNetwork'),
     walletAddress:data.get('walletAddress'),
+    walletRecipientName:data.get('walletRecipientName'),
     qrisFileName:draft.qris?.fileName||lama.qrisFileName||'',
     qrFileName:draft.qr?.fileName||lama.qrFileName||'',
     qrisPayload:draft.qris?draft.qris.payload:(lama.qrisPayload||''),
@@ -3494,6 +3556,19 @@ function validateGiftRequestSemua(store,data){
   errors.sort((a,b)=>(urutan[a.field]??9)-(urutan[b.field]??9));
   return {ok:!errors.length,errors};
 }
+// v323 Metode bayar gift satu label untuk Pendukung,
+// Kontrol, dan laporan: streamer tahu memeriksa uang
+// di QRIS, aplikasi QR, atau jaringan kripto mana.
+function labelMetodeBayar(item,en){
+  if(item?.paymentMethod==='kripto'||giftToken(item))
+    return item.cryptoLabel
+      ||[item.symbol,item.network].filter(Boolean).join(' ')
+      ||(en?'Crypto':'Kripto');
+  if(item?.paymentMethod==='qr-bukan-merchant')
+    return (en?'Non-merchant QR ':'QR bukan merchant ')
+      +(item.walletApp||'');
+  return en?'Merchant QRIS':'QRIS merchant';
+}
 function supporterHistory(store){
   ensureState(store);
   // v293 Salinan Putar ulang bukan gift baru: tidak
@@ -3526,6 +3601,8 @@ function supporterHistory(store){
     cryptoLabel:giftToken(q)?q.cryptoLabel:null,
     paymentMethod:q.paymentMethod||'qris-merchant',
     walletApp:q.walletApp||null,
+    recipientName:q.recipientName||'',
+    cryptoAddress:q.cryptoAddress||q.address||'',
     message:q.message,
     // v293 Isi detail gift Pendukung.
     createdAt:waktuMsSah(q.createdAt),
@@ -3577,7 +3654,7 @@ const STATE_TEMPLATE={links:{},codes:{},queue:[],usedRefs:[],songNotice:null,son
     alertShape:DEFAULTS.alertShape,alertAccent:DEFAULTS.alertAccent,alertTextSize:DEFAULTS.alertTextSize,alertPosition:DEFAULTS.alertPosition,alertHorizontalPosition:DEFAULTS.alertHorizontalPosition,
     alertAnimation:DEFAULTS.alertAnimation,alertSound:DEFAULTS.alertSound,alertSoundVolume:DEFAULTS.alertSoundVolume},
   profile:{name:'RakaPlay',slug:'rakaplay',photo:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><rect width="240" height="240" fill="url(#g)"/><circle cx="120" cy="92" r="42" fill="#fff" opacity=".92"/><path d="M42 240c8-58 42-84 78-84s70 26 78 84z" fill="#fff" opacity=".92"/></svg>'),
-    wallet:{type:'qris-merchant',app:'DANA',network:'USDT BEP20',address:'',qrisFileName:'',qrisPayload:'',qrisPreview:'',qrFileName:'',qrPayload:'',qrPreview:'',qrName:'',qrCity:'',qrProvider:''},qrisName:'',qrisCity:'',qrisProvider:'',qrisMerchantId:''},
+    wallet:{type:'qris-merchant',app:'DANA',network:'USDT BEP20',address:'',qrisFileName:'',qrisPayload:'',qrisPreview:'',qrFileName:'',qrPayload:'',qrPreview:'',qrName:'',qrRecipientName:'',qrCity:'',qrProvider:''},qrisName:'',qrisCity:'',qrisProvider:'',qrisMerchantId:''},
   account:{id:null,email:'raka@contoh.id',region:'Indonesia',passwordHash:null,pendingEmail:null,emailCode:null,language:'id',theme:'terang',loggedIn:false,isAdmin:false},
   milestone:{title:DEFAULTS.milestoneTitle,target:DEFAULTS.milestoneTarget,collected:0,giftCount:0,lastGiftAmount:null,lastGiftName:null,lastGiftId:null,periodId:1,periodStartedAt:null},
   subathon:{enabled:false,running:false,started:false,title:DEFAULTS.subathonTitle,startSeconds:3600,periodStartSeconds:3600,remainingSeconds:3600,addedSeconds:0,manualAddedSeconds:0,manualGrossAddedSeconds:0,historicalAddedSeconds:0,periodId:1,periodStartedAt:null,
@@ -3601,14 +3678,11 @@ function giftBelumDisetujui(store,q){
   const batasSnapshot=batasGiftBesarSah(q?.autoplayLimitSnapshot);
   const batas=batasSnapshot!==null
     ?Math.min(batasSekarang,batasSnapshot):batasSekarang;
-  // v322 Gift token besar ditahan pada batas token
-  // sendiri (50 token), bukan batas rupiah streamer.
-  if(giftToken(q))
-    return q.amountToken>=BATAS_GIFT_BESAR_TOKEN
-      &&!nilaiBool(q.approved)
-      &&!['selesai','dilewati','dihentikan','gagal',
-        'done','finished','skipped','stopped','failed']
-        .includes(String(q?.status||'').trim().toLowerCase());
+  // v323 Keputusan user: gift Kripto berapa pun token
+  // tidak ditahan; pembayaran cocok langsung masuk
+  // antrean dan isinya tampil pada gilirannya. Gift
+  // besar rupiah di bawah tetap ditahan seperti semula.
+  if(giftToken(q)) return false;
   const nominal=parseNominalKetat(q?.amount);
   // v228 Gift yang sudah selesai/dilewati/dihentikan/gagal
   // secara sah menurut batas snapshot saat masuk tidak
@@ -3692,9 +3766,12 @@ function ensureState(store){
         ||(['menunggu','diputar','ditahan','dilaporkan',
           'selesai','dilewati','dihentikan','gagal']
           .includes(statusMentah)?statusMentah:'menunggu');
-      q.status=giftBelumDisetujui(store,q)
+      q.status=giftToken(q)&&statusSah==='ditahan'
+        ?'menunggu'
+        :giftBelumDisetujui(store,q)
           &&statusSah!=='dilaporkan'
         ?'ditahan':statusSah;
+      if(giftToken(q)){ q.heldLimit=null; q.heldAt=null; }
       // v251 Gift tunggal data rusak yang anonim tetapi
       // nama tampilnya masih nama asli: nama asli hanya
       // untuk Pendukung (realName), semua permukaan lain
@@ -4596,7 +4673,7 @@ function ensureState(store){
         q.autoplayLimitSnapshot=batasSnapshot;
       else delete q.autoplayLimitSnapshot;
       const batasDitahan=batasGiftBesarSah(q.heldLimit);
-      q.heldLimit=batasDitahan;
+      q.heldLimit=giftToken(q)?null:batasDitahan;
       if(q.milestoneCounted&&q.milestonePeriodId===null){
         const masuk=Number(q.createdAt);
         // v224/v225 Gift lama tanpa periode sesudah Reset
@@ -5797,7 +5874,6 @@ function createGiftLink(store, data, now=Date.now()){
   }else if(metode.method==='qr-bukan-merchant'){
     link.walletApp=metode.app;
     link.qrPayload=metode.qrPayload;
-    link.qrPreview=metode.qrPreview;
     link.recipientName=metode.recipientName;
   }else{
     link.recipientName=metode.recipientName;
@@ -6172,6 +6248,8 @@ function redeemCode(store, code, media, now=Date.now()){
   const item=enqueueGift(store,{tab:link.tab,amount:link.amount,total:link.total,
     paymentMethod:link.paymentMethod||'qris-merchant',
     walletApp:link.walletApp||null,
+    recipientName:link.recipientName||'',
+    cryptoAddress:giftToken(link)?link.address||'':'',
     amountToken:giftToken(link)?link.amountToken:null,
     totalToken:giftToken(link)?link.totalToken:null,
     symbol:giftToken(link)?link.symbol:null,
@@ -8375,7 +8453,7 @@ function catalogHtml(tab){
   if(tab.paymentMethod==='kripto'){
     const previewToken=!!tab.preview;
     return `<div class="gift" role="group" aria-label="${en?'Gift catalog':'Katalog gift'}">${KATALOG_TOKEN_GIFT.map((n,i)=>`
-    <button type="button" class="catalog ${!previewToken&&i===1?'on':''}" data-amount="${n}" ${previewToken?'disabled aria-disabled="true" tabindex="-1"':''}><b>${n} ${esc(tab.symbol||'USDT')}</b>${tab.id==='teks' ? (ttsOn&&n>=2?(en?'message + TTS':'pesan + TTS'):(en?'message shown':'pesan tampil')) : `${formatDurasiMenitDetik(durasiMediaToken(n,tab.maxDuration),en?'en':'id')}${tab.id!=='lagu'&&ttsOn&&n>=2?' + TTS':''}`}</button>`).join('')}</div>`;
+    <button type="button" class="catalog ${!previewToken&&i===1?'on':''}" data-amount="${n}" ${previewToken?'disabled aria-disabled="true" tabindex="-1"':''}><b>${n} ${esc(tab.symbol||'USDT')}</b>${tab.id==='teks' ? (ttsOn&&n>=2?(en?'message + TTS':'pesan + TTS'):(en?'message, no TTS':'pesan, tanpa TTS')) : `${n*30>normalkanDurasiMaksMedia(tab.maxDuration)?(en?'max. ':'maks. '):''}${formatDurasiMenitDetik(durasiMediaToken(n,tab.maxDuration),en?'en':'id')}${tab.id!=='lagu'&&ttsOn&&n>=2?' + TTS':tab.id!=='lagu'&&ttsOn?(en?', no TTS':', tanpa TTS'):''}`}</button>`).join('')}</div>`;
   }
   // v153 Pratinjau katalog di panel Pesan hanya contoh:
   // tidak bisa dipencet, tanpa tanda terpilih palsu.
@@ -8389,9 +8467,8 @@ function teksRingkasanGift({tab,amount,amountToken,symbol,durasi,textDurationSec
   // termasuk link kosong/belum sah dan di bawah minimal.
   const token=nominalTokenSah(amountToken)!==null;
   const nominalTeks=token?formatKripto(amountToken,symbol):rp(amount);
-  const sufiksDitahan=(token
-    ?amountToken>=BATAS_GIFT_BESAR_TOKEN
-    :amount>Number(autoplayLimit))
+  const sufiksDitahan=(!token
+    &&amount>Number(autoplayLimit))
     ?` <span class="gift-summary-held">· ${en?'held until the streamer approves':'ditahan sampai streamer menyetujui'}</span>`:'';
   // v208 Ringkasan tidak mengulang alasan yang sudah tampil
   // rapat di kolom nominal (peringatan hidup/error submit).
@@ -8517,7 +8594,7 @@ function giftForm(tab){
       data-min="${tab.min}" data-autoplay-limit="${tab.autoplayLimit||DEFAULTS.autoplayLimit}"
       data-tts-on="${tab.ttsOn!==false}" data-min-tts="${tab.minTts||DEFAULTS.minTts}">
     <fieldset ${alasanMati?'disabled':''}>
-    <label>${kriptoForm?T('Nominal','Amount')+' '+esc(tab.symbol||'USDT'):T('Nominal','Amount')} ${tandaWajib(en)}<input name="custom" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan data-batas-angka="${kriptoForm?'10000':'10000000'}" placeholder="${kriptoForm?T('Contoh 5','Example 5'):T('Contoh 7.500','Example 7.500')}" value="${angkaRibuan(terpilih)}"><small class="field-warning" id="nominal-warning-${tab.id}" data-nominal-warning hidden></small></label>
+    <label>${kriptoForm?T('Nominal','Amount')+' '+esc(tab.symbol||'USDT'):T('Nominal','Amount')} ${tandaWajib(en)}<input name="custom" type="text" inputmode="numeric" autocomplete="off" data-format-ribuan ${kriptoForm?'data-token-bulat="1"':''} data-batas-angka="${kriptoForm?'10000':'10000000'}" placeholder="${kriptoForm?T('Contoh 5','Example 5'):T('Contoh 7.500','Example 7.500')}" value="${angkaRibuan(terpilih)}">${kriptoForm?`<small class="field-hint">${T('Token bulat saja, 1 sampai 10.000. Desimal tidak diterima.','Whole tokens only, 1 to 10,000. Decimals are not accepted.')}</small>`:''}<small class="field-warning" id="nominal-warning-${tab.id}" data-nominal-warning hidden></small></label>
     ${catalogHtml(tab)}${kriptoForm?'':sliderHtml(tab)}
     <div class="gift-summary" data-gift-summary aria-live="polite"></div>
     <label>${T('Nama','Name')} ${tandaWajib(en)}<input name="name" maxlength="30" data-batas-huruf="30" placeholder="${T('Nama kamu','Your name')}" autocomplete="name" required></label>
@@ -9359,7 +9436,9 @@ const pages = {
         :`<p class="streamer-queue">${tab.id==='lagu'?'Antrean lagu':'Antrean utama'} <b>${info.waitingCount} ${tab.id==='lagu'?'lagu':'gift'} menunggu</b>${info.playing?` · <b>1 ${tab.id==='lagu'?'lagu':'gift'} sedang diputar</b>`:''}${info.heldCount?` · <b>${info.heldCount} gift besar ditahan</b>`:''}${info.unpaidCount?` · ${info.unpaidCount} link belum dibayar`:''}${info.paidReservedCount?` · ${info.paidReservedCount} gift terbayar belum masuk`:''} · perkiraan tunggu <b>${jedaTeks}</b>${cekAntrean.closed?' · <b>gift ditutup sementara</b>':penuh?' · <b>penuh</b>':''}.</p>`; })()}
       ${langgananAktif?`<div class="tabs" role="tablist" aria-label="${store.account.language==='en'?'Gift type':'Jenis gift'}" style="grid-template-columns:repeat(${tabTampil.length},1fr)">${tabTampil.map(t=>`<button type="button" class="tab ${t.id===activeTab?'on':''}" data-tab="${t.id}">${store.account.language==='en'?(t.id==='teks'?'Message':t.id==='lagu'?'Song':'Video'):t.label}</button>`).join('')}</div>
       <p class="streamer-rule">${tab.paymentMethod==='kripto'
-        ?`${store.account.language==='en'?'Pay':'Bayar'} ${esc(tab.cryptoLabel)} · ${store.account.language==='en'?'token amount, not rupiah':'nominal token, bukan rupiah'}${tab.id==='teks'?'':` · ${store.account.language==='en'?'30 seconds per token':'30 detik per token'} · ${store.account.language==='en'?'max.':'maks.'} ${formatDurasiMenitDetik(maksMedia,store.account.language==='en'?'en':'id')}`}`
+        ?`${store.account.language==='en'?'Pay':'Bayar'} ${esc(tab.cryptoLabel)} · ${store.account.language==='en'?'token amount, not rupiah':'nominal token, bukan rupiah'} · ${tab.id==='teks'
+          ?(store.account.language==='en'?'message benefit is the same at every amount; TTS starts at 2 tokens (1 token has no TTS)':'manfaat pesan sama di semua nominal; TTS mulai 2 token (1 token tanpa TTS)')
+          :`${store.account.language==='en'?'30 seconds per token':'30 detik per token'} · ${store.account.language==='en'?'max.':'maks.'} ${formatDurasiMenitDetik(maksMedia,store.account.language==='en'?'en':'id')} · ${store.account.language==='en'?'larger amounts stay at the max.':'nominal lebih besar tetap maks.'} · ${store.account.language==='en'?'TTS starts at 2 tokens':'TTS mulai 2 token'}`} · ${store.account.language==='en'?'does not add rupiah Milestone or Subathon seconds':'tidak menambah Milestone rupiah atau detik Subathon'}`
         :`${tab.paymentMethod==='qr-bukan-merchant'
           ?`${store.account.language==='en'?'Pay with':'Bayar pakai'} ${esc(tab.walletApp)} · `:''}Min. ${rp(tab.min)}${tab.id==='teks'?'':` · ${rp(set.pricePerSecond)}/${store.account.language==='en'?'second':'detik'} · ${store.account.language==='en'?'max.':'maks.'} ${formatDurasiMenitDetik(maksMedia,store.account.language==='en'?'en':'id')}`}`}</p>
       ${giftForm(tab)}`:`<div class="notice">${store.account.language==='en'?'The streamer subscription has expired, gifts are off.':'Langganan streamer sudah habis, gift sedang mati.'}</div>`}
@@ -9569,9 +9648,10 @@ const pages = {
           ${w.app?'':`<option value="" selected>${T('Pilih aplikasi','Choose app')}</option>`}
           ${DOMPET_APLIKASI_QR.map(x=>`<option value="${esc(x)}" ${w.app===x?'selected':''}>${esc(x)}</option>`).join('')}
         </select></label>
+        <label>${T('Nama penerima','Recipient name')} ${tandaWajib(en)}<input name="walletRecipientName" maxlength="60" data-batas-huruf="60" value="${esc(w.qrRecipientName||'')}" autocomplete="name" ${nonaktif('qr-bukan-merchant')} required><small class="field-hint">${T('Nama persis yang tampil di aplikasi penerima. Boleh beda dari nama streamer.','Exact name shown in the recipient app. It may differ from the streamer name.')}</small></label>
         <p class="profil-foto-baris">${unggah('qrFile',T('Upload QR','Upload QR'),w.qrFileName)}</p>
         <p class="hint profil-petunjuk">${T('QR DANA diperiksa sesama jenis. Aplikasi lain polanya belum terverifikasi, pastikan QR dari aplikasi yang dipilih.','DANA QR is checked to be the same kind. Other apps are not pattern-verified yet, make sure the QR is from the chosen app.')}</p>
-        ${pratinjau('qr',w.qrPreview,w.qrPayload,T('Pratinjau QR penerima','Recipient QR preview'))}
+        ${pratinjau('qr','',w.qrPayload,T('Pratinjau QR penerima','Recipient QR preview'))}
         <div data-qr-info ${namaQr||kotaQr||penyediaQr?'':'hidden'}>
           <div class="row"><span>${T('Nama di QR','Name on QR')}</span><b data-qr-nama>${esc(namaQr||'-')}</b></div>
           <div class="row"><span>${T('Kota','City')}</span><b data-qr-kota>${esc(kotaQr||'-')}</b></div>
@@ -9582,13 +9662,7 @@ const pages = {
           ${DOMPET_KRIPTO.map(x=>`<option value="${esc(x)}" ${w.network===x?'selected':''}>${esc(x)}</option>`).join('')}
         </select></label>
         <label>${T('Alamat wallet','Wallet address')} ${tandaWajib(en)}<input name="walletAddress" maxlength="42" data-batas-huruf="42" value="${esc(w.address)}" autocomplete="off" spellcheck="false" ${nonaktif('kripto')} required><small class="field-hint">${T('Alamat BEP20 dan Base diawali 0x, 42 karakter.','BEP20 and Base addresses start with 0x, 42 characters.')}</small></label>`)}
-        <p class="hint profil-petunjuk">${(()=>{
-          const metode=metodeBayarDompet(store,en?'en':'id');
-          if(!metode.ok) return T('Dompet tersimpan di perangkat ini. Gift belum bisa dibayar sampai Dompet ini terpasang sah.','Wallet is stored on this device. Gifts cannot be paid until this wallet is set up validly.');
-          if(w.type==='qr-bukan-merchant') return T('Dompet tersimpan di perangkat ini. Gift dibayar pakai QR ini sesama aplikasi, nominal unik diketik penonton, lalu upload bukti. Pemeriksaan bukti server belum live.','Wallet is stored on this device. Gifts are paid with this QR in the same app, viewers type the unique amount, then upload proof. Server proof checking is not live yet.');
-          if(w.type==='kripto') return T('Dompet tersimpan di perangkat ini. Gift dibayar token langsung ke alamat ini, diperiksa otomatis tanpa bukti. Pemantau blockchain server belum live.','Wallet is stored on this device. Gifts are paid in tokens directly to this address, checked automatically with no proof. The server blockchain watcher is not live yet.');
-          return T('Dompet tersimpan di perangkat ini. Gift memakai QRIS merchant dari Dompet ini, dibuat dinamis nominal unik per gift.','Wallet is stored on this device. Gifts use the merchant QRIS from this wallet, made dynamic with a unique amount per gift.');
-        })()}</p>
+        <p class="hint profil-petunjuk" data-dompet-petunjuk>${petunjukDompet(w.type,en)}</p>
         <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan dompet','Save wallet')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
       </form></section>`;
     }else{
@@ -10126,6 +10200,7 @@ function pendukungDetailHtml(r,en,T){
     ${baris(T('Tanggal','Date'),esc(waktu))}
     ${baris(T('Nominal gift','Gift amount'),nominalGiftTeks(r,en?'en':'id'))}
     ${baris(T('Dibayar penonton','Viewer paid'),r.amountToken?totalGiftTeks(r,en?'en':'id'):r.total!==null?rp(r.total,en?'en':'id')+(unik?` <span class="hint">(${T('termasuk unik','includes unique')} ${rp(unik,en?'en':'id')})</span>`:''):'-')}
+    ${baris(T('Metode bayar','Payment method'),esc(labelMetodeBayar(r,en))+(r.paymentMethod==='qr-bukan-merchant'&&r.recipientName?` <span class="hint">(${T('penerima','recipient')} ${esc(r.recipientName)})</span>`:r.paymentMethod==='kripto'&&r.cryptoAddress?` <span class="hint">(${esc(r.cryptoAddress)})</span>`:''))}
     ${baris(T('Nama','Name'),esc(r.name)+(r.anonymous?`<span class="hint pendukung-someone-detail">(${T('tampil Someone','shown as Someone')})</span>`:''))}
     ${baris('Email',pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email))}
     ${baris(T('Pesan','Message'),r.message?esc(r.message):'-')}
@@ -10141,7 +10216,7 @@ function pendukungDetailHtml(r,en,T){
       :T('tidak menambah','added nothing'))}
     ${baris(T('Gift besar','Large gift'),esc(besar))}
     ${baris(T('Blokir streamer','Streamer block'),r.streamerBlocked?T('diblokir streamer ini','blocked by this streamer'):T('tidak diblokir','not blocked'))}
-    ${baris(T('Laporan admin','Admin report'),r.report?(r.report.status==='terbukti'?T('terbukti, banned platform','proven, platform banned'):r.report.status==='ditolak'?T('ditolak admin','rejected by admin'):T('Menunggu admin','Waiting for admin'))+` <span class="hint">(${esc(r.report.reason==='uang-tidak-masuk'?T('uang tidak masuk','money not received'):r.report.reason==='lainnya'?T('lainnya','other'):T('bukti palsu','fake proof'))}${r.report.mutationFileName?` · ${T('mutasi terlampir','statement attached')}`:''}${r.report.explanation?` · ${esc(r.report.explanation)}`:''})</span>`:T('belum dilaporkan','not reported'))}
+    ${baris(T('Laporan admin','Admin report'),r.report?(r.report.status==='terbukti'?T('terbukti, banned platform','proven, platform banned'):r.report.status==='ditolak'?T('ditolak admin','rejected by admin'):T('Menunggu admin','Waiting for admin'))+` <span class="hint">(${esc(r.report.reason==='uang-tidak-masuk'?T('uang tidak masuk','money not received'):r.report.reason==='pembayaran-tidak-masuk'?T('pembayaran tidak masuk','payment not received'):r.report.reason==='jumlah-jaringan-salah'?T('jumlah/jaringan salah','wrong amount/network'):r.report.reason==='lainnya'?T('lainnya','other'):T('bukti palsu','fake proof'))}${r.report.mutationFileName?` · ${T('mutasi terlampir','statement attached')}`:''}${r.report.explanation?` · ${esc(r.report.explanation)}`:''})</span>`:T('belum dilaporkan','not reported'))}
   </div>`;
 }
 // v300 Judul di kartu Pendukung: kosong bila sama dengan
@@ -10175,7 +10250,7 @@ pages.pendukung=function(contoh=false){
   if(!PENDUKUNG_TABS.includes(pendukungTab)) pendukungTab='gift';
   const tabBtn=(id,label)=>`<button type="button" id="pendukung-tab-${id}" class="${pendukungTab===id?'active':''}" data-pendukung-tab="${id}" role="tab" aria-selected="${pendukungTab===id}" aria-controls="pendukung-panel-${id}" tabindex="${pendukungTab===id?'0':'-1'}">${label}</button>`;
   const panel=(id,inner)=>`<div class="pendukung-panel" id="pendukung-panel-${id}" role="tabpanel" aria-labelledby="pendukung-tab-${id}" ${pendukungTab===id?'':'hidden'}>${inner}</div>`;
-  const alasanLabel=a=>a==='uang-tidak-masuk'?T('uang tidak masuk','money not received'):a==='lainnya'?T('lainnya','other'):T('bukti palsu','fake proof');
+  const alasanLabel=a=>a==='uang-tidak-masuk'?T('uang tidak masuk','money not received'):a==='pembayaran-tidak-masuk'?T('pembayaran tidak masuk','payment not received'):a==='jumlah-jaringan-salah'?T('jumlah/jaringan salah','wrong amount/network'):a==='lainnya'?T('lainnya','other'):T('bukti palsu','fake proof');
   const statusLabel=st=>st==='terbukti'?T('terbukti, banned platform','proven, platform banned'):st==='ditolak'?T('ditolak admin','rejected by admin'):T('Menunggu admin','Waiting for admin');
   const laporan=store.giftReports||[];
   const daftarBlokir=(judul,emails,bisaBuka=false)=>`<div class="pendukung-bawah"><p><b>${judul} (${emails.length})</b></p>${emails.length?`<ul class="pendukung-bawah-daftar pendukung-blokir-daftar">${emails.map((e,i)=>`<li><span class="pendukung-blokir-email">${store.blockedEmailsHidden.includes(e)?T('disembunyikan','hidden'):pendukungEmailHtml(e)}</span>${bisaBuka?`<button class="btn ghost btn-small" type="button" data-pendukung-buka-blokir="${i}">${T('Buka blokir','Unblock')}</button>`:''}</li>`).join('')}</ul>`:`<p class="hint">${T('belum ada','none yet')}</p>`}</div>`;
@@ -10184,9 +10259,9 @@ pages.pendukung=function(contoh=false){
   <section class="card"><h1 class="page-title">${T('Pendukung','Supporters')}</h1>
     <div class="overlay-tabs pendukung-tabs" role="tablist" aria-label="${T('Sub menu Pendukung','Supporters submenu')}">${tabBtn('gift','Gift')}${tabBtn('blokir',T('Blokir','Blocks'))}${tabBtn('laporan',T('Laporan','Reports'))}</div>
     ${panel('gift',`${rows.length?`<div class="pendukung-daftar">`+rows.map(r=>{const judulMedia=pendukungJudulKartu(r,store.account.language);return `<div class="pendukung-item"><div class="row pendukung-row"><b class="pendukung-judul">${r.tab==='lagu'?T('Lagu','Song'):r.tab==='video'?'Video':T('Pesan','Message')} ${T('dari','from')} ${esc(namaTampilAnonim(r.name,store.account.language))}${r.nameNote?` <span class="hint">(${esc(en?(r.nameNote.includes('emoji')?'old name contains emoji, not valid':'name not readable'):r.nameNote)})</span>`:''}</b><b class="pendukung-nominal">${nominalGiftTeks(r,store.account.language)}</b><span class="pendukung-meta">${r.anonymous&&r.name!=='Anonim'?`<span class="hint pendukung-someone-kartu">(${T('tampil Someone','shown as Someone')})</span>`:''}${pendukungEmailHtml(en&&r.email==='disembunyikan'?'hidden':r.email)}<br>
-      ${judulMedia?`<span class="hint pendukung-judul-media">${esc(judulMedia)}</span> · `:''}<span class="hint">${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span>${r.messageNote||r.titleNote?`<br><span class="error">${esc(en?'Old data contains emoji, not valid':[r.messageNote,r.titleNote].filter(Boolean).join(' · '))}</span>`:''}</span></div>
+      ${judulMedia?`<span class="hint pendukung-judul-media">${esc(judulMedia)}</span> · `:''}<span class="hint">${esc(labelMetodeBayar(r,en))} · ${r.message?`“${esc(r.message)}” · `:''}${esc(en?(statusEn[r.status]||r.status):r.status)}</span>${r.messageNote||r.titleNote?`<br><span class="error">${esc(en?'Old data contains emoji, not valid':[r.messageNote,r.titleNote].filter(Boolean).join(' · '))}</span>`:''}</span></div>
       ${r.canReplay?'':`<span class="hint pendukung-putar-alasan">${r.statusRaw==='ditahan'?T('Gift besar belum disetujui, tidak bisa diputar ulang.','Large gift not approved yet, cannot be replayed.'):T('Gift ditolak/dilaporkan, tidak bisa diputar ulang.','Rejected/reported gift cannot be replayed.')}</span>`}<div class="pendukung-aksi"><button class="btn ghost btn-small" type="button" data-pendukung-detail="${esc(r.id)}" aria-haspopup="dialog" aria-controls="pendukung-detail-popup">${T('Detail','Details')}</button><button class="btn btn-small" type="button" data-pendukung-putar-ulang="${esc(r.id)}" ${r.canReplay?'':'disabled'}>${T('Putar ulang','Replay')}</button></div>
-      <template data-pendukung-detail-template="${esc(r.id)}" data-can-replay="${r.canReplay?'1':'0'}" data-streamer-blocked="${r.streamerBlocked?'1':'0'}" data-report-status="${r.report?esc(r.report.status):''}" data-has-email="${r.payerEmail?'1':'0'}">${pendukungDetailHtml({...r,status:en?(statusEn[r.status]||r.status):r.status},en,T)}</template></div>`;}).join('')+`</div>`
+      <template data-pendukung-detail-template="${esc(r.id)}" data-can-replay="${r.canReplay?'1':'0'}" data-streamer-blocked="${r.streamerBlocked?'1':'0'}" data-report-status="${r.report?esc(r.report.status):''}" data-has-email="${r.payerEmail?'1':'0'}" data-payment-method="${esc(r.paymentMethod)}" data-wallet-app="${esc(r.walletApp||'')}" data-crypto-label="${esc(r.cryptoLabel||labelMetodeBayar(r,en))}">${pendukungDetailHtml({...r,status:en?(statusEn[r.status]||r.status):r.status},en,T)}</template></div>`;}).join('')+`</div>`
     +`<div class="pendukung-popup-latar" data-pendukung-popup hidden>
       <div class="pendukung-popup" id="pendukung-detail-popup" role="dialog" aria-modal="true" aria-labelledby="pendukung-detail-judul">
         <div class="pendukung-popup-kepala"><h2 id="pendukung-detail-judul">${T('Detail gift','Gift details')}</h2></div>
@@ -10298,19 +10373,19 @@ pages.giftLink=function(id){
       ||(q.total===link.total&&q.amount===link.amount&&q.tab===link.tab)):null;
   const infoSendiri=giftSendiri?infoAntrean(store,link.tab):null;
   const posisiSendiri=giftSendiri?store.queue.filter(q=>q.queue===giftSendiri.queue&&['menunggu','ditahan','diputar'].includes(q.status)).sort((a,b)=>urutanAntrean(a)-urutanAntrean(b)).findIndex(q=>q.id===giftSendiri.id)+1:0;
-  const ringkasanGift=`<div class="gift-link-summary">
-    <div class="row"><span>Jenis gift</span><b>${link.tab==='lagu'?'Lagu':link.tab==='video'?'Video':'Pesan'}</b></div>
-    ${link.tab!=='teks'?`<div class="row"><span>${mediaLink?.kind==='tiktok-pendek'?'Durasi gift':'Durasi diputar'}</span><b>${link.durationSeconds??durasiMedia(link.amount,store.settings)} detik${mediaLink?.kind==='tiktok-pendek'?' · link pendek belum bisa diputar otomatis, streamer membuka link aslinya dari Kontrol Live':''}</b></div>
-    <div class="row"><span>Sumber</span><b>${mediaLink?esc(namaSumberMedia(mediaLink)):'-'}</b></div>
-    <div class="row"><span>Link</span><b class="gift-link-url">${esc(link.mediaLink||'-')}</b></div>
-    ${(link.tab==='video'||link.tab==='lagu')&&link.manualLink?`<div class="row"><span>Link khusus</span><b class="gift-link-url">${esc(link.manualLink)}</b></div>`:''}`:''}
-    ${link.tab==='teks'&&link.mediaLink?`<div class="row"><span>Link khusus</span><b class="gift-link-url">${esc(link.mediaLink)}</b></div>`:''}
-    <div class="row"><span>Nama tampil</span><b>${esc(link.anonymous?'Someone':link.name)}</b></div>
-    <div class="row"><span>Pesan</span><b>“${esc(link.message)}”</b></div>
-    ${giftBelumDisetujui(store,{...link,approved:false})?`<div class="notice">Gift besar ditahan. Sesudah bayar, streamer memeriksa uang masuk dulu sebelum pesan dan media diputar.</div>`:''}
-  </div>`;
   const en=store.account.language==='en';
   const T=(id,enT)=>en?enT:id;
+  const ringkasanGift=`<div class="gift-link-summary">
+    <div class="row"><span>${T('Jenis gift','Gift type')}</span><b>${link.tab==='lagu'?T('Lagu','Song'):link.tab==='video'?'Video':T('Pesan','Message')}</b></div>
+    ${link.tab!=='teks'?`<div class="row"><span>${mediaLink?.kind==='tiktok-pendek'?T('Durasi gift','Gift duration'):T('Durasi diputar','Play duration')}</span><b>${formatDurasiMenitDetik(link.durationSeconds??durasiMedia(link.amount,store.settings),en?'en':'id')}${mediaLink?.kind==='tiktok-pendek'?T(' · link pendek belum bisa diputar otomatis, streamer membuka link aslinya dari Kontrol Live',' · short link cannot play automatically yet; the streamer opens the original link from Live Control'):''}</b></div>
+    <div class="row"><span>${T('Sumber','Source')}</span><b>${mediaLink?esc(namaSumberMedia(mediaLink)):'-'}</b></div>
+    <div class="row"><span>Link</span><b class="gift-link-url">${esc(link.mediaLink||'-')}</b></div>
+    ${(link.tab==='video'||link.tab==='lagu')&&link.manualLink?`<div class="row"><span>${T('Link khusus','Special link')}</span><b class="gift-link-url">${esc(link.manualLink)}</b></div>`:''}`:''}
+    ${link.tab==='teks'&&link.mediaLink?`<div class="row"><span>${T('Link khusus','Special link')}</span><b class="gift-link-url">${esc(link.mediaLink)}</b></div>`:''}
+    <div class="row"><span>${T('Nama tampil','Display name')}</span><b>${esc(link.anonymous?'Someone':link.name)}</b></div>
+    <div class="row"><span>${T('Pesan','Message')}</span><b>“${esc(link.message)}”</b></div>
+    ${giftBelumDisetujui(store,{...link,approved:false})?`<div class="notice">${T('Gift besar ditahan. Sesudah bayar, streamer memeriksa uang masuk dulu sebelum pesan dan media diputar.','Large gift held. After payment, the streamer checks the money first before the message and media play.')}</div>`:''}
+  </div>`;
   const metodeLink=link.paymentMethod||'qris-merchant';
   const kriptoLink=metodeLink==='kripto';
   const qrNonLink=metodeLink==='qr-bukan-merchant';
@@ -10334,6 +10409,7 @@ pages.giftLink=function(id){
     ${link.status==='menunggu-bayar'&&!expired||link.status==='terbayar'&&!codeExpired||hasilBaru?kepalaLangkah(en,hasilBaru?3:langkahAwal,'Langkah gift','Gift steps',null,namaLangkahGift):''}
     ${link.status==='menunggu-bayar' && !expired ? `
     <div data-langkah="1" ${langkahAwal===1?'':'hidden'}>
+      ${ringkasanGift}
       ${kriptoLink?`
       <div class="row"><span>${T('Kripto','Crypto')}</span><b>${esc(link.cryptoLabel)}</b></div>
       <div class="row"><span>Gift</span><b>${formatKripto(link.amountToken,link.symbol)}</b></div>
@@ -10346,17 +10422,18 @@ pages.giftLink=function(id){
       <div class="row"><span>${T('Angka unik','Unique digits')}</span><b>${rp(link.suffix,en?'en':'id')}</b></div>
       <div class="row"><span>${T('Total bayar','Total to pay')}</span><b>${rp(link.total,en?'en':'id')}</b></div>`
       :`
+      <div class="row"><span>${T('Penerima','Recipient')}</span><b>${esc(link.recipientName||'')}</b></div>
       <div class="row"><span>Gift</span><b>${rp(link.amount,en?'en':'id')}</b></div>
       <div class="row"><span>${T('Angka unik','Unique digits')}</span><b>${rp(link.suffix,en?'en':'id')}</b></div>
       <div class="row"><span>${T('Total bayar','Total to pay')}</span><b>${rp(link.total,en?'en':'id')}</b></div>`}
       ${masaUnggahBukti?`<div class="notice">${T('Batas bayar 5 menit sudah lewat. Jangan bayar sekarang. Bila kamu sudah membayar sebelum batasnya, lanjut','The 5 minute payment deadline has passed. Do not pay now. If you already paid before the deadline, continue')} ${kriptoLink?T('menunggu pemeriksaan. Sisa waktu pemeriksaan','waiting for the check. Check time left'):T('upload buktinya. Sisa waktu unggah bukti','to upload the proof. Upload time left')} <b class="countdown" data-expires="${link.expiresAt+UPLOAD_GRACE}">02:00</b>.</div>`
       :kriptoLink?`<p>${T('Link berlaku','Link valid for')} <b class="countdown" data-expires="${link.expiresAt}">05:00</b> ${T('lagi. Kirim tepat','more. Send exactly')} ${formatKripto(link.totalToken,link.symbol)}.</p>
+      <div class="notice">${T('Kirim hanya','Send only')} ${esc(link.symbol)} ${T('lewat jaringan','on the')} ${esc(link.network)}${en?' network':' '}${T('ke alamat ini. Jaringan atau token lain bisa hilang.','to this address. Another network or token can be lost.')}</div>
       <div class="qr-box alur-qr">${qrSvg(link.address,link.cryptoLabel)}</div>
       <div class="langganan-alamat"><span>${T('Alamat penerima','Recipient address')}</span><code>${esc(link.address)}</code></div>
-      <p class="alur-tombol langganan-salin"><button class="btn ghost" type="button" data-copy-teks="${esc(link.address)}">${T('Salin alamat','Copy address')}</button><button class="btn ghost" type="button" data-copy-teks="${formatKripto(link.totalToken)}">${T('Salin jumlah','Copy amount')}</button></p>
-      <p class="hint">${T('Kirim tepat jumlah di atas lewat jaringan','Send exactly the amount above on the')} ${esc(link.network)}${en?' network only.':' saja.'}</p>`
+      <p class="alur-tombol langganan-salin"><button class="btn ghost" type="button" data-copy-teks="${esc(link.address)}">${T('Salin alamat','Copy address')}</button><button class="btn ghost" type="button" data-copy-teks="${formatKripto(link.totalToken)}">${T('Salin jumlah','Copy amount')}</button></p>`
       :qrNonLink?`<p>${T('Link berlaku','Link valid for')} <b class="countdown" data-expires="${link.expiresAt}">05:00</b> ${T('lagi. Pindai QR ini pakai','more. Scan this QR with')} ${esc(link.walletApp)}${T(', lalu ketik sendiri total',', then type the total yourself')} ${rp(link.total,en?'en':'id')}.</p>
-      <div class="qr-box alur-qr">${link.qrPreview?`<img class="gift-qr-gambar" src="${esc(link.qrPreview)}" alt="${T('QR penerima','Recipient QR')} ${esc(link.walletApp)}">`:qrSvg(link.qrPayload,T('QR penerima','Recipient QR')+' '+link.walletApp)}</div>
+      <div class="qr-box alur-qr">${qrSvg(link.qrPayload,T('QR penerima','Recipient QR')+' '+link.walletApp)}</div>
       <p class="alur-tombol langganan-salin"><button class="btn ghost" type="button" data-copy-teks="${link.total}">${T('Salin nominal','Copy amount')}</button><button class="btn ghost" type="button" data-simpan-qr>${T('Simpan QR','Save QR')}</button></p>`
       :`<p>${T('Link berlaku','Link valid for')} <b class="countdown" data-expires="${link.expiresAt}">05:00</b> ${T('lagi. Pindai QRIS dan bayar tepat','more. Scan the QRIS and pay exactly')} ${rp(link.total,en?'en':'id')}.</p>
       <div class="qr-box alur-qr">${qrSvg(link.qrisPayload)}</div>
@@ -10370,6 +10447,8 @@ pages.giftLink=function(id){
       <div class="row"><span>${T('Kripto','Crypto')}</span><b>${esc(link.cryptoLabel)}</b></div>
       <div class="row"><span>${T('Jumlah unik','Unique amount')}</span><b>${formatKripto(link.totalToken,link.symbol)}</b></div>
       <div class="langganan-alamat"><span>${T('Alamat penerima','Recipient address')}</span><code>${esc(link.address)}</code></div>
+      <p>${T('Sisa waktu','Time left')} <b class="countdown" data-expires="${link.expiresAt}">05:00</b>. ${T('Kirim hanya','Send only')} ${esc(link.symbol)} ${T('lewat jaringan','on the')} ${esc(link.network)}${en?' network.':'.'}</p>
+      <p class="alur-tombol langganan-salin"><button class="btn ghost" type="button" data-copy-teks="${esc(link.address)}">${T('Salin alamat','Copy address')}</button><button class="btn ghost" type="button" data-copy-teks="${formatKripto(link.totalToken)}">${T('Salin jumlah','Copy amount')}</button></p>
       <p class="hint">${store.modeUji
         ?T('Mode uji: pembayaran masuk disimulasikan otomatis. Pemantau blockchain server belum live.','Test mode: the incoming payment is simulated automatically. The server blockchain watcher is not live yet.')
         :T('Pembayaran diperiksa otomatis, tanpa upload bukti. Pemantau blockchain server belum live, jadi gift belum bisa masuk otomatis dulu.','Payment is checked automatically, with no proof upload. The server blockchain watcher is not live yet, so the gift cannot enter automatically yet.')}</p>
@@ -10466,6 +10545,8 @@ function enqueueGift(store, data, now=Date.now()){
     total:data.total??data.amount,
     paymentMethod:data.paymentMethod||'qris-merchant',
     walletApp:data.walletApp||null,
+    recipientName:data.recipientName||'',
+    cryptoAddress:data.cryptoAddress||data.address||'',
     amountToken:nominalTokenSah(data.amountToken),
     totalToken:nominalTokenSah(data.amountToken)!==null
       ?Number(data.totalToken)||null:null,
@@ -11571,19 +11652,30 @@ function laporkanGiftAdmin(store,id,reason='bukti-palsu',now=Date.now(),detail={
   if(store.giftReports.some(r=>String(r.giftId)===String(id)))
     return {ok:false,already:true,
       reason:'Gift ini sudah dilaporkan ke admin.'};
-  const alasan=['bukti-palsu','uang-tidak-masuk','lainnya']
-    .includes(reason)?reason:'bukti-palsu';
+  const kripto=item.paymentMethod==='kripto'||giftToken(item);
+  const alasanSah=kripto
+    ?['pembayaran-tidak-masuk','jumlah-jaringan-salah','lainnya']
+    :['bukti-palsu','uang-tidak-masuk','lainnya'];
+  const alasan=alasanSah.includes(reason)?reason:alasanSah[0];
   const penjelasan=String(detail.explanation||'').trim().slice(0,500);
   const mutasiNama=String(detail.mutationFileName||'').trim();
   const mutasiGambar=String(detail.mutationImage||'');
-  if(alasan==='lainnya'&&penjelasan.length<10)
-    return {ok:false,reason:'Penjelasan laporan wajib diisi minimal 10 huruf untuk alasan Lainnya.'};
+  if(['lainnya','jumlah-jaringan-salah'].includes(alasan)
+      &&penjelasan.length<10)
+    return {ok:false,reason:'Penjelasan laporan wajib diisi minimal 10 huruf untuk alasan ini.'};
   if(alasan==='uang-tidak-masuk'&&(!mutasiNama||!mutasiGambar.startsWith('data:image/')))
-    return {ok:false,reason:'Screenshot mutasi rekening/e-wallet wajib untuk alasan Uang tidak masuk.'};
+    return {ok:false,reason:item.paymentMethod==='qr-bukan-merchant'
+      ?`Screenshot mutasi ${item.walletApp||'aplikasi'} wajib untuk alasan Uang tidak masuk.`
+      :'Screenshot mutasi rekening/e-wallet wajib untuk alasan Uang tidak masuk.'};
   const sebelum=structuredClone(store);
   const report={id:'laporan-'+String(id),giftId:String(id),
     email:emailPembayarGift(item),reason:alasan,
-    explanation:alasan==='lainnya'?penjelasan:'',
+    explanation:['lainnya','jumlah-jaringan-salah']
+      .includes(alasan)?penjelasan:'',
+    paymentMethod:item.paymentMethod||'qris-merchant',
+    walletApp:item.walletApp||null,
+    cryptoLabel:item.cryptoLabel||null,
+    cryptoAddress:item.cryptoAddress||item.address||'',
     mutationFileName:mutasiNama,mutationImage:mutasiGambar,
     status:'menunggu-admin',createdAt:now};
   store.giftReports.push(report);
@@ -12178,6 +12270,7 @@ function seedModeUji(store){
     }else if(dompetUji.type==='qr-bukan-merchant'){
       store.profile.wallet={...dompetUji,app:'DANA',
         qrFileName:'qr-dana-uji.png',
+        qrRecipientName:'RakaPlay',
         qrPayload:'https://qr.dana.id/v1/'+'A'.repeat(24)};
     }else{
       store.profile.wallet={...dompetUji,
@@ -14248,6 +14341,7 @@ function kontrolQueueItemHtml(q,i,opts={}){
   return `<div class="kontrol-qitem"><span class="kontrol-qnum">${i+1}</span><div class="kontrol-qmain">
     <div class="kontrol-qtop"><span class="kontrol-qwho">${who}</span>
     <span class="kontrol-qamount">${nominalGiftTeks(q,opts.language)}<span>${dur}</span></span></div>
+    <div class="kontrol-qmedia">${en?'Paid by':'Dibayar pakai'} ${esc(labelMetodeBayar(q,en))}</div>
     ${q.message?`<div class="kontrol-qmsg">“${esc(q.message)}”</div>`:''}${catatanEmojiLamaHtml(q,opts.language)}${media}${kontrolManualLinkHtml(q,opts.language)}${lewati}</div></div>`;
 }
 pages.kontrol=function(contoh=false){
@@ -14365,8 +14459,9 @@ pages.kontrol=function(contoh=false){
     // saat aktif tetap terhitung sesudah disetujui walau
     // Milestone sedang mati saat persetujuan.
     const keadaanMilestone=keadaanMilestoneGiftDitahan(store,q);
-    if(keadaanMilestone==='sesudah-disetujui')
-          if(!giftToken(q)) efek.push(`+${rp(q.amount,store.account.language)} Milestone`);
+    if(giftToken(q)) efek.push(T('tidak menambah Milestone rupiah atau detik Subathon','does not add rupiah Milestone or Subathon seconds'));
+    else if(keadaanMilestone==='sesudah-disetujui')
+          efek.push(`+${rp(q.amount,store.account.language)} Milestone`);
     else if(keadaanMilestone==='masuk-saat-mati')
       efek.push(T('tidak menambah Milestone (masuk saat mati)',
         'does not add to Milestone (arrived while off)'));
@@ -14378,6 +14473,7 @@ pages.kontrol=function(contoh=false){
     // dan lewat/rusak tidak dijanjikan menambah; jatah
     // maksimal yang diperebutkan gift ditahan lain disebut
     // "sampai", urutan setujui menentukan dapatnya.
+    if(giftToken(q)) return T('Efek persetujuan: ','Approval effect: ')+efek.join(' · ');
     const snapSub=normalkanSnapshotSubathon(q.subathonSnapshot);
     const snapRusak=q.subathonSnapshot!==undefined
       &&q.subathonSnapshot!==null&&!snapSub;
@@ -14523,7 +14619,7 @@ pages.kontrol=function(contoh=false){
           <div class="kontrol-gift-top"><div class="kontrol-gift-amount">${nominalGiftTeks(q,store.account.language)} <span class="kontrol-gift-from">${T('dari','from')} <b>${esc(namaTampilAnonim(q.name,store.account.language))}</b></span></div>
           <span class="kontrol-gift-limit">${batas}</span></div>
           ${judul?`<div class="kontrol-gift-detail"><b>${esc(judul)}</b></div>`:''}
-          <div class="kontrol-gift-detail">${jenis}${q.tab!=='teks'?` · ${T('durasi','duration')} ${formatDurasiMenitDetik(q.durationSeconds||0,en?'en':'id')}`:''} · ${T('masuk','received')} ${jamMasuk(q)} · ${umurGift(q)} · ${email}</div>
+          <div class="kontrol-gift-detail">${jenis}${q.tab!=='teks'?` · ${T('durasi','duration')} ${formatDurasiMenitDetik(q.durationSeconds||0,en?'en':'id')}`:''} · ${T('dibayar pakai','paid by')} ${esc(labelMetodeBayar(q,en))}${q.paymentMethod==='qr-bukan-merchant'&&q.recipientName?` (${T('penerima','recipient')} ${esc(q.recipientName)})`:''} · ${T('masuk','received')} ${jamMasuk(q)} · ${umurGift(q)} · ${email}</div>
           ${q.tab!=='teks'&&linkManualAman(q.mediaLink)?`<div class="kontrol-gift-detail">${esc(mediaPlatformLabel(q.mediaLink))} · <a href="${esc(linkManualAman(q.mediaLink)||'#')}" target="_blank" rel="noopener noreferrer" aria-label="${T('Buka','Open')} ${q.tab==='lagu'?T('link lagu','song link'):T('link video','video link')} ${T('dari','from')} ${esc(namaTampilAnonim(q.name,store.account.language))}">${q.tab==='lagu'?T('Buka link lagu','Open song link'):T('Buka link video','Open video link')}</a></div>`:''}
           ${kontrolManualLinkHtml(q,store.account.language)}
           ${kontrolMessageHtml(q.message,true,store.account.language)}
@@ -17339,6 +17435,10 @@ function bind(){
         }
         // v322 QRIS dinamis ditolak saat upload, alasannya
         // persis di kolom uploadnya.
+        if(jenis==='qris'&&!info.qrisIndonesia){
+          gagal(en?'That is not an Indonesian QRIS. Upload your static Indonesian merchant QRIS.'
+            :'Itu bukan QRIS Indonesia. Upload QRIS merchant statis Indonesia kamu.'); return;
+        }
         if(jenis==='qris'&&info.dinamis){
           gagal(en?'That is a dynamic QRIS with a locked amount. Upload your static merchant QRIS; Cekringan creates the amount per gift.'
             :'Itu QRIS dinamis, nominalnya terkunci. Upload QRIS merchant statis kamu; nominal gift dibuat Cekringan per gift.'); return;
@@ -17354,16 +17454,24 @@ function bind(){
         }
         delete form._dompetError;
         form._dompetDraft[jenis]={payload:hasil.payload,
-          preview:hasil.preview,fileName:file.name};
+          // v323 Gambar upload QR bukan merchant tidak
+          // disimpan/ditampilkan; QR dibuat ulang payload.
+          preview:jenis==='qr'?'':hasil.preview,
+          fileName:file.name};
         const wadah=form.querySelector(
           `[data-dompet-pratinjau="${jenis}"]`);
         if(wadah){
           wadah.hidden=false;
-          wadah.innerHTML='';
-          const img=document.createElement('img');
-          img.src=hasil.preview;
-          img.alt=en?'QR preview':'Pratinjau QR';
-          wadah.appendChild(img);
+          if(jenis==='qr'){
+            wadah.innerHTML=qrSvg(hasil.payload,
+              en?'Recipient QR preview':'Pratinjau QR penerima');
+          }else{
+            wadah.innerHTML='';
+            const img=document.createElement('img');
+            img.src=hasil.preview;
+            img.alt=en?'QR preview':'Pratinjau QR';
+            wadah.appendChild(img);
+          }
         }
         const isiTeks=(penanda,nilai)=>{
           const el=form.querySelector(penanda);
@@ -18008,6 +18116,19 @@ function bind(){
       const input=event.target.closest?.('[data-format-ribuan]');
       if(!input) return;
       const mentah=input.value;
+      // v323 Token bulat tanpa pemisah: 1.5/1,5 ditolak
+      // apa adanya, tidak berubah jadi 15 token.
+      if(input.dataset.tokenBulat==='1'){
+        if(/[^0-9]/.test(mentah)){
+          input.setAttribute('aria-invalid','true');
+          input.classList.add('input-tidak-sah');
+          return;
+        }
+        input.removeAttribute('aria-invalid');
+        input.classList.remove('input-tidak-sah');
+        input.value=mentah.replace(/^0+(?=\d)/,'');
+        return;
+      }
       const enSubathon=loadStore().account.language==='en'
         &&(input.closest('.subathon-form')
           ||['subathonSeconds','subathonCalc']
@@ -18379,7 +18500,7 @@ function bind(){
       if(kriptoForm){
         const n=Number(raw.replace(/[^0-9]/g,''));
         const enT=bahasaForm()==='en';
-        return nominalTokenSah(n)!==null&&/^\d+$/.test(raw.replace(/\./g,''))
+        return nominalTokenSah(n)!==null&&/^\d+$/.test(raw)
           ?{ok:true,amount:n}
           :{ok:false,amount:n||0,reason:enT
             ?`Gift amount must be 1 to 10,000 ${form.dataset.symbol||'tokens'} in whole tokens.`
@@ -18577,6 +18698,7 @@ function bind(){
   const pendukungPopup=document.querySelector('[data-pendukung-popup]');
   let pendukungDetailTerakhir=null;
   let pendukungMutasi={name:'',image:'',processing:false};
+  let pendukungLaporanMetode={method:'qris-merchant',app:'',label:''};
   const perbaruiLaporanPendukung=()=>{
     if(!pendukungPopup) return;
     const enL=loadStore().account.language==='en';
@@ -18589,14 +18711,32 @@ function bind(){
     const pilih=pendukungPopup.querySelector('[data-pendukung-mutasi-pilih]');
     const hapus=pendukungPopup.querySelector('[data-pendukung-mutasi-hapus]');
     const kirim=pendukungPopup.querySelector('[data-pendukung-kirim-laporan]');
-    if(penjelasanWrap) penjelasanWrap.hidden=alasan!=='lainnya';
-    const wajibMutasi=alasan==='uang-tidak-masuk';
+    const kriptoLapor=pendukungLaporanMetode.method==='kripto';
+    const wajibPenjelasan=['lainnya','jumlah-jaringan-salah']
+      .includes(alasan);
+    if(penjelasanWrap) penjelasanWrap.hidden=!wajibPenjelasan;
+    const wajibMutasi=!kriptoLapor&&alasan==='uang-tidak-masuk';
+    const labelBukti=pendukungPopup.querySelector(
+      '[data-pendukung-mutasi-label]');
+    if(labelBukti) labelBukti.textContent=kriptoLapor
+      ?(enL?'Wallet/transaction screenshot':'Screenshot wallet/transaksi')
+      :pendukungLaporanMetode.method==='qr-bukan-merchant'
+      ?(enL?`${pendukungLaporanMetode.app} statement screenshot`
+        :`Screenshot mutasi ${pendukungLaporanMetode.app}`)
+      :(enL?'Bank/e-wallet statement screenshot'
+        :'Screenshot mutasi rekening/e-wallet');
     if(tanda){ tanda.textContent=wajibMutasi?'*':'\u25cb';
       tanda.className=wajibMutasi?'tanda-wajib':'tanda-opsional';
       tanda.title=wajibMutasi?(enL?'Required':'Wajib diisi'):(enL?'Optional':'Boleh kosong'); }
     if(hint&&!pendukungMutasi.processing) hint.textContent=
-      alasan==='uang-tidak-masuk'
-        ?(enL?'Required: upload your bank/e-wallet statement screenshot so admin can check the money did not arrive.':'Wajib: upload screenshot mutasi rekening/e-wallet kamu supaya admin bisa memeriksa uangnya tidak masuk.')
+      kriptoLapor
+        ?(enL?`Optional. Show the ${pendukungLaporanMetode.label} address, amount, and transaction hash if there is one. Admin checks the chain; no bank statement is needed.`
+          :`Boleh dilampirkan. Tampilkan alamat ${pendukungLaporanMetode.label}, jumlah, dan hash transaksi bila ada. Admin memeriksa blockchain; mutasi bank tidak perlu.`)
+        :alasan==='uang-tidak-masuk'
+        ?(pendukungLaporanMetode.method==='qr-bukan-merchant'
+          ?(enL?`Required: upload your ${pendukungLaporanMetode.app} statement screenshot so admin can check the money did not arrive.`
+            :`Wajib: upload screenshot mutasi ${pendukungLaporanMetode.app} kamu supaya admin bisa memeriksa uangnya tidak masuk.`)
+          :(enL?'Required: upload your bank/e-wallet statement screenshot so admin can check the money did not arrive.':'Wajib: upload screenshot mutasi rekening/e-wallet kamu supaya admin bisa memeriksa uangnya tidak masuk.'))
         :alasan==='lainnya'
           ?(enL?'Optional, but attach it if it helps admin check.':'Boleh dilampirkan kalau membantu admin memeriksa.')
           :(enL?'Optional for Fake proof, but attach it if it helps admin check.':'Boleh dilampirkan untuk Bukti palsu kalau membantu admin memeriksa.');
@@ -18616,7 +18756,7 @@ function bind(){
       penjelasanHint.classList.toggle('error',
         alasan==='lainnya'&&penjelasanPanjang>0&&penjelasanPanjang<10);
     }
-    const penjelasanOk=alasan!=='lainnya'||penjelasanPanjang>=10;
+    const penjelasanOk=!wajibPenjelasan||penjelasanPanjang>=10;
     const mutasiOk=!wajibMutasi
       ||(pendukungMutasi.name&&pendukungMutasi.image.startsWith('data:image/'));
     if(kirim) kirim.disabled=pendukungMutasi.processing||!penjelasanOk||!mutasiOk;
@@ -18660,8 +18800,21 @@ function bind(){
         :stLapor==='ditolak'?(enPop?'Rejected':'Ditolak')
         :stLapor?(enPop?'Waiting for admin':'Menunggu admin')
         :(enPop?'Report':'Laporkan'); }
+    pendukungLaporanMetode={
+      method:template.dataset.paymentMethod||'qris-merchant',
+      app:template.dataset.walletApp||'',
+      label:template.dataset.cryptoLabel||''};
     if(alasanSel){ alasanSel.disabled=!!(template.dataset.reportStatus||'');
-      alasanSel.value='bukti-palsu'; }
+      const opsi=pendukungLaporanMetode.method==='kripto'
+        ?[['pembayaran-tidak-masuk',enPop?'Payment not received':'Pembayaran tidak masuk'],
+          ['jumlah-jaringan-salah',enPop?'Wrong amount/network':'Jumlah/jaringan salah'],
+          ['lainnya',enPop?'Other':'Lainnya']]
+        :[['bukti-palsu',enPop?'Fake proof':'Bukti palsu'],
+          ['uang-tidak-masuk',enPop?'Money not received':'Uang tidak masuk'],
+          ['lainnya',enPop?'Other':'Lainnya']];
+      alasanSel.innerHTML=opsi.map(([v,t])=>
+        `<option value="${v}">${t}</option>`).join('');
+      alasanSel.value=opsi[0][0]; }
     resetLaporanPendukung();
     const laporBox=pendukungPopup.querySelector('[data-pendukung-lapor]');
     if(laporBox) laporBox.hidden=true;
@@ -20055,7 +20208,7 @@ function bind(){
   document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{activeTab=btn.dataset.tab;render();}));
   document.querySelectorAll('.catalog').forEach(btn=>btn.addEventListener('click',()=>{
     btn.parentElement.querySelectorAll('.catalog').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
-    const custom=btn.closest('form').querySelector('[name=custom]'); if(custom) custom.value=angkaRibuan(btn.dataset.amount);
+    const custom=btn.closest('form').querySelector('[name=custom]'); if(custom) custom.value=custom.dataset.tokenBulat==='1'?btn.dataset.amount:angkaRibuan(btn.dataset.amount);
   }));
   document.querySelectorAll('[data-message-input]').forEach(input=>input.addEventListener('input',()=>{
     const count=input.closest('.message-field')?.querySelector('[data-message-count]');
@@ -20446,6 +20599,9 @@ function bind(){
         bagian.hidden=!tampil;
         bagian.querySelectorAll('input,select,textarea').forEach(el=>{ el.disabled=!tampil; });
       });
+      const petunjuk=form.querySelector('[data-dompet-petunjuk]');
+      if(petunjuk) petunjuk.textContent=petunjukDompet(
+        select.value,loadStore().account.language==='en');
     };
     terapkan();
     select.addEventListener('change',terapkan);
@@ -20667,6 +20823,8 @@ function bind(){
             +(simpanKirimUlangGagal?(enSimpan
               ?' Cancel does not undo it.'
               :' Batal tidak membatalkannya.'):'');})()
+          :kelasSimpan==='wallet-form'
+          ?teksTujuanDompet(validSimpan,enSimpan)
           :(enSimpan?`Your ${namaFormSimpan} changes will be saved.`
           :`Perubahan ${namaFormSimpan} akan disimpan.`)
           +(validSimpan.warning?' '+validSimpan.warning:''),
@@ -20697,7 +20855,9 @@ function bind(){
       const selected=form.querySelector('.catalog.on');
       const slider=form.querySelector('.slider');
       const customRaw=String(data.get('custom')||'').trim();
-      const amount=customRaw?parseNominalBebas(customRaw).amount
+      const amount=form.dataset.paymentMethod==='kripto'
+        ?(/^\d+$/.test(customRaw)?Number(customRaw):0)
+        :customRaw?parseNominalBebas(customRaw).amount
         :Number(selected&&selected.dataset.amount) || Number(slider&&slider.value);
       const tab=TABS.find(t=>t.id===form.dataset.tab);
       const store=loadStore();
@@ -20967,7 +21127,9 @@ function bind(){
         qrisPreview:draft.qris?draft.qris.preview:(lama.qrisPreview||''),
         qrFileName:draft.qr?.fileName||lama.qrFileName||'',
         qrPayload:draft.qr?draft.qr.payload:(lama.qrPayload||''),
-        qrPreview:draft.qr?draft.qr.preview:(lama.qrPreview||''),
+        qrPreview:'',
+        qrRecipientName:valid.type==='qr-bukan-merchant'
+          ?valid.recipientName:(lama.qrRecipientName||''),
         qrName:valid.type==='qr-bukan-merchant'
           ?(valid.qrInfo?.name||''):(lama.qrName||''),
         qrCity:valid.type==='qr-bukan-merchant'
@@ -22351,10 +22513,14 @@ function render(){
     }
   }
   clearInterval(countdownTimer); countdownTimer=null;
-  const cd=document.querySelector('.countdown');
-  if(cd){ const tick=()=>{ const left=Math.max(0,Number(cd.dataset.expires)-Date.now());
-      cd.textContent=String(Math.floor(left/60000)).padStart(2,'0')+':'+String(Math.floor(left%60000/1000)).padStart(2,'0');
-      if(left<=0){ clearInterval(countdownTimer); setTimeout(render,50); } };
+  const cds=[...document.querySelectorAll('.countdown')];
+  if(cds.length){ const tick=()=>{ let habis=false;
+      for(const cd of cds){
+        const left=Math.max(0,Number(cd.dataset.expires)-Date.now());
+        cd.textContent=String(Math.floor(left/60000)).padStart(2,'0')+':'+String(Math.floor(left%60000/1000)).padStart(2,'0');
+        if(left<=0) habis=true;
+      }
+      if(habis){ clearInterval(countdownTimer); setTimeout(render,50); } };
     tick(); countdownTimer=setInterval(tick,1000); }
   // v228 aria-current nav dipasang updateNav dari rute,
   // bukan href (href Overlay membawa ?tab=).
@@ -22559,4 +22725,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,prosesPembayaranKriptoOtomatis,SUB_CRYPTO_OPTIONS,SUB_CRYPTO_PRICE,formatKripto,parseBuktiKriptoLangganan,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,bacaPayloadQris,periksaQrBukanMerchant,qrisStatisDompet,metodeBayarDompet,nominalTokenSah,giftToken,nominalGiftTeks,totalGiftTeks,durasiMediaToken,prosesPembayaranKriptoGiftOtomatis,batalkanLinkGift,KATALOG_TOKEN_GIFT,BATAS_GIFT_BESAR_TOKEN,normalkanDompet,DOMPET_APLIKASI_QR,DOMPET_KRIPTO,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,akunBolehModeUji,modeUjiAktif,buatStoreUji,nyalakanModeUji,matikanModeUji,seedModeUji,modeUjiHtml,MODE_UJI_EMAIL,MODE_UJI_KEY,MODE_UJI_DATA_KEY,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,prosesPembayaranKriptoOtomatis,SUB_CRYPTO_OPTIONS,SUB_CRYPTO_PRICE,formatKripto,parseBuktiKriptoLangganan,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,petunjukDompet,teksTujuanDompet,alamatKriptoSah,bacaPayloadQris,periksaQrBukanMerchant,qrisStatisDompet,metodeBayarDompet,nominalTokenSah,giftToken,nominalGiftTeks,totalGiftTeks,durasiMediaToken,prosesPembayaranKriptoGiftOtomatis,batalkanLinkGift,KATALOG_TOKEN_GIFT,normalkanDompet,DOMPET_APLIKASI_QR,DOMPET_KRIPTO,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,labelMetodeBayar,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,akunBolehModeUji,modeUjiAktif,buatStoreUji,nyalakanModeUji,matikanModeUji,seedModeUji,modeUjiHtml,MODE_UJI_EMAIL,MODE_UJI_KEY,MODE_UJI_DATA_KEY,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
