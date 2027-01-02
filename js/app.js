@@ -1,3 +1,8 @@
+// v315 Langganan langkah per langkah seperti gift:
+// 1 bayar QRIS, 2 upload bukti, 3 pemeriksaan ceklis;
+// nomor sama lebar selebar isi, kolom persis Profil.
+// Promo admin tidak hilang sendiri; referensi pendek
+// terbaca utuh. Hanya Langganan.
 // v314 Alur gift penonton: isi gift hanya di halaman
 // streamer sebelum bayar. Link gift 1 bayar QRIS,
 // 2 upload bukti, 3 pemeriksaan bukti; cocok gift
@@ -390,7 +395,7 @@ function createSubscriptionInvoice(store,now=Date.now()){
   let suffix; do{ suffix=1+Math.floor(Math.random()*999); }
   while(store.subscription.invoice && store.subscription.invoice.suffix===suffix);
   const invoice={amount:SUB_PRICE,suffix,total:SUB_PRICE+suffix,createdAt:now,expiresAt:now+LINK_TTL,status:'menunggu-bayar'};
-  invoice.qrisPayload=toDynamicQris(staticQrisContoh('Cekringan Contoh','Jakarta'),invoice.total);
+  invoice.qrisPayload=toDynamicQris(staticQrisContoh('Cekringan','Jakarta'),invoice.total);
   store.subscription.invoice=invoice; saveStore(store); return invoice;
 }
 function recordProof(store,reference,hasil,now=Date.now()){
@@ -439,7 +444,7 @@ function ceklisBukti(target,p,store,en){
   ];
 }
 function ceklisBuktiLangganan(inv,p,store,en){
-  return ceklisBukti({total:inv.total,recipientName:'Cekringan Contoh',
+  return ceklisBukti({total:inv.total,recipientName:'Cekringan',
     createdAt:inv.createdAt,expiresAt:inv.expiresAt,
     validityId:'masa berlaku tagihan',validityEn:'invoice validity'},p,store,en);
 }
@@ -455,7 +460,7 @@ function verifySubscriptionProof(store,proofText,now=Date.now(),language){
     saveStore(store); return {ok:false,reason,checks:checks||[]}; };
   if(!inv||inv.status!=='menunggu-bayar') return fail(en?'Subscription invoice not found or already finished.':'Tagihan langganan tidak ditemukan atau sudah selesai.');
   if(now>inv.expiresAt+UPLOAD_GRACE) return fail(en?'Subscription invoice has expired, create a new invoice.':'Tagihan langganan sudah kedaluwarsa, buat tagihan baru.');
-  const p=parseProofText(proofText,'Cekringan Contoh');
+  const p=parseProofText(proofText,'Cekringan');
   p.tandaEditan=/\b(edit|edited|diedit|hasil editan)\b/i.test(String(proofText||''));
   const checks=ceklisBuktiLangganan(inv,p,store,en);
   const gagal=checks.find(c=>!c.ok);
@@ -4966,7 +4971,12 @@ function ensureState(store){
     store.subscription.plan='berbayar';
     store.subscription.endsAt=null;
   }
-  if(!store.subscription.startedAt) startTrial(store);
+  // v315 Promo admin sebelum pernah bayar jangan ditimpa
+  // sisa logika gratis lama; startedAt kosong pada promo
+  // bukan berarti belum bayar.
+  if(!store.subscription.startedAt
+    &&!['promo','promo-selamanya'].includes(store.subscription.plan))
+    startTrial(store);
   return store;
 }
 let storeContoh=null;
@@ -5334,7 +5344,12 @@ function parseProofText(text,merchantName=MERCHANT.name){
   const negatif=/tidak\s+berhasil|gagal|dibatalkan|kedaluwarsa|pending|menunggu/i.test(raw);
   const totalMatch=raw.match(/(?:total(?:\s+bayar|\s+pembayaran)?|nominal(?:\s+bayar|\s+pembayaran)?|jumlah(?:\s+bayar|\s+pembayaran)?)\D{0,20}Rp\s?([\d.]+)/i);
   const amountMatch=totalMatch||raw.match(/Rp\s?([\d.]+)/i);
-  const refMatch=raw.match(/(?:referensi|ref|rrn|id transaksi)[^A-Za-z0-9-]*([A-Za-z0-9-]{6,})/i);
+  // v315 Referensi pendek (mis. SUB72) terbaca utuh:
+  // label wajib diikuti pemisah : atau spasi, nilai
+  // minimal 3 huruf/angka dan wajib mengandung angka,
+  // supaya kata Referensi sendiri tidak tertangkap.
+  const refMatch=raw.match(/(?:no\.?\s*)?(?:referensi|reference|ref|rrn|id transaksi|transaction id)\s*[:#]?\s+((?=[A-Za-z0-9-]{3,}(?![A-Za-z0-9-]))[A-Za-z0-9-]*\d[A-Za-z0-9-]*)/i)
+    ||raw.match(/(?:no\.?\s*)?(?:referensi|reference|ref|rrn|id transaksi|transaction id)\s*[:#]\s*((?=[A-Za-z0-9-]{3,}(?![A-Za-z0-9-]))[A-Za-z0-9-]*\d[A-Za-z0-9-]*)/i);
   let paidAt=null;
   const iso=raw.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*(WIB|WITA|WIT|UTC|GMT)?/i);
   const dmy=raw.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})[ ,T]+(\d{2}):(\d{2})(?::(\d{2}))?\s*(WIB|WITA|WIT|UTC|GMT)?/i);
@@ -9314,7 +9329,9 @@ let ceklisLanggananTerakhir=null;
 let ceklisGiftTerakhir=null;
 let hasilGiftTerakhir=null;
 let langkahGiftAwal=1;
-function tampilkanLangkahGift(akar,n){
+let langkahLanggananAwal=1;
+let hasilLanggananTerakhir=null;
+function tampilkanLangkah(akar,n){
   if(!akar) return;
   akar.querySelectorAll('[data-langkah]').forEach(el=>{
     el.hidden=Number(el.dataset.langkah)!==n;});
@@ -9327,16 +9344,20 @@ function tampilkanLangkahGift(akar,n){
   const judul=akar.querySelector(`[data-langkah="${n}"] h1,[data-langkah="${n}"] h2`);
   judul?.setAttribute('tabindex','-1');
   judul?.focus({preventScroll:true});
-  window.scrollTo({top:0,behavior:'instant'});
+  if(akar.classList.contains('gift-link'))
+    window.scrollTo({top:0,behavior:'instant'});
+  else judul?.scrollIntoView({block:'nearest',behavior:'instant'});
 }
-function kepalaLangkahGift(en,aktif){
+function kepalaLangkah(en,aktif,ariaId,ariaEn){
   const T=(id,enT)=>en?enT:id;
   const nama=[T('Bayar QRIS','Pay QRIS'),T('Upload bukti','Upload proof'),
     T('Pemeriksaan bukti','Proof check')];
-  return `<ol class="alur-langkah" aria-label="${T('Langkah gift','Gift steps')}">${nama.map((x,i)=>`<li data-langkah-tanda="${i+1}" class="${i+1===aktif?'aktif':i+1<aktif?'selesai':''}"${i+1===aktif?' aria-current="step"':''}><span>${i+1}</span><b>${x}</b></li>`).join('')}</ol>`;
+  return `<ol class="alur-langkah" aria-label="${T(ariaId,ariaEn)}">${nama.map((x,i)=>`<li data-langkah-tanda="${i+1}" class="${i+1===aktif?'aktif':i+1<aktif?'selesai':''}"${i+1===aktif?' aria-current="step"':''}><span>${i+1}</span><b>${x}</b></li>`).join('')}</ol>`;
 }
 function langgananHtml(store){
-  // v312 Langganan Rp25.000 tanpa gratis 14 hari.
+  // v315 Langganan langkah per langkah seperti gift:
+  // 1 bayar QRIS, 2 upload bukti, 3 pemeriksaan ceklis.
+  // Nomor sama lebar selebar isi, kolom persis Profil.
   // Promo selamanya tanpa tombol Bayar dan tanpa baris
   // harga. Tagihan berlaku 5 menit dengan hitung mundur;
   // lewat batas bayar QRIS disembunyikan, bukti yang
@@ -9370,19 +9391,11 @@ function langgananHtml(store){
   const tagihanMati=tagihanAda&&!masaBayar&&!masaUnggah;
   const jamBerlaku=inv?new Date(inv.expiresAt).toLocaleTimeString(
     en?'en-GB':'id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
-  const formBukti=`
-      <form class="sub-proof-form" novalidate>
-        <label class="profil-unggah"><span class="btn ghost btn-small profil-unggah-tombol">${T('Upload bukti','Upload proof')}</span><input type="file" name="proofFile" accept="image/*" data-nama-file><span class="hint profil-unggah-nama" data-nama-file-teks>${T('Belum ada file','No file chosen')}</span></label>
-        <div class="proof-preview"></div>
-        ${store.modeUji?`<textarea class="sr-only" name="proofText" aria-hidden="true" tabindex="-1"></textarea>`:''}
-        <div data-bukti-ceklis></div>
-        <p class="hint">${T('Bukti cocok langsung dihapus. Bukti ditolak disimpan 30 hari untuk admin lalu dihapus.','Matching proof is deleted right away. Rejected proof is kept 30 days for admin, then deleted.')}</p>
-        <p class="profil-simpan profil-dua-tombol">${store.modeUji?`<button class="btn ghost" type="button" data-sub-proof-example>${T('Isi contoh bukti','Fill example proof')}</button>`:''}
-        <button class="btn" type="submit" disabled>${T('Periksa bukti','Check proof')}</button></p>
-        <p class="profil-simpan"><button class="btn ghost" type="button" data-sub-cancel>${T('Batalkan tagihan','Cancel invoice')}</button></p>
-        <div class="form-result"></div>
-      </form>`;
-  return `<section class="card profil-langganan"><h2>${T('Langganan','Subscription')}</h2>
+  const langkahAwal=hasilLanggananTerakhir?3
+    :Math.min(3,Math.max(1,langkahLanggananAwal||1));
+  const tombolLangkah=(ke,label,utama=false,attrs='')=>
+    `<button class="btn${utama?'':' ghost'}" type="button" data-langkah-ke="${ke}" ${attrs}>${label}</button>`;
+  const ringkasan=`
     <div class="row"><span>${T('Keadaan','Status')}</span><b>${label}</b></div>
     <div class="row"><span>${T('Sampai','Until')}</span><b class="profil-tidak-patah">${sampai}</b></div>
     ${promoSelamanya?'':`<div class="row"><span>${T('Harga','Price')}</span><b class="profil-tidak-patah">${T('Rp25.000/bulan','Rp25,000/month')}</b></div>`}
@@ -9390,18 +9403,54 @@ function langgananHtml(store){
     ${st.peringatan?`<div class="notice"><b>${T('Pengingat:','Reminder:')}</b> ${T('langganan habis dalam seminggu. Perpanjang supaya fitur tidak mati.','your subscription ends within a week. Renew so features stay on.')}</div>`:''}
     ${!st.aktif?(st.endsAt
       ?`<div class="notice"><b>${T('Langganan habis dan langsung mati','Subscription expired and switched off')}</b> ${T('tanpa tenggang. Bayar untuk menyalakan lagi.','with no grace period. Pay to turn it back on.')}</div>`
-      :`<div class="notice">${T('Bayar Rp25.000 untuk menyalakan fitur selama 1 bulan.','Pay Rp25,000 to turn features on for 1 month.')}</div>`):''}
-    ${ceklisLanggananTerakhir&&!tagihanAda?ceklisBuktiHtml(ceklisLanggananTerakhir,en):''}
-    ${promoSelamanya?''
-    :masaBayar||masaUnggah?`
-      ${masaBayar?`<p class="hint">${T('QRIS contoh pengujian lokal, bukan QRIS asli. Jangan bayar ke QRIS ini.','Local test example QRIS, not a real one. Do not pay to this QRIS.')}</p>
-      <div class="notice">${T('Tagihan berlaku','Invoice valid for')} <b class="countdown" data-expires="${inv.expiresAt}">05:00</b> ${T('lagi, sampai jam','more, until')} ${jamBerlaku}. ${T('Bayar sebelum habis, lalu upload buktinya.','Pay before it expires, then upload the proof.')}</div>`
+      :`<div class="notice">${T('Bayar Rp25.000 untuk menyalakan fitur selama 1 bulan.','Pay Rp25,000 to turn features on for 1 month.')}</div>`):''}`;
+  const langkahHtml=!(masaBayar||masaUnggah)?'':`
+    ${kepalaLangkah(en,langkahAwal,'Langkah langganan','Subscription steps')}
+    <div data-langkah="1" ${langkahAwal===1?'':'hidden'}>
+      <h3 class="page-title">${T('Langkah 1 · Bayar QRIS','Step 1 · Pay QRIS')}</h3>
+      ${masaBayar?`<div class="notice">${T('Tagihan berlaku','Invoice valid for')} <b class="countdown" data-expires="${inv.expiresAt}">05:00</b> ${T('lagi, sampai jam','more, until')} ${jamBerlaku}. ${T('Bayar sebelum habis, lalu upload buktinya.','Pay before it expires, then upload the proof.')}</div>`
       :`<div class="notice"><b>${T('Batas bayar sudah lewat. Jangan bayar sekarang.','Payment deadline has passed. Do not pay now.')}</b> ${T('Bila sudah membayar sebelum batasnya, upload buktinya. Sisa waktu upload','If you already paid before the deadline, upload the proof. Upload time left')} <b class="countdown" data-expires="${inv.expiresAt+UPLOAD_GRACE}">02:00</b>.</div>`}
       <div class="row"><span>${T('Langganan 1 bulan','1 month subscription')}</span><b>${rp(inv.amount,store.account.language)}</b></div>
       <div class="row"><span>${T('Angka unik','Unique digits')}</span><b>${rp(inv.suffix,store.account.language)}</b></div>
       <div class="row"><span>${T('Total bayar','Total to pay')}</span><b>${rp(inv.total,store.account.language)}</b></div>
-      ${masaBayar?`<div class="qr-box">${qrSvg(inv.qrisPayload)}</div>`:''}
-      ${formBukti}`
+      ${masaBayar?`<div class="qr-box alur-qr">${qrSvg(inv.qrisPayload)}</div>`:''}
+      <p class="alur-tombol">${tombolLangkah(2,T('Sudah bayar, lanjut','I have paid, continue'),true)}</p>
+      <p class="profil-simpan"><button class="btn ghost" type="button" data-sub-cancel>${T('Batalkan tagihan','Cancel invoice')}</button></p>
+    </div>
+    <div data-langkah="2" ${langkahAwal===2?'':'hidden'}>
+      <h3 class="page-title">${T('Langkah 2 · Upload bukti','Step 2 · Upload proof')}</h3>
+      <p>${T('Upload screenshot bukti bayar','Upload a screenshot of the payment proof')} ${rp(inv.total,store.account.language)}.</p>
+      <form class="sub-proof-form" novalidate>
+        <label class="profil-unggah"><span class="btn ghost btn-small profil-unggah-tombol">${T('Upload bukti','Upload proof')}</span><input type="file" name="proofFile" accept="image/*" data-nama-file><span class="hint profil-unggah-nama" data-nama-file-teks>${T('Belum ada file','No file chosen')}</span></label>
+        <div class="proof-preview"></div>
+        ${store.modeUji?`<textarea class="sr-only" name="proofText" aria-hidden="true" tabindex="-1"></textarea>`:''}
+        ${store.modeUji?`<p class="profil-simpan"><button class="btn ghost" type="button" data-sub-proof-example>${T('Isi contoh bukti','Fill example proof')}</button></p>`:''}
+        <p class="alur-tombol">${tombolLangkah(1,T('Kembali','Back'))}<button class="btn" type="submit" disabled>${T('Periksa bukti','Check proof')}</button></p>
+        <div class="form-result"></div>
+      </form>
+    </div>
+    <div data-langkah="3" ${langkahAwal===3?'':'hidden'}>
+      <h3 class="page-title">${T('Langkah 3 · Pemeriksaan bukti','Step 3 · Proof check')}</h3>
+      <div data-bukti-ceklis>${ceklisLanggananTerakhir?ceklisBuktiHtml(ceklisLanggananTerakhir,en):''}</div>
+      <div data-langkah3-hasil>${hasilLanggananTerakhir
+        ?(hasilLanggananTerakhir.ok
+          ?`<div class="notice"><b>${T('Bukti cocok. Langganan aktif.','Proof matches. Subscription is active.')}</b></div>`
+          :`<p class="error" role="alert">${esc((en?'Proof rejected: ':'Bukti ditolak: ')+hasilLanggananTerakhir.reason)}</p>`)
+        :''}</div>
+      ${hasilLanggananTerakhir&&hasilLanggananTerakhir.ok?''
+        :`<p class="alur-tombol">${tombolLangkah(2,T('Kembali upload bukti','Back to upload proof'),false,'data-langkah3-kembali')}</p>`}
+    </div>`;
+  return `<section class="card profil-langganan" data-langkah-akar><h2>${T('Langganan','Subscription')}</h2>
+    ${ringkasan}
+    ${promoSelamanya?''
+    :hasilLanggananTerakhir&&hasilLanggananTerakhir.ok&&!tagihanAda?`
+      ${kepalaLangkah(en,3,'Langkah langganan','Subscription steps')}
+      <div data-langkah="3">
+        <h3 class="page-title">${T('Langkah 3 · Pemeriksaan bukti','Step 3 · Proof check')}</h3>
+        <div data-bukti-ceklis>${ceklisLanggananTerakhir?ceklisBuktiHtml(ceklisLanggananTerakhir,en):''}</div>
+        <div class="notice"><b>${T('Bukti cocok. Langganan aktif.','Proof matches. Subscription is active.')}</b></div>
+      </div>`
+    :masaBayar||masaUnggah?langkahHtml
     :tagihanMati?`
       <div class="notice"><b>${T('Tagihan sudah kedaluwarsa dan tidak bisa dibayar.','This invoice has expired and cannot be paid.')}</b> ${T('Buat tagihan baru.','Create a new invoice.')}</div>
       <p class="profil-simpan"><button class="btn" type="button" data-sub-pay>${T('Buat tagihan baru','Create new invoice')}</button></p><div class="form-result"></div>`
@@ -9624,8 +9673,8 @@ pages.giftLink=function(id){
   const tombolLangkah=(ke,label,utama=false,attrs='')=>
     `<button class="btn${utama?'':' ghost'}" type="button" data-langkah-ke="${ke}" ${attrs}>${label}</button>`;
   return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><div class="label">${T('Link gift khusus','Special gift link')}</div>
-  <section class="card gift-link" data-link-id="${esc(link.id)}">
-    ${link.status==='menunggu-bayar'&&!expired||link.status==='terbayar'&&!codeExpired||hasilBaru?kepalaLangkahGift(en,hasilBaru?3:langkahAwal):''}
+  <section class="card gift-link" data-langkah-akar data-link-id="${esc(link.id)}">
+    ${link.status==='menunggu-bayar'&&!expired||link.status==='terbayar'&&!codeExpired||hasilBaru?kepalaLangkah(en,hasilBaru?3:langkahAwal,'Langkah gift','Gift steps'):''}
     ${link.status==='menunggu-bayar' && !expired ? `
     <div data-langkah="1" ${langkahAwal===1?'':'hidden'}>
       <h1 class="page-title">${T('Langkah 1 · Bayar QRIS','Step 1 · Pay QRIS')}</h1>
@@ -9635,7 +9684,7 @@ pages.giftLink=function(id){
       ${masaUnggahBukti?`<div class="notice">${T('Batas bayar 5 menit sudah lewat. Jangan bayar sekarang. Bila kamu sudah membayar sebelum batasnya, lanjut upload buktinya. Sisa waktu unggah bukti','The 5 minute payment deadline has passed. Do not pay now. If you already paid before the deadline, continue to upload the proof. Upload time left')} <b class="countdown" data-expires="${link.expiresAt+UPLOAD_GRACE}">02:00</b>.</div>`
       :`<p>${T('Link berlaku','Link valid for')} <b class="countdown" data-expires="${link.expiresAt}">05:00</b> ${T('lagi. Pindai QRIS dan bayar tepat','more. Scan the QRIS and pay exactly')} ${rp(link.total,en?'en':'id')}.</p>
       <div class="qr-box alur-qr">${qrSvg(link.qrisPayload)}</div>
-      <p class="hint">${T('QRIS contoh pengujian lokal, bukan QRIS asli.','Local test example QRIS, not a real one.')}</p>`}
+`}
       <p class="alur-tombol">${tombolLangkah(2,T('Sudah bayar, lanjut','I have paid, continue'),true)}</p>
     </div>
     <div data-langkah="2" hidden>
@@ -9645,7 +9694,6 @@ pages.giftLink=function(id){
         <label class="profil-unggah"><span class="btn ghost btn-small profil-unggah-tombol">${T('Upload bukti','Upload proof')}</span><input type="file" name="proofFile" accept="image/*" data-nama-file><span class="hint profil-unggah-nama" data-nama-file-teks>${T('Belum ada file','No file chosen')}</span></label>
         <div class="proof-preview"></div>
         ${store.modeUji?`<textarea class="sr-only" name="proofText" aria-hidden="true" tabindex="-1"></textarea>`:''}
-        <p class="hint">${T('Bukti cocok langsung dihapus. Bukti ditolak disimpan 30 hari untuk admin lalu dihapus.','Matching proof is deleted right away. Rejected proof is kept 30 days for admin, then deleted.')}</p>
         ${store.modeUji?`<p class="profil-simpan"><button class="btn ghost" type="button" data-proof-example>${T('Isi contoh bukti','Fill example proof')}</button></p>`:''}
         <p class="alur-tombol">${tombolLangkah(1,T('Kembali','Back'))}<button class="btn" type="submit" disabled>${T('Periksa bukti','Check proof')}</button></p>
         <div class="form-result"></div>
@@ -19176,10 +19224,13 @@ function bind(){
     const c=slider.closest('form').querySelector('[name=custom]'); if(c) c.value=angkaRibuan(slider.value);
   }));
   document.querySelectorAll('[data-langkah-ke]').forEach(btn=>btn.addEventListener('click',()=>{
-    const akar=btn.closest('.gift-link');
+    const akar=btn.closest('[data-langkah-akar]');
     const ke=Number(btn.dataset.langkahKe);
-    langkahGiftAwal=ke;
-    tampilkanLangkahGift(akar,ke);
+    if(akar.classList.contains('profil-langganan')){
+      langkahLanggananAwal=ke;
+      if(ke<3) hasilLanggananTerakhir=null;
+    }else langkahGiftAwal=ke;
+    tampilkanLangkah(akar,ke);
   }));
   document.querySelectorAll('[data-proof-example]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); const id=btn.closest('.gift-link').dataset.linkId;
@@ -19197,21 +19248,25 @@ function bind(){
       input.value=''; return;
     }
     const url=URL.createObjectURL(file);
-    box.innerHTML=`<img class="profil-bukti-pratinjau" src="${url}" alt="${en?'Proof preview':'Pratinjau bukti'}"><p class="hint">${esc(file.name)} · ${en?'local preview only, not uploaded to a server.':'pratinjau lokal saja, tidak diunggah ke server.'}</p>`;
+    box.innerHTML=`<img class="profil-bukti-pratinjau" src="${url}" alt="${en?'Proof preview':'Pratinjau bukti'}"><p class="hint">${esc(file.name)}</p>`;
   }));
   document.querySelectorAll('[data-sub-pay]').forEach(btn=>btn.addEventListener('click',()=>{
-    const store=loadStore(); ceklisLanggananTerakhir=null; createSubscriptionInvoice(store); render();
-    document.querySelector('[name=proofFile]')
-      ?.closest('label')?.scrollIntoView({block:'center',behavior:'instant'});
+    const store=loadStore(); ceklisLanggananTerakhir=null;
+    hasilLanggananTerakhir=null; langkahLanggananAwal=1;
+    createSubscriptionInvoice(store); render();
+    document.querySelector('.profil-langganan [data-langkah="1"] h3')
+      ?.scrollIntoView({block:'nearest',behavior:'instant'});
   }));
   document.querySelectorAll('[data-sub-cancel]').forEach(btn=>btn.addEventListener('click',()=>{
     const en=loadStore().account.language==='en';
     mintaKonfirmasiMengambang(btn,{
       judul:en?'Cancel invoice?':'Batalkan tagihan?',
-      pesan:en?'This local example invoice is deleted.':'Tagihan contoh lokal ini dihapus.',
+      pesan:en?'This invoice will be deleted.':'Tagihan ini akan dihapus.',
       ya:en?'Yes, cancel':'Ya, batalkan',
       onYa:()=>{ const store=loadStore();
-        store.subscription.invoice=null; saveStore(store); render();
+        store.subscription.invoice=null; hasilLanggananTerakhir=null;
+        ceklisLanggananTerakhir=null; langkahLanggananAwal=1;
+        saveStore(store); render();
         document.querySelector('[data-sub-pay]')
           ?.focus({preventScroll:true}); }});
   }));
@@ -19221,7 +19276,7 @@ function bind(){
     const stamp=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     const teksBukti=btn.closest('form').querySelector('[name=proofText]');
     teksBukti.value=
-      `Pembayaran QRIS Berhasil\n${stamp}\nTotal ${rp(inv.total)}\nPenerima Cekringan Contoh\nNo. Referensi SUB${inv.suffix}`;
+      `Pembayaran QRIS Berhasil\n${stamp}\nTotal ${rp(inv.total)}\nPenerima Cekringan\nNo. Referensi SUB${inv.suffix}`;
     teksBukti.dispatchEvent(new Event('input',{bubbles:true}));
   }));
   document.querySelectorAll('[data-promo]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -19706,9 +19761,9 @@ function bind(){
         const akar=form.closest('.gift-link');
         const hasil=akar?.querySelector('[data-langkah3-hasil]');
         if(hasil) hasil.innerHTML=notice(en
-          ?'Proof checking on the server is not live yet, so this proof cannot be checked and your gift has not changed.'
-          :'Pemeriksaan bukti di server belum live, bukti ini belum bisa diperiksa dan gift kamu tidak berubah.');
-        langkahGiftAwal=3; tampilkanLangkahGift(akar,3);
+          ?'This proof cannot be checked yet. Try again later.'
+          :'Bukti ini belum bisa diperiksa. Coba lagi nanti.');
+        langkahGiftAwal=3; tampilkanLangkah(akar,3);
         delete form.dataset.mengirim; return;
       }
       if(!teks.value.trim()){
@@ -19724,7 +19779,7 @@ function bind(){
         if(slot) slot.innerHTML=ceklisBuktiHtml(res.checks,en);
         const hasil=akar?.querySelector('[data-langkah3-hasil]');
         if(hasil) hasil.innerHTML=`<p class="error" role="alert">${esc((en?'Proof rejected: ':'Bukti ditolak: ')+res.reason)}</p>`;
-        langkahGiftAwal=3; tampilkanLangkahGift(akar,3);
+        langkahGiftAwal=3; tampilkanLangkah(akar,3);
         delete form.dataset.mengirim; return;
       }
       const masuk=redeemCode(store,res.code,{});
@@ -20030,6 +20085,7 @@ function bind(){
     }
     if(form.classList.contains('sub-proof-form')){
       const store=loadStore(); const en=store.account.language==='en';
+      const akar=form.closest('.profil-langganan');
       const berkas=form.querySelector('[name=proofFile]');
       const file=berkas&&berkas.files&&berkas.files[0];
       if(!file||!file.type.startsWith('image/')){
@@ -20041,10 +20097,16 @@ function bind(){
       if(!teks){
         // v312 Akun biasa: OCR server belum live, jujur
         // belum bisa memeriksa, langganan tidak berubah.
-        const hasil=form.querySelector('.form-result');
-        if(hasil) hasil.innerHTML=notice(en
-          ?'Proof checking on the server is not live yet, so this proof cannot be checked and your subscription has not changed.'
-          :'Pemeriksaan bukti di server belum live, bukti ini belum bisa diperiksa dan langgananmu tidak berubah.');
+        // v315 Hasilnya tampil di langkah 3.
+        ceklisLanggananTerakhir=null;
+        hasilLanggananTerakhir={ok:false,reason:en
+          ?'This proof cannot be checked yet. Try again later.'
+          :'Bukti ini belum bisa diperiksa. Coba lagi nanti.'};
+        const slot=akar?.querySelector('[data-bukti-ceklis]');
+        if(slot) slot.innerHTML='';
+        const hasil=akar?.querySelector('[data-langkah3-hasil]');
+        if(hasil) hasil.innerHTML=notice(hasilLanggananTerakhir.reason);
+        langkahLanggananAwal=3; tampilkanLangkah(akar,3);
         return;
       }
       if(!teks.value.trim()){
@@ -20054,21 +20116,17 @@ function bind(){
       }
       const res=verifySubscriptionProof(store,teks.value,Date.now(),en?'en':'id');
       ceklisLanggananTerakhir=res.checks||null;
+      hasilLanggananTerakhir={ok:res.ok,reason:res.reason||''};
+      langkahLanggananAwal=3;
       if(!res.ok){
-        const slot=form.querySelector('[data-bukti-ceklis]');
+        const slot=akar?.querySelector('[data-bukti-ceklis]');
         if(slot) slot.innerHTML=ceklisBuktiHtml(res.checks,en);
-        const hasil=form.querySelector('.form-result');
+        const hasil=akar?.querySelector('[data-langkah3-hasil]');
         if(hasil) hasil.innerHTML=`<p class="error" role="alert">${esc((en?'Proof rejected: ':'Bukti ditolak: ')+res.reason)}</p>`;
-        slot?.scrollIntoView({block:'nearest',behavior:'instant'});
+        tampilkanLangkah(akar,3);
         return;
       }
       render();
-      tampilkanPemberitahuanMengambang(store.modeUji
-        ?(en?'Local example proof matched. Subscription extended in test data.'
-          :'Bukti contoh lokal cocok. Langganan diperpanjang di data uji.')
-        :(en?'Proof matched. Subscription extended.'
-          :'Bukti cocok. Langganan diperpanjang.'),
-        'sukses',5000,document.querySelector('[data-sub-pay]'));
       return;
     }
     if(form.classList.contains('auth-form')){
