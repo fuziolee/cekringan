@@ -17961,6 +17961,80 @@ function bind(){
       if(tombolKembali&&daftar) tombolKembali.onclick=null;
       return tombolKembali;
     };
+    // v332 Draft penerima baru: Kembali saat draft masih
+    // kosong membuang draftnya, tidak tertinggal di daftar
+    // dan tidak mengunci Simpan. Draft yang sudah terisi
+    // minta konfirmasi keluar dulu; Batal tetap di dalam.
+    const placeholderKosong=()=>{
+      const daftar=form.querySelector('[data-daftar-penerima]');
+      if(daftar&&!daftar.querySelector('.dompet-penerima')
+          &&!daftar.querySelector('[data-penerima-kosong]')){
+        const en=loadStore().account.language==='en';
+        daftar.innerHTML=`<p class="hint" data-penerima-kosong>${en?'No payment recipient yet.':'Belum ada penerima pembayaran.'}</p>`;
+      }
+    };
+    const draftPenerimaTerisi=kartu=>{
+      const id=kartu.dataset.penerimaId,type=kartu.dataset.penerimaType;
+      const d=form._dompetDraft?.[id]||{};
+      if(d.qris?.payload||d.qris?.fileName
+          ||d.qr?.payload||d.qr?.fileName) return true;
+      if(kartu.querySelector('input[type="file"]')?.files?.length)
+        return true;
+      if(type==='qr-bukan-merchant'){
+        if(kartu.querySelector(`[name="walletRecipientName-${id}"]`)
+            ?.value.trim()) return true;
+        const app=kartu.querySelector(`[name="walletApp-${id}"]`)?.value;
+        if(app&&app!=='DANA') return true;
+      }
+      if(type==='kripto'){
+        if(kartu.querySelector(`[name="walletAddress-${id}"]`)
+            ?.value.trim()) return true;
+        const network=kartu.querySelector(
+          `[name="walletNetwork-${id}"]`)?.value;
+        if(network&&network!=='USDT BEP20') return true;
+      }
+      return false;
+    };
+    const buangDraftTambah=()=>{
+      Object.values(kartuTambahPerJenis).forEach(k=>{
+        delete form._dompetDraft[k.dataset.penerimaId];
+        k.remove();
+      });
+      kartuTambahPerJenis={}; kartuTambahAktif=null;
+      const jenisSelect=form.querySelector('[data-tambah-jenis-select]');
+      if(jenisSelect&&jenisSelect.value){
+        jenisSelect.value='';
+        jenisSelect.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      placeholderKosong();
+    };
+    const kembaliKeDaftar=fokusEl=>{
+      form.querySelectorAll('[data-isi-penerima]')
+        .forEach(x=>x.hidden=true);
+      form.querySelectorAll('.dompet-penerima').forEach(x=>{
+        x.classList.remove('dompet-sembunyi');
+        x.querySelector('.dompet-penerima-kepala')
+          ?.classList.remove('dompet-sembunyi');
+      });
+      form._tambahDalamAktif=false;
+      tampilDompet('daftar');
+      (fokusEl||tombolTambah)?.focus();
+      form.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    const keluarDraftTambah=tombolKembali=>{
+      const drafts=Object.values(kartuTambahPerJenis);
+      if(!drafts.some(draftPenerimaTerisi)){
+        buangDraftTambah(); kembaliKeDaftar(tombolTambah); return;
+      }
+      const en=loadStore().account.language==='en';
+      mintaKonfirmasiMengambang(tombolKembali,{
+        judul:en?'Leave without saving?':'Keluar tanpa menyimpan?',
+        pesan:en
+          ?'The new recipient is not saved yet and will be lost. Leave?'
+          :'Penerima baru belum disimpan dan akan hilang. Keluar?',
+        ya:en?'Yes, leave':'Ya, keluar',
+        onYa:()=>{ buangDraftTambah(); kembaliKeDaftar(tombolTambah); }});
+    };
     const pasangKartu=kartu=>{
       if(kartu.dataset.pasangPenerima) return;
       kartu.dataset.pasangPenerima='1';
@@ -17975,6 +18049,9 @@ function bind(){
         if(isi) isi.hidden=false;
         if(tombolKembali){
           tombolKembali.onclick=()=>{
+            if(kartu.dataset.penerimaBaru){
+              keluarDraftTambah(tombolKembali); return;
+            }
             if(isi) isi.hidden=true;
             kartu.querySelector('.dompet-penerima-kepala')?.classList.remove('dompet-sembunyi');
             form.querySelectorAll('.dompet-penerima').forEach(x=>x.classList.remove('dompet-sembunyi'));
@@ -18004,13 +18081,12 @@ function bind(){
       });
       kartu.querySelector('[data-hapus-penerima]')?.addEventListener('click',()=>{
         delete form._dompetDraft[kartu.dataset.penerimaId];
-        kartu.remove();
-        const daftar=form.querySelector('[data-daftar-penerima]');
-        if(daftar&&!daftar.querySelector('.dompet-penerima')
-            &&!daftar.querySelector('[data-penerima-kosong]')){
-          const en=loadStore().account.language==='en';
-          daftar.innerHTML=`<p class="hint" data-penerima-kosong>${en?'No payment recipient yet.':'Belum ada penerima pembayaran.'}</p>`;
+        if(kartuTambahPerJenis[kartu.dataset.penerimaType]===kartu){
+          delete kartuTambahPerJenis[kartu.dataset.penerimaType];
+          if(kartuTambahAktif===kartu) kartuTambahAktif=null;
         }
+        kartu.remove();
+        placeholderKosong();
         form.dispatchEvent(new Event('change',{bubbles:true}));
       });
     };
@@ -18027,11 +18103,7 @@ function bind(){
       }
       const tombolKembali=tampilDompet('tambah');
       if(tombolKembali){
-        tombolKembali.onclick=()=>{
-          form._tambahDalamAktif=false;
-          tampilDompet('daftar');
-          tombolTambah.focus();
-        };
+        tombolKembali.onclick=()=>keluarDraftTambah(tombolKembali);
       }
       form.querySelector('[data-tambah-dalam] .dropdown-button')?.focus();
     });
@@ -18052,6 +18124,7 @@ function bind(){
           kartu=wadah.firstElementChild;
           kartuTambahPerJenis[type]=kartu;
         }
+        kartu.dataset.penerimaBaru='1';
         kartuTambahAktif=kartu;
         const daftar=form.querySelector('[data-daftar-penerima]');
         daftar.querySelector('[data-penerima-kosong]')?.remove();
@@ -21737,6 +21810,8 @@ function bind(){
           teksGagalSimpanLokal(store.account.language==='en'));
         return;
       }
+      form.querySelectorAll('[data-penerima-baru]')
+        .forEach(el=>delete el.dataset.penerimaBaru);
       beriTahuTersimpan('.wallet-form','Berhasil disimpan.',false); return;
     }
     if(form.classList.contains('email-form')){
