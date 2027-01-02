@@ -1,114 +1,10 @@
-// v324 Dompet gift cek5: QR non selain DANA belum
-// bisa disimpan, Lagu kripto tanpa janji TTS, token
-// berhenti di maks, QRIS statis+nama sah, bukti
-// penerima/referensi format lain terbaca, tombol
-// gift HP ringkas terlihat.
-// v322 Gift QR bukan merchant + Kripto jalan lokal:
-// QR bukan merchant bayar sesama aplikasi nominal unik
-// diketik sendiri + upload bukti; Kripto nominal token
-// langsung (2/5/10/20, bukan rupiah/konversi) otomatis
-// tanpa bukti/hash. Pemantau blockchain/OCR server
-// belum live; mode uji simulasi. Preview, belum upload.
-// v318 Langganan kripto otomatis: pilihan QRIS Rp25.000
-// atau Kripto 2 (USDT BEP20 dan USDC Base) tanpa upload
-// bukti dan tanpa tempel hash; web memantau alamat,
-// jaringan, dan jumlah unik, lalu aktif sendiri,
-// langkah 1 bayar, 2 upload bukti, 3 pemeriksaan ceklis;
-// alamat QR, salin alamat/jumlah unik. QRIS langkah 1
-// ada Simpan QR untuk HP yang sama. Preview lokal.
-// v316 Langganan fix cek3: hasil bukti cocok tidak
-// nyangkut sesudah meninggalkan Langganan, kembali lagi
-// tombol Bayar tampil dan hasil lama bersih. Bukti yang
-// 4 ceklis publiknya cocok tetapi pemeriksaan internal
-// belum lolos ditolak dengan kalimat umum yang jelas,
-// tanpa membuka pemeriksaan internal. Gift diselaraskan.
-// v314 Alur gift penonton: isi gift hanya di halaman
-// streamer sebelum bayar. Link gift 1 bayar QRIS,
-// 2 upload bukti, 3 pemeriksaan bukti; cocok gift
-// langsung masuk antrean tanpa isi ulang. Kode hanya
-// cadangan email bila halaman tertutup. Hanya alur gift.
-// v313 Bukti gift penonton selaras Langganan: hasil
-// pemeriksaan ceklis nominal, penerima, jam, referensi;
-// cocok oranye, tidak cocok silang merah, tanpa baris
-// editan publik. Teks dan contoh OCR hanya mode uji,
-// upload bukti wajib. Hanya bukti gift.
-// v312 Langganan Rp25.000: gratis 14 hari dihapus,
-// bayar dulu baru fitur nyala. Promo selamanya tanpa
-// tombol Bayar, tagihan ada masa berlaku dan kedaluwarsa
-// tidak bisa dibayar, upload bukti wajib, contoh bukti
-// hanya mode uji, alasan bukti Inggris penuh. Hasil
-// pemeriksaan bukti tampil ceklis satu per satu
-// (nominal, penerima, jam, referensi),
-// bukan teks OCR mentah.
-// v311 Scroll Kontrol HP: wadah gift besar dan antrean
-// tidak menahan geseran jari, halaman lanjut sampai bawah.
-// v310 Tampilan Bahasa Profil: baris pil 56px sama
-// baris menu lain, pil tetap mudah dipencet.
-// v309 Kepala Profil: nama kosong Belum diisi bukan
-// Streamer, nama halaman kosong Belum diisi bukan
-// cekringan.id/ setengah, selaras Akun. Hanya kepala.
-// v308 Akun Profil: label satu baris, nilai panjang
-// menyesuaikan di kanan; nilai kosong jujur Belum diisi,
-// bukan link setengah/Streamer/Indonesia. Hanya Akun.
-// v307 Foto Profil: pilihan Upload/Hapus mengambang
-// kecil di bawah foto, error selebar kartu, Batal hapus
-// kembali ke pilihan terbuka. Hanya foto Profil.
-// v306 Profil step by step satu per satu: foto, Akun,
-// Langganan, Tampilan, Bahasa, Nama halaman, Nama
-// streamer, Dompet, Email, Kata sandi, Mode uji, Keluar.
-// Tiap fitur buka-isi-tombol nonaktif sampai sah-validasi
-// rapat kolom-konfirmasi-berhasil/gagal jujur-kembali.
-// Pilihan foto tidak menutup menu, Mode uji tidak dobel,
-// Langganan HP tidak patah, email tautan bukan kode palsu.
-// v301 Profil gaya OLE Signals satu kolom rapat.
-// v300 Pendukung fix cek5: judul lagu dan pesan
-// gift di kartu dipisah jelas, judul yang mengulang
-// kepala kartu tidak ditampilkan lagi.
-// v299 Pendukung: label Nama saja di Detail
-// submenu Gift/Blokir/Laporan dihapus; teks inti
-// kartu/detail tetap.
-// v294 Pendukung cek2: konfirmasi Blokir di atas popup,
-// nama file mutasi HP320, layar pendek Laporkan bisa
-// digeser, kartu gift tidak terjepit nominal, Detail HP
-// nilai lebar, daftar bawah satu email satu baris +
-// jumlah + laporan jelas, penjelasan Lainnya ada
-// keterangan/hitungan, Putar ulang mati alasannya tampil.
-// v293 Pendukung: tiap gift satu kolom/kartu sendiri,
-// detail popup mengambang, Putar ulang ke overlay
-// penonton lewat antrean yang sama, dan tombol
-// Blokir (streamer sendiri, bisa dibuka lagi) dan
-// Laporkan (admin, Menunggu admin) terpisah di popup;
-// pilihan alasan hanya keluar sesudah pencet Laporkan,
-// lengkap upload screenshot mutasi streamer.
-// Putar ulang hanya di kartu tiap gift, tidak di popup
-// Detail. Putar ulang tidak
-// menambah Milestone/Subathon, bukan gift baru,
-// riwayat/status asal tidak berubah.
-// v292 Overlay Subathon cek29 tampilan saja:
-// contoh Buka kartu 9 huruf di dalam kolom, Pil HP
-// Besar tidak elips, catatan Tes tidak terpotong,
-// kartu Besar Kontrol muat isi panel sempit.
-// v291 Dropdown Enter memilih + Buka kartu Kontrol
-// lebar 701-720 muat panel; tampilan bagus lain tetap.
-// v290 Tombol Reset waktu Kontrol Subathon saja:
-// isi tombol tengah dan muat semua lebar, ikon
-// tidak kepotong; logika tidak berubah, hanya CSS.
-// v289 Kolom Overlay Subathon rapat lagi (user
-// 2027-01-01): slot petunjuk/error dua baris yang
-// dicadangkan terus dilepas, jarak kembali standar;
-// logika tidak berubah, hanya CSS.
-// v288 Overlay Subathon cek26 tampilan saja: panel
-// tidak jingkrak lebar menengah/HP, Tes sama asli,
-// Kontrol manual jujur sesudah render.
-// v287 Overlay Subathon cek25 tampilan saja: bantuan
-// menit kalkulator/konfirmasi, panel tidak jingkrak,
-// contoh=Tes=asli=Kontrol lebar tepi sama.
-// v286 Overlay Subathon cek24 tampilan saja: nilai sah
-// tidak merah, Tes selebar asli, Kontrol sama asli.
-// v285 Bantuan menit Subathon: pengaturan tetap detik,
-// petunjuk kecil menyebut setara menitnya.
-// v284 Overlay Subathon cek23 tampilan saja: kartu
-// contoh=Tes=asli=Kontrol, Kontrol jujur/simpel.
+// v325 Kode tampil langkah 2 sebelum upload bukti /
+// menunggu kripto, penonton menyalinnya dulu. Bukti/
+// pembayaran cocok gift langsung masuk antrean.
+// Akses kode dari halaman streamer melanjutkan gift
+// yang belum selesai atau memeriksa statusnya.
+// Email gift tidak dikirim. Salin alamat/jumlah
+// kripto hanya langkah 1, gift dan langganan.
 const $ = (s, el=document) => el.querySelector(s);
 const rp = (n,language='id') => 'Rp' + Number(n).toLocaleString(language==='en'?'en-US':'id-ID');
 // v276 Gift besar satu antrean sama gift lain:
@@ -292,7 +188,8 @@ let contohAlertIdx = 0;
 // dipercaya di browser penonton karena hasilnya bisa dipalsukan.
 const LINK_TTL = 5*60*1000, UPLOAD_GRACE = 2*60*1000;
 // v253 Keputusan user 2026-12-31: kode media berlaku
-// 1 jam, bukan 24 jam. Email berisi kode + link redeem
+// 1 jam, bukan 24 jam. Kode disalin penonton,
+// akses lagi dari halaman streamer, tanpa email gift
 // langsung; link mati sesudah kode dipakai/lewat 1 jam.
 const CODE_TTL = 60*60*1000;
 const MERCHANT = {name:'RakaPlay Contoh', city:'Jakarta'};
@@ -5802,6 +5699,24 @@ function snapshotVideoGift(store,tab,amount){
     durationSeconds:tab==='teks'?null:durasiMedia(amount,set),
     autoplayLimitSnapshot:set.autoplayLimit},tab,amount);
 }
+// v325 Satu kode per gift sejak link dibuat, tampil
+// langkah 2 untuk disalin dulu. Sebelum terbayar kode
+// berlaku selama link + masa unggah bukti; sesudah
+// cocok masa cek statusnya diperpanjang 1 jam di
+// selesaikanGiftTerbayar. Link lama tanpa kode
+// dibuatkan saat halaman gift dibuka.
+function pastikanKodeGift(store,link,now=Date.now()){
+  if(!link) return null;
+  const ada=link.code?store.codes?.[link.code]:null;
+  if(ada&&ada.linkId===link.id) return ada;
+  let code; do{ code=randomCode(8); }while(store.codes[code]);
+  const entry={code,linkId:link.id,issuedAt:now,
+    expiresAt:link.status==='menunggu-bayar'
+      ?link.expiresAt+UPLOAD_GRACE:now+CODE_TTL,
+    used:link.status==='masuk-antrean'};
+  store.codes[code]=entry; link.code=code;
+  return entry;
+}
 function createGiftLink(store, data, now=Date.now()){
   ensureState(store);
   // v174 Pintu terakhir sama persis dengan pemeriksaan form:
@@ -5907,7 +5822,9 @@ function createGiftLink(store, data, now=Date.now()){
     link.qrisPayload=toDynamicQris(metode.qrisPayload,link.total);
   }
   store.links[id]=link;
-  if(!saveStore(store)){ delete store.links[id];
+  pastikanKodeGift(store,link,now);
+  if(!saveStore(store)){ delete store.codes[link.code];
+    delete store.links[id];
     throw new Error((data.language||store.account?.language)==='en'
       ?'Browser storage is full or unavailable, so the gift link was not saved. You have not paid.'
        :'Penyimpanan browser penuh; link gift belum tersimpan. Kamu belum membayar.'); }
@@ -6047,10 +5964,30 @@ function selesaikanGiftTerbayar(store,link,p,checks,now,en,
   // atau aturan berubah tidak memindahkan gift.
   link.subathonSnapshot=snapshotSubathonGift(store);
   link.proofVerifiedAt=now;
-  let code; do{ code=randomCode(8); }while(store.codes[code]);
-  store.codes[code]={code, linkId:link.id, issuedAt:now,
-    expiresAt:now+CODE_TTL, used:false};
-  link.status='terbayar'; link.code=code;
+  // Kode yang sudah disalin penonton sejak langkah 2
+  // tetap kode yang sama; masa cek statusnya kini
+  // 1 jam sesudah cocok.
+  const entryKode=pastikanKodeGift(store,link,now);
+  const code=entryKode.code;
+  entryKode.expiresAt=now+CODE_TTL; entryKode.used=false;
+  link.status='terbayar';
+  // v325 Bukti/pembayaran cocok berarti gift langsung
+  // masuk antrean pada proses yang sama, bukan menunggu
+  // penonton menekan tombol lagi. Kode hanya cadangan
+  // status. redeemCode satu sumber penjaga sekali masuk:
+  // kode hangus, link masuk-antrean, antrean tepat satu.
+  const masuk=redeemCode(store,code,{},now);
+  if(masuk.ok){
+    // enqueueGift sudah menyimpan seluruh store termasuk
+    // bukti cocok, kode hangus, dan item antrean.
+    return {ok:true, code, redeemPath:'#/redeem/'+code,
+      expiresAt:now+CODE_TTL,checks,
+      sudahMasuk:true,item:masuk.item,position:masuk.position};
+  }
+  // Isi gift yang ternyata harus diperbaiki atau simpan
+  // antrean gagal: keadaan terbayar + kode cadangan tetap
+  // disimpan supaya akses kode bisa memeriksa status dan
+  // melanjutkan sekali, tanpa bayar/upload bukti lagi.
   if(!saveStore(store)){
     pulihkanStoreDariSnapshot(store,sebelumVerify);
     // Objek link yang dipegang pemanggil ikut dipulihkan,
@@ -6065,7 +6002,8 @@ function selesaikanGiftTerbayar(store,link,p,checks,now,en,
     reason:en?'Browser storage is full; the code was not saved. Do not pay again; free up space and check the proof again.':'Penyimpanan browser penuh; kode belum tersimpan. Jangan bayar lagi; kosongkan ruang, periksa bukti lagi.'};
   }
   return {ok:true, code, redeemPath:'#/redeem/'+code,
-    expiresAt:now+CODE_TTL,checks};
+    expiresAt:now+CODE_TTL,checks,sudahMasuk:false,
+    masukReason:masuk.reason,masukField:masuk.field||null};
 }
 function prosesPembayaranKriptoGiftOtomatis(store,linkId,tx,
     now=Date.now(),language){
@@ -6102,11 +6040,11 @@ function prosesPembayaranKriptoGiftOtomatis(store,linkId,tx,
   const hasil=selesaikanGiftTerbayar(store,link,p,checks,
     now,en,sebelum);
   if(!hasil.ok) return {...hasil,method:'kripto'};
-  const masuk=redeemCode(store,hasil.code,{});
-  if(!masuk.ok) return {ok:false,method:'kripto',checks,
-    code:hasil.code,reason:masuk.reason};
+  // v325 Pembayaran cocok gift langsung masuk antrean;
+  // kode tampil untuk disalin hanya cadangan status.
   return {ok:true,method:'kripto',code:hasil.code,
-    item:masuk.item,position:masuk.position,checks};
+    sudahMasuk:hasil.sudahMasuk,item:hasil.item||null,
+    checks};
 }
 function batalkanLinkGift(store,id){
   ensureState(store);
@@ -6114,6 +6052,73 @@ function batalkanLinkGift(store,id){
   if(!link||link.status!=='menunggu-bayar') return false;
   delete store.links[id];
   return saveStore(store);
+}
+// v325 Akses kode dari halaman streamer memeriksa
+// status gift dari kode cadangan. Gift yang sudah
+// masuk ditampilkan sebagai sudah masuk dan tidak
+// bisa masuk dua kali. Bila halaman tertutup saat
+// proses cocok->antrean terputus (terbayar, belum ada
+// item antrean), akses kode melanjutkannya sekali
+// lewat redeemCode yang sama. Salah dan kedaluwarsa
+// sebelum masuk dibedakan jujur.
+function aksesKodeGift(store,codeMentah,now=Date.now(),language){
+  const en=(language||store?.account?.language)==='en';
+  const code=String(codeMentah||'').replace(/[\s-]+/g,'')
+    .toUpperCase();
+  const fail=(keadaan,reason)=>({ok:false,code,keadaan,reason});
+  if(!code) return fail('kosong',en
+    ?'Enter your gift code first.':'Isi kode gift kamu dulu.');
+  if(!/^[A-Z0-9]{8}$/.test(code)) return fail('salah',en
+    ?'That gift code is not correct. Check the 8 characters and try again.'
+    :'Kode gift itu tidak benar. Periksa 8 karakternya, lalu coba lagi.');
+  const entry=store?.codes?.[code];
+  const link=entry?store?.links?.[entry.linkId]:null;
+  if(!entry||!link) return fail('tidak-dikenal',en
+    ?'That gift code was not found. Check the code and try again.'
+    :'Kode gift itu tidak ditemukan. Periksa kodenya, lalu coba lagi.');
+  const item=(store.queue||[]).find(q=>q.linkId===link.id)||null;
+  const sudahMasuk=!!item||link.status==='masuk-antrean';
+  if(sudahMasuk&&now>entry.expiresAt)
+    return fail('kedaluwarsa-sudah-masuk',en
+      ?'That gift code has expired. The gift had already entered the queue and cannot enter twice.'
+      :'Kode gift itu sudah kedaluwarsa. Gift-nya sudah masuk antrean dan tidak bisa masuk dua kali.');
+  if(sudahMasuk)
+    return {ok:true,code,entry,link,item,
+      keadaan:'sudah-masuk',sudahMasuk:true,
+      redeemPath:'#/redeem/'+code};
+  if(link.status==='menunggu-bayar'){
+    // Halaman tertutup sebelum bukti cocok / pembayaran
+    // kripto masuk: kode membawa penonton kembali ke
+    // gift dia untuk melanjutkan, selama link berlaku.
+    if(now>link.expiresAt+UPLOAD_GRACE)
+      return fail('kedaluwarsa-belum-masuk',en
+        ?'That gift code and link have expired, so the gift has not entered. Get a new gift link from the streamer page.'
+        :'Kode dan link gift itu sudah kedaluwarsa, jadi gift belum masuk. Ambil link gift baru dari halaman streamer.');
+    return {ok:true,code,entry,link,item:null,
+      keadaan:'lanjut',sudahMasuk:false,
+      redeemPath:'#/gift/'+link.id,path:'#/gift/'+link.id};
+  }
+  if(now>entry.expiresAt) return fail('kedaluwarsa',en
+    ?'That gift code has expired. It was valid for 1 hour after payment matched.'
+    :'Kode gift itu sudah kedaluwarsa. Kode berlaku 1 jam sesudah pembayaran cocok.');
+  if(link.status!=='terbayar') return fail('belum-terbayar',en
+    ?'That gift is not paid yet, so the code cannot be used.'
+    :'Gift itu belum terbayar, jadi kodenya belum bisa dipakai.');
+  // Terputus di tengah proses: kode bisa terlanjur
+  // bertanda dipakai padahal item antrean belum ada.
+  // Pulihkan tandanya lalu lanjutkan sekali; redeemCode
+  // tetap menolak bila item ternyata sudah ada.
+  if(entry.used) entry.used=false;
+  const masuk=redeemCode(store,code,{},now);
+  if(masuk.ok)
+    return {ok:true,code,entry,link,item:masuk.item,
+      keadaan:'sudah-masuk',sudahMasuk:true,baruMasuk:true,
+      redeemPath:'#/redeem/'+code};
+  return {ok:true,code,entry,link,item:null,
+    keadaan:masuk.field?'perlu-perbaiki':'belum-masuk',
+    sudahMasuk:false,reason:masuk.reason,
+    field:masuk.field||null,
+    redeemPath:'#/redeem/'+code};
 }
 function redeemCode(store, code, media, now=Date.now()){
   const fail=reason=>({ok:false,reason});
@@ -9483,6 +9488,11 @@ const pages = {
         const jedaTeks=info.pausedByVideo?(enQ?'cannot be estimated yet (song paused while a video plays)':'belum bisa diperkirakan (video diputar)'):info.paused?(tab.id==='lagu'?(enQ?'unknown (song paused)':'belum bisa diperkirakan (lagu dijeda)'):(enQ?'unknown (queue paused)' :'belum bisa diperkirakan (antrean dijeda)')):formatPerkiraanTunggu(info.estimatedWaitSeconds,store.account?.language);
         return enQ?`<p class="streamer-queue">${tab.id==='lagu'?'Song queue':'Main queue'} <b>${info.waitingCount} ${tab.id==='lagu'?(info.waitingCount===1?'song':'songs'):(info.waitingCount===1?'gift':'gifts')} waiting</b>${info.playing?' · <b>1 now playing</b>':''}${info.heldCount?` · <b>${info.heldCount} large ${info.heldCount===1?'gift':'gifts'} held</b>`:''}${info.unpaidCount?` · ${info.unpaidCount} unpaid ${info.unpaidCount===1?'link':'links'}`:''}${info.paidReservedCount?` · ${info.paidReservedCount} paid ${info.paidReservedCount===1?'gift':'gifts'} not in yet`:''} · estimated wait <b>${jedaTeks}</b>${cekAntrean.closed?' · <b>gifts temporarily closed</b>':penuh?' · <b>full</b>':''}.</p>`
         :`<p class="streamer-queue">${tab.id==='lagu'?'Antrean lagu':'Antrean utama'} <b>${info.waitingCount} ${tab.id==='lagu'?'lagu':'gift'} menunggu</b>${info.playing?` · <b>1 ${tab.id==='lagu'?'lagu':'gift'} sedang diputar</b>`:''}${info.heldCount?` · <b>${info.heldCount} gift besar ditahan</b>`:''}${info.unpaidCount?` · ${info.unpaidCount} link belum dibayar`:''}${info.paidReservedCount?` · ${info.paidReservedCount} gift terbayar belum masuk`:''} · perkiraan tunggu <b>${jedaTeks}</b>${cekAntrean.closed?' · <b>gift ditutup sementara</b>':penuh?' · <b>penuh</b>':''}.</p>`; })()}
+      <form class="streamer-kode" novalidate>
+        <label>${store.account.language==='en'?'Gift code':'Kode gift'}<span class="streamer-kode-baris"><input name="kodeGift" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${store.account.language==='en'?'Example: AB12CD34':'Contoh: AB12CD34'}"><button class="btn" type="submit">${store.account.language==='en'?'Access code':'Akses kode'}</button></span></label>
+        <p class="hint">${store.account.language==='en'?'Page closed after paying? Enter the code you copied to return to step 2 and upload proof again, or wait for crypto payment.':'Halaman tertutup sesudah bayar? Masukkan kode yang kamu salin untuk kembali ke langkah 2 upload bukti lagi, atau menunggu pembayaran kripto.'}</p>
+        <div class="form-result"></div>
+      </form>
       ${langgananAktif?`<div class="tabs" role="tablist" aria-label="${store.account.language==='en'?'Gift type':'Jenis gift'}" style="grid-template-columns:repeat(${tabTampil.length},1fr)">${tabTampil.map(t=>`<button type="button" class="tab ${t.id===activeTab?'on':''}" data-tab="${t.id}">${store.account.language==='en'?(t.id==='teks'?'Message':t.id==='lagu'?'Song':'Video'):t.label}</button>`).join('')}</div>
       <p class="streamer-rule">${tab.paymentMethod==='kripto'
         ?`${store.account.language==='en'?'Pay':'Bayar'} ${esc(tab.cryptoLabel)} · ${store.account.language==='en'?'token amount, not rupiah':'nominal token, bukan rupiah'} · ${tab.id==='teks'
@@ -10040,6 +10050,41 @@ let ceklisGiftTerakhir=null;
 let hasilGiftTerakhir=null;
 let langkahGiftAwal=1;
 let langkahLanggananAwal=1;
+// v325 Mode uji kripto: simulasi pembayaran masuk
+// jalan saat langkah 2 tampil, termasuk kembali
+// lewat akses kode, sekali per link.
+const simulasiKriptoGiftTerjadwal=new Set();
+function jadwalSimulasiKriptoGift(linkId){
+  const storeAwal=loadStore();
+  const linkAwal=storeAwal.links[linkId];
+  if(!storeAwal.modeUji||linkAwal?.paymentMethod!=='kripto'
+      ||linkAwal.status!=='menunggu-bayar') return;
+  const kunci=linkAwal.id+':'+linkAwal.suffix;
+  if(simulasiKriptoGiftTerjadwal.has(kunci)) return;
+  simulasiKriptoGiftTerjadwal.add(kunci);
+  const idAwal=linkAwal.id, suffixAwal=linkAwal.suffix;
+  setTimeout(()=>{
+    simulasiKriptoGiftTerjadwal.delete(kunci);
+    const store=loadStore(); const link=store.links[idAwal];
+    if(!link||link.paymentMethod!=='kripto'
+        ||link.suffix!==suffixAwal
+        ||link.status!=='menunggu-bayar')return;
+    const hasil=prosesPembayaranKriptoGiftOtomatis(
+      store,link.id,{
+      amount:link.totalToken,symbol:link.symbol,
+      network:link.network,address:link.address,
+      paidAt:Date.now(),
+      hash:'0x'+String(link.suffix).padStart(6,'0')
+        +'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'.slice(0,58)
+    },Date.now(),store.account.language);
+    ceklisGiftTerakhir=hasil.checks||null;
+    hasilGiftTerakhir={linkId:link.id,code:hasil.code||'',
+      error:hasil.ok?(hasil.sudahMasuk?''
+        :(hasil.masukReason||'')):hasil.reason};
+    langkahGiftAwal=3;
+    render();
+  },4000);
+}
 let hasilLanggananTerakhir=null;
 let tampilPilihanKripto=false;
 // v316 Hasil pemeriksaan Langganan hanya untuk tampilan
@@ -10155,14 +10200,14 @@ function langgananHtml(store){
       <div class="row"><span>${T('Total bayar','Total to pay')}</span><b>${rp(inv.total,store.account.language)}</b></div>
       ${masaBayar?`<div class="qr-box alur-qr">${qrSvg(inv.qrisPayload)}</div>`:''}`}
       <p class="alur-tombol">${tombolLangkah(2,T('Sudah bayar, lanjut','I have paid, continue'),true)}</p>
-      <p class="alur-tombol langganan-tombol-bawah">${!kripto&&masaBayar?`<button class="btn ghost" type="button" data-simpan-qr>${T('Simpan QR','Save QR')}</button>`:''}<button class="btn ghost" type="button" data-sub-cancel>${T('Batalkan tagihan','Cancel invoice')}</button></p>
+      ${kripto?'':`<p class="alur-tombol langganan-tombol-bawah">${masaBayar?`<button class="btn ghost" type="button" data-simpan-qr>${T('Simpan QR','Save QR')}</button>`:''}<button class="btn ghost" type="button" data-sub-cancel>${T('Batalkan tagihan','Cancel invoice')}</button></p>`}
     </div>
     <div data-langkah="2" ${langkahAwal===2?'':'hidden'}>
       ${kripto?`
       <div class="row"><span>${T('Kripto','Crypto')}</span><b>${esc(inv.cryptoLabel)}</b></div>
       <div class="row"><span>${T('Jumlah unik','Unique amount')}</span><b>${formatKripto(inv.total,inv.symbol)}</b></div>
       <div class="langganan-alamat"><span>${T('Alamat penerima','Recipient address')}</span><code>${esc(inv.address)}</code></div>
-      <p class="alur-tombol">${tombolLangkah(1,T('Kembali','Back'))}<button class="btn ghost" type="button" data-sub-cancel>${T('Batalkan tagihan','Cancel invoice')}</button></p>`
+      <p class="alur-tombol">${tombolLangkah(1,T('Kembali','Back'))}</p>`
       :`
       <form class="sub-proof-form" novalidate>
         <label class="profil-unggah"><span class="btn ghost btn-small profil-unggah-tombol">${T('Upload bukti','Upload proof')}</span><input type="file" name="proofFile" accept="image/*" data-nama-file><span class="hint profil-unggah-nama" data-nama-file-teks>${T('Belum ada file','No file chosen')}</span></label>
@@ -10365,23 +10410,51 @@ function qrSvg(payload,label='QRIS dinamis contoh'){
     return qr.createSvgTag(5,16,label,label);
   }catch(e){ return '<p class="error">Gambar QR gagal dibuat.</p>'; }
 }
-// v253 Satu form redeem untuk halaman bayar dan link
-// redeem langsung dari email: kode sudah terisi, tahap
-// bayar dan pembuktian sudah dilewati, tidak bayar lagi.
+// v253 Ringkasan gift terbayar satu sumber untuk
+// langkah 3 dan akses kode. Tombol masuk hanya ada
+// bila gift memang belum masuk (isi harus diperbaiki
+// atau proses terputus); gift yang sudah masuk tidak
+// diberi tombol supaya tidak bisa masuk dua kali.
+function ringkasanGiftTerbayarHtml(store,link){
+  const en=store.account.language==='en';
+  const T=(id,enT)=>en?enT:id;
+  return `<div class="row"><span>${T('Jenis gift','Gift type')}</span><b>${link.tab==='lagu'?T('Lagu','Song'):link.tab==='video'?'Video':T('Pesan','Message')} · ${esc(nominalGiftTeks(link,store.account.language))}</b></div>
+        <div class="row"><span>${T('Metode bayar','Payment method')}</span><b>${esc(labelMetodeBayar(link))}</b></div>
+        <div class="row"><span>${T('Nama tampil','Display name')}</span><b>${esc(link.anonymous?'Someone':link.name)}</b></div>
+        <div class="row"><span>Email</span><b>${esc(link.email)}</b></div>
+        <p class="hint">${T('Email terkunci ke email saat bayar dan tidak bisa diganti di sini.','Email is locked to the email used when paying and cannot be changed here.')}</p>
+        <div class="row"><span>${T('Pesan','Message')}</span><b>“${esc(link.message)}”</b></div>
+        ${link.mediaLink?`<div class="row"><span>${link.tab==='teks'?T('Link khusus','Special link'):T('Link media','Media link')}</span><b class="gift-link-url">${esc(link.mediaLink)}</b></div>`:''}
+        ${(link.tab==='video'||link.tab==='lagu')&&link.manualLink?`<div class="row"><span>${T('Link khusus','Special link')}</span><b class="gift-link-url">${esc(link.manualLink)}</b></div>`:''}
+        <p class="hint">${T('Isi gift sudah dari halaman streamer, tidak perlu diisi ulang.','The gift details already came from the streamer page, no need to fill them again.')}</p>`;
+}
 function formRedeemHtml(store,link){
   const en=store.account.language==='en';
   const T=(id,enT)=>en?enT:id;
   return `<form class="media-form" novalidate>
         <input type="hidden" name="code" value="${esc(link.code)}">
-        <div class="row"><span>${T('Nama tampil','Display name')}</span><b>${esc(link.anonymous?'Someone':link.name)}</b></div>
-        <div class="row"><span>Email</span><b>${esc(link.email)}</b></div>
-        <div class="row"><span>${T('Pesan','Message')}</span><b>“${esc(link.message)}”</b></div>
-        ${link.mediaLink?`<div class="row"><span>${link.tab==='teks'?T('Link khusus','Special link'):T('Link media','Media link')}</span><b class="gift-link-url">${esc(link.mediaLink)}</b></div>`:''}
-        ${(link.tab==='video'||link.tab==='lagu')&&link.manualLink?`<div class="row"><span>${T('Link khusus','Special link')}</span><b class="gift-link-url">${esc(link.manualLink)}</b></div>`:''}
-        <p class="hint">${T('Isi gift sudah dari halaman streamer, tidak perlu diisi ulang.','The gift details already came from the streamer page, no need to fill them again.')}</p>
+        ${ringkasanGiftTerbayarHtml(store,link)}
         <p><button class="btn" type="submit">${T('Masukkan gift ke antrean','Put gift in queue')}</button></p>
         <div class="form-result"></div>
       </form>`;
+}
+// v325 Kode hanya tampil langkah 2 sesudah bayar,
+// sebelum upload bukti / menunggu kripto. Akses kode
+// membawa penonton kembali ke langkah 2 itu.
+function kodeGiftHtml(store,link){
+  const en=store.account.language==='en';
+  const T=(id,enT)=>en?enT:id;
+  const entry=link.code?store.codes?.[link.code]:null;
+  const kripto=link.paymentMethod==='kripto';
+  const teks=kripto
+    ?T('Salin kode ini dulu. Bila halaman ini tertutup, masukkan kode ini di kolom Kode gift pada halaman streamer untuk kembali ke langkah 2 menunggu pembayaran kripto. Sesudah pembayaran masuk gift langsung masuk antrean.','Copy this code first. If this page closes, enter this code in the Gift code field on the streamer page to return to step 2 and wait for the crypto payment. Once the payment arrives the gift enters the queue directly.')
+    :T('Salin kode ini dulu sebelum upload bukti. Bila halaman ini tertutup, masukkan kode ini di kolom Kode gift pada halaman streamer untuk kembali ke langkah 2 upload bukti lagi. Sesudah bukti cocok gift langsung masuk antrean.','Copy this code first before uploading proof. If this page closes, enter this code in the Gift code field on the streamer page to return to step 2 and upload proof again. Once the proof matches the gift enters the queue directly.');
+  return `<div class="kode-gift-kotak">
+    <p class="hint">${teks}</p>
+    <div class="unique-code">${esc(link.code||'')}</div>
+    <p class="alur-tombol"><button class="btn ghost" type="button" data-copy-teks="${esc(link.code||'')}">${T('Salin kode','Copy code')}</button></p>
+    ${entry?`<p class="hint">${T('Sisa waktu melanjutkan gift','Time left to continue the gift')} <b class="countdown" data-expires="${entry.expiresAt}">60:00</b>.</p>`:''}
+  </div>`;
 }
 pages.giftLink=function(id){
   const store=loadStore();
@@ -10408,6 +10481,11 @@ pages.giftLink=function(id){
     if(id==='contoh-kode') verifyProof(store,link,proofExample(link));
   }
   if(!link) return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><section class="card"><h1 class="page-title">Link gift tidak ditemukan</h1><p>Link khusus hanya berlaku untuk satu gift dan 5 menit.</p><p><a class="btn" href="#/streamer">Kembali ke halaman streamer</a></p></section>`;
+  // Link lama sebelum kode langkah 2 dibuatkan kodenya
+  // sekarang supaya tetap bisa disalin di langkah 2.
+  if(!link.code||!store.codes?.[link.code]){
+    pastikanKodeGift(store,link); saveStore(store);
+  }
   const expired=Date.now()>link.expiresAt+UPLOAD_GRACE && link.status==='menunggu-bayar';
   const masaUnggahBukti=link.status==='menunggu-bayar'
     &&Date.now()>link.expiresAt&&!expired;
@@ -10453,6 +10531,9 @@ pages.giftLink=function(id){
   const hasilBaru=hasilGiftTerakhir
     &&hasilGiftTerakhir.linkId===link.id
     &&link.status==='masuk-antrean';
+  if(kriptoLink&&link.status==='menunggu-bayar'
+      &&langkahAwal===2)
+    jadwalSimulasiKriptoGift(link.id);
   const tombolLangkah=(ke,label,utama=false,attrs='')=>
     `<button class="btn${utama?'':' ghost'}" type="button" data-langkah-ke="${ke}" ${attrs}>${label}</button>`;
   return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><div class="label">${T('Link gift khusus','Special gift link')}</div>
@@ -10491,19 +10572,18 @@ pages.giftLink=function(id){
       :`<p class="alur-tombol langganan-simpan-qr"><button class="btn ghost" type="button" data-simpan-qr>${T('Simpan QR','Save QR')}</button></p>`}
       <p class="alur-tombol">${tombolLangkah(2,T('Sudah bayar, lanjut','I have paid, continue'),true)}</p>
       </div>
-      ${kriptoLink&&!masaUnggahBukti?`<p class="alur-tombol langganan-tombol-bawah"><button class="btn ghost" type="button" data-gift-cancel>${T('Batalkan tagihan','Cancel invoice')}</button></p>`:''}
     </div>
     <div data-langkah="2" ${langkahAwal===2?'':'hidden'}>
+      ${kodeGiftHtml(store,link)}
       ${kriptoLink?`
       <div class="row"><span>${T('Kripto','Crypto')}</span><b>${esc(link.cryptoLabel)}</b></div>
       <div class="row"><span>${T('Jumlah unik','Unique amount')}</span><b>${formatKripto(link.totalToken,link.symbol)}</b></div>
       <div class="langganan-alamat"><span>${T('Alamat penerima','Recipient address')}</span><code>${esc(link.address)}</code></div>
       <p>${T('Sisa waktu','Time left')} <b class="countdown" data-expires="${link.expiresAt}">05:00</b>. ${T('Kirim hanya','Send only')} ${esc(link.symbol)} ${T('lewat jaringan','on the')} ${esc(link.network)}${en?' network.':'.'}</p>
-      <p class="alur-tombol langganan-salin"><button class="btn ghost" type="button" data-copy-teks="${esc(link.address)}">${T('Salin alamat','Copy address')}</button><button class="btn ghost" type="button" data-copy-teks="${formatKripto(link.totalToken)}">${T('Salin jumlah','Copy amount')}</button></p>
       <p class="hint">${store.modeUji
         ?T('Mode uji: pembayaran masuk disimulasikan otomatis. Pemantau blockchain server belum live.','Test mode: the incoming payment is simulated automatically. The server blockchain watcher is not live yet.')
         :T('Pembayaran diperiksa otomatis, tanpa upload bukti. Pemantau blockchain server belum live, jadi gift belum bisa masuk otomatis dulu.','Payment is checked automatically, with no proof upload. The server blockchain watcher is not live yet, so the gift cannot enter automatically yet.')}</p>
-      <p class="alur-tombol">${tombolLangkah(1,T('Kembali','Back'))}<button class="btn ghost" type="button" data-gift-cancel>${T('Batalkan tagihan','Cancel invoice')}</button></p>`
+      <p class="alur-tombol">${tombolLangkah(1,T('Kembali','Back'))}</p>`
       :`
       <p>${T('Upload screenshot bukti bayar','Upload a screenshot of the payment proof')} ${rp(link.total,en?'en':'id')}.</p>
       <form class="proof-form" novalidate>
@@ -10527,40 +10607,57 @@ pages.giftLink=function(id){
     : link.status==='terbayar' ? `
     <div data-langkah="3">
       ${hasilGiftTerakhir&&hasilGiftTerakhir.linkId===link.id&&ceklisGiftTerakhir?ceklisBuktiHtml(ceklisGiftTerakhir,en):''}
-      <div class="notice"><b>${T('Bukti cocok.','Proof matches.')}</b> ${T('Gift yang sudah kamu isi di halaman streamer langsung dimasukkan ke antrean, tanpa isi ulang.','The gift you already filled in on the streamer page goes straight into the queue, with no need to fill it again.')}</div>
+      <div class="notice"><b>${kriptoLink?T('Pembayaran masuk.','Payment received.'):T('Bukti cocok.','Proof matches.')}</b> ${T('Gift belum selesai masuk antrean. Periksa alasannya di bawah, lalu masukkan gift tanpa isi ulang dan tanpa bayar lagi.','The gift has not finished entering the queue. Check the reason below, then put the gift in with no need to fill it again and no need to pay again.')}</div>
       ${hasilGiftTerakhir&&hasilGiftTerakhir.linkId===link.id&&hasilGiftTerakhir.error?`<p class="error" role="alert">${esc(hasilGiftTerakhir.error)}</p>`:''}
       ${formRedeemHtml(store,link)}
-      <p class="hint">${T('Kode cadangan','Backup code')} <b>${esc(link.code)}</b> ${T('dikirim ke email, hanya dipakai bila halaman ini tertutup sebelum gift masuk.','is sent by email, only for use if this page closes before the gift enters.')}</p>
     </div>`
     : hasilBaru ? `
     <div data-langkah="3">
       ${ceklisGiftTerakhir?ceklisBuktiHtml(ceklisGiftTerakhir,en,kriptoLink):''}
-      <div class="notice"><b>${kriptoLink?T('Pembayaran masuk, gift sudah masuk antrean.','Payment received, your gift is in the queue.'):T('Bukti cocok, gift sudah masuk antrean.','Proof matches, your gift is in the queue.')}</b> ${T('Isi gift dari halaman streamer langsung dipakai, tidak diisi ulang.','The gift details from the streamer page were used directly, not filled again.')}</div>
-      <p class="hint">${T('Kode cadangan','Backup code')} <b>${esc(hasilGiftTerakhir.code||link.code||'')}</b> ${T('dikirim ke email, hanya dipakai bila halaman tertutup sebelum gift masuk. Gift ini sudah masuk, kode tidak perlu dipakai.','is sent by email, only for use if the page closes before the gift enters. This gift has entered, so the code does not need to be used.')}</p>
+      <div class="notice"><b>${kriptoLink?T('Pembayaran masuk, gift sudah masuk antrean.','Payment received, your gift is in the queue.'):T('Bukti cocok, gift sudah masuk antrean.','Proof matches, your gift is in the queue.')}</b></div>
       <p><a class="btn" href="#/streamer">${T('Kembali ke halaman streamer','Back to streamer page')}</a></p>
     </div>`
-    : `<h1 class="page-title">${T('Gift terkirim','Gift sent')}</h1><div class="notice"><b>${giftSendiri?.status==='ditahan'?T('Gift besar ditahan, menunggu streamer memeriksa uang masuk dan menyetujui.','Large gift held, waiting for the streamer to check the money and approve.'):giftSendiri?.status==='diputar'?T('Gift kamu sedang diputar.','Your gift is now playing.'):T('Gift sudah masuk antrean.','Your gift is in the queue.')}</b> ${T('Kode unik sudah hangus dan tidak bisa dipakai lagi.','The unique code has been used and cannot be used again.')}${giftSendiri?` ${T('Posisi antrean','Queue position')} ${posisiSendiri||'-'}, ${T('perkiraan tunggu','estimated wait')} ${infoSendiri?.pausedByVideo?T('belum bisa diperkirakan (video diputar)','cannot be estimated yet (video playing)'):infoSendiri?.paused?T('belum bisa diperkirakan (antrean dijeda)','cannot be estimated yet (queue paused)'):formatPerkiraanTunggu(infoSendiri?.estimatedWaitSeconds||0)}.` :''}</div>`}
+    : `<h1 class="page-title">${T('Gift terkirim','Gift sent')}</h1><div class="notice"><b>${giftSendiri?.status==='ditahan'?T('Gift besar ditahan, menunggu streamer memeriksa uang masuk dan menyetujui.','Large gift held, waiting for the streamer to check the money and approve.'):giftSendiri?.status==='diputar'?T('Gift kamu sedang diputar.','Your gift is now playing.'):T('Gift sudah masuk antrean.','Your gift is in the queue.')}</b>${giftSendiri?` ${T('Posisi antrean','Queue position')} ${posisiSendiri||'-'}, ${T('perkiraan tunggu','estimated wait')} ${infoSendiri?.pausedByVideo?T('belum bisa diperkirakan (video diputar)','cannot be estimated yet (video playing)'):infoSendiri?.paused?T('belum bisa diperkirakan (antrean dijeda)','cannot be estimated yet (queue paused)'):formatPerkiraanTunggu(infoSendiri?.estimatedWaitSeconds||0)}.` :''}</div>`}
   </section>`;
 };
-// v253 Link redeem langsung dari email: melewati tahap
-// bayar dan pembuktian, kode terisi. Link mati sesudah
-// kode dipakai atau lewat 1 jam. Email sungguhan dan
-// penegakan server dicatat ronde server; alur lokal ini
-// jujur pengujian browser.
+// v325 Akses kode dari halaman streamer memeriksa
+// status gift: sudah masuk ditampilkan apa adanya
+// tanpa tombol masuk lagi; terputus di tengah proses
+// dilanjutkan sekali oleh aksesKodeGift; isi yang
+// harus diperbaiki tetap bisa diperbaiki di sini.
+// Tidak ada email gift.
 pages.redeem=function(codeMentah){
   const store=loadStore();
-  const code=String(codeMentah||'').trim().toUpperCase();
-  const entry=store.codes?.[code];
-  const link=entry?store.links?.[entry.linkId]:null;
-  if(!entry||!link||entry.used||Date.now()>entry.expiresAt
-      ||link.status!=='terbayar')
-    return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><section class="card gift-link"><h1 class="page-title">Link redeem tidak berlaku</h1><div class="notice">Kode sudah dipakai, lewat 1 jam, atau tidak dikenal. Gift tidak bisa dikirim dari link ini.</div><p><a class="btn" href="#/streamer">Kembali ke halaman streamer</a></p></section>`;
-  return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><div class="label">Redeem gift · sudah bayar dan bukti cocok</div>
+  const en=store.account.language==='en';
+  const T=(id,enT)=>en?enT:id;
+  const akses=aksesKodeGift(store,codeMentah,Date.now(),
+    store.account.language);
+  if(!akses.ok)
+    return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><section class="card gift-link"><h1 class="page-title">${T('Kode gift tidak berlaku','Gift code not valid')}</h1><div class="notice">${esc(akses.reason)}</div><p><a class="btn" href="#/streamer">${T('Kembali ke halaman streamer','Back to streamer page')}</a></p></section>`;
+  const {code,entry,link}=akses;
+  if(akses.keadaan==='lanjut')
+    return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><div class="label">${T('Status gift · belum selesai','Gift status · not finished')}</div>
   <section class="card gift-link" data-link-id="${esc(link.id)}">
-    <h1 class="page-title">Kirim gift ${nominalGiftTeks(link,store.account.language)}</h1>
-    <div class="notice"><b>Sudah bayar.</b> Tidak perlu bayar atau unggah bukti lagi.</div>
-    <div class="unique-code">${esc(code)}</div>
-    <p>Kode cadangan berlaku 1 jam sejak bukti cocok, sekali pakai. Sisa waktu <b class="countdown" data-expires="${entry.expiresAt}">60:00</b>. Isi gift sudah dari halaman streamer, tidak perlu diisi ulang.</p>
+    <h1 class="page-title">${T('Gift kamu','Your gift')} ${esc(nominalGiftTeks(link,store.account.language))}</h1>
+    <div class="notice"><b>${T('Gift belum masuk antrean.','Your gift has not entered the queue yet.')}</b> ${link.paymentMethod==='kripto'
+      ?T('Lanjutkan untuk menunggu pembayaran kripto masuk. Sesudah pembayaran cocok gift langsung masuk antrean.','Continue to wait for the crypto payment to arrive. Once the payment matches the gift enters the queue directly.')
+      :T('Lanjutkan untuk upload bukti bayar. Sesudah bukti cocok gift langsung masuk antrean.','Continue to upload the payment proof. Once the proof matches the gift enters the queue directly.')}</div>
+    ${ringkasanGiftTerbayarHtml(store,link)}
+    <p><a class="btn" href="#/gift/${esc(link.id)}">${T('Lanjutkan gift','Continue gift')}</a></p>
+  </section>`;
+  if(akses.sudahMasuk)
+    return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><div class="label">${T('Status gift · sudah masuk','Gift status · already in')}</div>
+  <section class="card gift-link" data-link-id="${esc(link.id)}">
+    <h1 class="page-title">${T('Gift kamu','Your gift')} ${esc(nominalGiftTeks(link,store.account.language))}</h1>
+    <div class="notice"><b>${T('Gift sudah masuk antrean.','Your gift has already entered the queue.')}</b> ${T('Tidak perlu bayar, upload bukti, atau memasukkan gift lagi. Kode ini tidak bisa memasukkan gift dua kali.','No need to pay, upload proof, or put the gift in again. This code cannot put the gift in twice.')}</div>
+    ${ringkasanGiftTerbayarHtml(store,link)}
+    <p><a class="btn" href="#/streamer">${T('Kembali ke halaman streamer','Back to streamer page')}</a></p>
+  </section>`;
+  return `<div class="gift-brand"><span class="brand-dot"></span>Cekringan</div><div class="label">${T('Status gift · sudah bayar','Gift status · already paid')}</div>
+  <section class="card gift-link" data-link-id="${esc(link.id)}">
+    <h1 class="page-title">${T('Gift kamu','Your gift')} ${esc(nominalGiftTeks(link,store.account.language))}</h1>
+    <div class="notice"><b>${T('Sudah bayar, gift belum selesai masuk.','Already paid, the gift has not finished entering.')}</b> ${T('Tidak perlu bayar atau upload bukti lagi.','No need to pay or upload proof again.')}</div>
+    ${akses.reason?`<p class="error" role="alert">${esc(akses.reason)}</p>`:''}
     ${formRedeemHtml(store,link)}
   </section>`;
 };
@@ -20285,37 +20382,12 @@ function bind(){
       if(ke<3) hasilLanggananTerakhir=null;
     }else langkahGiftAwal=ke;
     tampilkanLangkah(akar,ke);
-    // v322 Mode uji: pembayaran gift kripto masuk
+    // v322/v325 Mode uji: pembayaran gift kripto masuk
     // disimulasikan otomatis di langkah 2, tanpa bukti
     // dan tanpa hash. Di server nanti pemantau
     // blockchain yang memanggil fungsi yang sama.
-    if(akar.classList.contains('gift-link')&&ke===2){
-      const storeAwal=loadStore();
-      const linkAwal=storeAwal.links[akar.dataset.linkId];
-      if(storeAwal.modeUji&&linkAwal?.paymentMethod==='kripto'
-          &&linkAwal.status==='menunggu-bayar'){
-        const idAwal=linkAwal.id, suffixAwal=linkAwal.suffix;
-        setTimeout(()=>{
-          const store=loadStore(); const link=store.links[idAwal];
-          if(!link||link.paymentMethod!=='kripto'
-              ||link.suffix!==suffixAwal
-              ||link.status!=='menunggu-bayar')return;
-          const hasil=prosesPembayaranKriptoGiftOtomatis(
-            store,link.id,{
-            amount:link.totalToken,symbol:link.symbol,
-            network:link.network,address:link.address,
-            paidAt:Date.now(),
-            hash:'0x'+String(link.suffix).padStart(6,'0')
-              +'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'.slice(0,58)
-          },Date.now(),store.account.language);
-          ceklisGiftTerakhir=hasil.checks||null;
-          hasilGiftTerakhir={linkId:link.id,code:hasil.code||'',
-            error:hasil.ok?'':hasil.reason};
-          langkahGiftAwal=3;
-          render();
-        },4000);
-      }
-    }
+    if(akar.classList.contains('gift-link')&&ke===2)
+      jadwalSimulasiKriptoGift(akar.dataset.linkId);
     // v318 Mode uji: pembayaran kripto masuk disimulasikan
     // otomatis di langkah 2, tanpa bukti dan tanpa hash.
     // Di server nanti pemantau blockchain yang memanggil
@@ -20436,12 +20508,9 @@ function bind(){
   }));
   document.querySelectorAll('[data-sub-cancel]').forEach(btn=>btn.addEventListener('click',()=>{
     const en=loadStore().account.language==='en';
-    const invBatal=loadStore().subscription.invoice;
     mintaKonfirmasiMengambang(btn,{
       judul:en?'Cancel invoice?':'Batalkan tagihan?',
-      pesan:invBatal?.method==='kripto'
-        ?(en?'Do not cancel if you have already paid. The invoice will be deleted and the incoming payment can no longer be matched.':'Jangan batalkan bila sudah membayar. Tagihan akan dihapus dan pembayaran masuk tidak bisa dicocokkan lagi.')
-        :(en?'Do not cancel if you have already paid. The invoice will be deleted and the proof can no longer be checked.':'Jangan batalkan bila sudah membayar. Tagihan akan dihapus dan bukti tidak bisa diperiksa lagi.'),
+      pesan:en?'Do not cancel if you have already paid. The invoice will be deleted and the proof can no longer be checked.':'Jangan batalkan bila sudah membayar. Tagihan akan dihapus dan bukti tidak bisa diperiksa lagi.',
       ya:en?'Yes, cancel':'Ya, batalkan',
       onYa:()=>{ const store=loadStore();
         store.subscription.invoice=null; hasilLanggananTerakhir=null;
@@ -20450,20 +20519,6 @@ function bind(){
         saveStore(store); render();
         document.querySelector('[data-sub-pay]')
           ?.focus({preventScroll:true}); }});
-  }));
-  document.querySelectorAll('[data-gift-cancel]').forEach(btn=>btn.addEventListener('click',()=>{
-    const en=loadStore().account.language==='en';
-    const id=btn.closest('.gift-link')?.dataset.linkId;
-    mintaKonfirmasiMengambang(btn,{
-      judul:en?'Cancel invoice?':'Batalkan tagihan?',
-      pesan:en?'Do not cancel if you have already paid. The invoice will be deleted and the incoming payment can no longer be matched.':'Jangan batalkan bila sudah membayar. Tagihan akan dihapus dan pembayaran masuk tidak bisa dicocokkan lagi.',
-      ya:en?'Yes, cancel':'Ya, batalkan',
-      onYa:()=>{ const store=loadStore();
-        if(batalkanLinkGift(store,id)){
-          langkahGiftAwal=1; hasilGiftTerakhir=null;
-          ceklisGiftTerakhir=null;
-          location.hash='#/streamer'; render();
-        } }});
   }));
   document.querySelectorAll('[data-sub-proof-example]').forEach(btn=>btn.addEventListener('click',()=>{
     const store=loadStore(); const inv=store.subscription.invoice; if(!inv) return;
@@ -20910,6 +20965,32 @@ function bind(){
       return;
     }
     delete form.dataset.simpanDikonfirmasi;
+    if(form.classList.contains('streamer-kode')){
+      const store=loadStore();
+      const data=new FormData(form);
+      const akses=aksesKodeGift(store,data.get('kodeGift'),
+        Date.now(),store.account.language);
+      if(!akses.ok){
+        result.innerHTML=`<p class="error" role="alert">${esc(akses.reason)}</p>`;
+        delete form.dataset.mengirim;
+        form.querySelector('[name=kodeGift]')?.focus();
+        return;
+      }
+      if(akses.keadaan==='lanjut'){
+        langkahGiftAwal=2;
+        location.hash=akses.redeemPath;
+        return;
+      }
+      if(akses.sudahMasuk){
+        result.innerHTML=`<p class="notice" role="status">${store.account.language==='en'
+          ?'Your gift has already entered the queue. No need to upload proof again.'
+          :'Gift kamu sudah masuk antrean. Tidak perlu upload bukti lagi.'}</p>`;
+        delete form.dataset.mengirim;
+        return;
+      }
+      location.hash=akses.redeemPath;
+      return;
+    }
     if(form.classList.contains('gift-form')){
       const data=new FormData(form);
       const selected=form.querySelector('.catalog.on');
@@ -20996,9 +21077,10 @@ function bind(){
         langkahGiftAwal=3; tampilkanLangkah(akar,3);
         delete form.dataset.mengirim; return;
       }
-      const masuk=redeemCode(store,res.code,{});
+      // v325 Bukti cocok gift langsung masuk antrean;
+      // kode tampil untuk disalin hanya cadangan status.
       hasilGiftTerakhir={linkId:id,code:res.code,
-        error:masuk.ok?'':masuk.reason};
+        error:res.sudahMasuk?'':(res.masukReason||'')};
       langkahGiftAwal=3; render(); return;
     }
     if(form.classList.contains('media-form')){
@@ -21008,6 +21090,9 @@ function bind(){
         result.innerHTML=`<p class="error" role="alert">${esc(res.reason)}</p>`;
         delete form.dataset.mengirim;
         return; }
+      hasilGiftTerakhir={linkId:res.item?.linkId||'',
+        code:String(data.get('code')).trim().toUpperCase(),
+        error:''};
       render(); return;
     }
     if(form.classList.contains('text-settings-form')){
@@ -22787,4 +22872,4 @@ if(typeof document!=='undefined'){
   });
   render(); initSupabaseAuth();
 }
-if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,prosesPembayaranKriptoOtomatis,SUB_CRYPTO_OPTIONS,SUB_CRYPTO_PRICE,formatKripto,parseBuktiKriptoLangganan,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,petunjukDompet,teksTujuanDompet,alamatKriptoSah,bacaPayloadQris,periksaQrBukanMerchant,qrisStatisDompet,metodeBayarDompet,nominalTokenSah,giftToken,nominalGiftTeks,totalGiftTeks,durasiMediaToken,prosesPembayaranKriptoGiftOtomatis,batalkanLinkGift,KATALOG_TOKEN_GIFT,normalkanDompet,DOMPET_APLIKASI_QR,DOMPET_KRIPTO,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,labelMetodeBayar,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,akunBolehModeUji,modeUjiAktif,buatStoreUji,nyalakanModeUji,matikanModeUji,seedModeUji,modeUjiHtml,MODE_UJI_EMAIL,MODE_UJI_KEY,MODE_UJI_DATA_KEY,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
+if(typeof module!=='undefined') module.exports={createGiftLink,verifyProof,parseProofText,redeemCode,aksesKodeGift,proofExample,toDynamicQris,staticQrisContoh,qrisAmount,parseTlv,enqueueGift,currentGift,claimCurrent,finishCurrent,approveHeld,reportHeld,applyControl,textDisplayMs,sisaTampilPesanMs,normalkanDurasiPesan,durasiPesanGift,normalkanDurasiMaksMedia,teksDurasiMaksMediaDetik,normalkanDurasiMediaSnapshot,normalkanVideoSettingsSnapshot,normalkanSnapshotVideoGift,durasiMediaGift,durasiAntreanItem,signOutSupabase,ttsEligible,parseMediaLink,heldGifts,mainQueue,songQueue,currentSong,claimSong,nextSongs,finishSong,applySongControl,songPausedByVideo,songTitle,songTitleArtist,songArtist,startOverlayTest,cancelOverlayTest,overlayTestStep,overlayTestHtml,OVERLAY_TEST_STEPS,milestoneProgress,persenMilestone,formatClock,formatDurasiMenitDetik,formatDurasiPanjang,subathonAddedSeconds,addSubathonGift,tickSubathon,applySubathonControl,ensureState,DEFAULTS,startTrial,subscriptionStatus,createSubscriptionInvoice,verifySubscriptionProof,prosesPembayaranKriptoOtomatis,SUB_CRYPTO_OPTIONS,SUB_CRYPTO_PRICE,formatKripto,parseBuktiKriptoLangganan,seedAdminStreamers,setPromo,revokePromo,findBannedWord,findBannedInWords,linkManualAman,nominalKata,teksUntukSuara,teksBacaanPesan,potonganBacaanPesan,potongBacaanTts,infoSuaraPesan,nadaSuaraPesan,normalkanPilihanSuara,nilaiPilihanSuara,cocokPilihanSuara,namaPilihanSuara,pecahTeksSuara,speakText,normalkanJenisSuara,jenisSuaraDariNama,isiPilihanSuaraPesan,sesuaikanJenisDanBahasaSuara,perkiraanTtsMs,validateGiftRequest,validateGiftRequestSemua,pesanMengandungLink,alasanLinkDiPesan,namaBisaDibacakan,adaEmoji,validateNamaWajib,validateProfileSettings,validateWalletSettings,petunjukDompet,teksTujuanDompet,alamatKriptoSah,bacaPayloadQris,periksaQrBukanMerchant,qrisStatisDompet,metodeBayarDompet,nominalTokenSah,giftToken,nominalGiftTeks,totalGiftTeks,durasiMediaToken,prosesPembayaranKriptoGiftOtomatis,batalkanLinkGift,KATALOG_TOKEN_GIFT,normalkanDompet,DOMPET_APLIKASI_QR,DOMPET_KRIPTO,validateMilestoneSettings,hitungHurufKolom,hasilSisipBatasHuruf,hasilSisipBatasAngka,kolomLewatBatas,parseNominalBebas,parseNominalKetat,supporterHistory,labelMetodeBayar,putarUlangGift,laporkanGift,blokirGiftStreamer,bukaBlokirGiftStreamer,bukaBlokirEmailStreamer,laporkanGiftAdmin,akunBolehModeUji,modeUjiAktif,buatStoreUji,nyalakanModeUji,matikanModeUji,seedModeUji,modeUjiHtml,MODE_UJI_EMAIL,MODE_UJI_KEY,MODE_UJI_DATA_KEY,recordProof,normalizeWord,hashLocal,loginLocal,logoutLocal,navItems,navTerpilihDariRute,saveStore,REGISTRATION_OPEN,validateRegistration,registrationRules,checkSlugAvailable,normalizeTheme,applyTheme,DAY,SUB_PRICE,SUPABASE_URL,slugFromUser,applyStreamerRows,ensureStreamerProfile,resetPasswordSupabase,sliderHtml,messageFieldHtml,catalogHtml,teksRingkasanGift,validateTextSettings,cleanBannedWords,imporKataTambahan,kataTambahanSahSebagian,DEFAULT_BANNED,validateGiftQueueSettings,validateAppearanceSettings,startHeldExample,cancelHeldExample,heldExampleAktif,mulaiHeldExample,heldHtml,giftBelumDisetujui,validateSubathonManual,bantuanMenitSubathon,petunjukDetikSubathon,validateSubathonSettings,normalkanGayaJamSubathon,kelasGayaJamSubathon,labelGayaJamSubathon,totalWaktuSubathon,persenBarSubathon,totalTesSubathon,isiJamSubathonHtml,jamSubathonHtml,perbaruiJamSubathon,snapshotSubathonGift,normalkanSnapshotSubathon,teksSubathonReset,kesalahanSubathon,normalkanDraftSubathon,subathonPreviewHtml,nilaiSubathonUntukSimpan,teksKeadaanSubathon,teksKalkulatorSubathon,judulPilPanjang,sisaTesSubathon,teksKeadaanTimerTesSubathon,sisaSesudahSimpanSubathon,potretTimerSubathon,subathonTersimpanSudahBawaan,teksLaguLagiAntrean,tangkapAnimasiJam,pulihkanAnimasiJam,sisaDetik,formatSisa,kemajuanLagu,laguDiputar,laguTerakhir,giftDiputar,videoTerakhir,terakhirKontrol,mediaEmbedHtml,songAudioHtml,milestoneHtml,subathonHtml,songCardHtml,songNoticeHtml,applyGiftEffects,durasiMedia,queueSongNotice,majukanSongNotice,perbaruiJedaLagu,validateSongSettings,hintMaksimalLagu,songPreviewHtml,milestonePreviewHtml,normalkanDraftMilestone,nilaiMilestoneUntukSimpan,normalkanDraftTesLain,draftTesLainDariForm,gabungKolomPesanVideo,kelasTampilan,kelasAksenEkstrem,sinkronMilestoneAntarTab,validateVideoSettings,snapshotVideoGift,posisiMediaDetik,volumeMediaGift,teksLinkUntukKataTerlarang,antreanTujuan,infoAntrean,formatPerkiraanTunggu,cekBatasAntrean,OVERLAY_TEST_WAIT_MS,HELD_EXAMPLE_WAIT_MS,saveStreamerToSupabase,alasanGagalSimpan,teksStatusTesOverlay,teksStatusContohBesar,overlayTerhubungDariDetak,detakOverlayTersimpan,teksStatusOverlay,OVERLAY_CONNECTED_MS,overlaySibuk,heldGiftsAsli,giftContohSeed,kunciSuaraGiftBesar,kunciSuaraGiftBesarKontrol,kepalaAntrean,giftBesarGiliran,peringatanBatasRendah,peringatanBatasTinggi,peringatanAntreanLonggar,ringkasanAntreanTeks,posisiMendatarAlert,kelasSampingAlert,labelContohAlert,perbaruiStatusTesKedaluwarsa,linkBoxHtml,aturLinkTersembunyi,LINK_TAMPIL_MS,jadwalkanLinkTertutup,sembunyikanSemuaLink,normalkanDraftTampilan,draftTampilanDariForm,normalkanDraftPesan,draftPesanDariForm,contohPesanTes,durasiLangkahTes,totalDurasiTes,snapshotSuaraGift,pengaturanSuaraGift,ttsSebelumVideoGift,hentikanSuaraPesan,jedaSuaraPesan,lanjutSuaraPesan,namaSuaraBersih,batasAntreanSettings,giftTerakhirTeks,jamakEn,waktuLaluTeks,teksStatusKontrol,resetMilestone,keadaanMilestoneGiftDitahan,giftDitahanAkanTerhitung,teksGiftDitahanReset,teksKeadaanGiftDitahan,teksKeadaanMilestonePanel,skipWaitingSong,mediaPlatformLabel,kontrolManualLinkHtml,overlayManualLinkHtml,linkKhususAktif,tandaWajib,tandaOpsional,normalkanSongListMax,laguMenungguBerikutnya,nominalTesLagu,pages};
