@@ -9874,11 +9874,11 @@ const pages = {
         <p class="profil-simpan"><button class="btn" type="submit" aria-label="${T('Simpan nama streamer','Save streamer name')}" disabled>${T('Simpan','Save')}</button></p><div class="form-result"></div>
       </form></section>`;
     }else if(menu==='dompet'){
-      // v330 Penerima pembayaran daftar terpasang:
-      // streamer menambah penerima satu per satu lewat
-      // Tambah penerima pembayaran, tiap penerima bisa
-      // dihapus. Bukan toggle. Penonton memilih penerima
-      // terpasang di halaman streamer.
+      // v331 Tambah penerima langsung masuk ke dalam;
+      // Jenis penerima dropdown custom di dalam saja,
+      // tidak ada pilihan jenis di luar. Isi penerima
+      // tanpa judul lagi supaya tidak dobel dropdown
+      // Jenis penerima/Aplikasi/Kripto di bawahnya.
       const judulPenerima=r=>{
         if(r.type==='qris-merchant'){
           const penyedia=bacaPayloadQris(r.qrisPayload)?.provider||'';
@@ -9934,7 +9934,6 @@ const pages = {
         </div>
         <div class="dompet-penerima-isi" data-isi-penerima hidden aria-label="${esc(judulPenerima(r))}">
           <div class="dompet-penerima-panel">
-            <div class="dompet-penerima-panel-kepala"><b data-judul-penerima>${esc(judulPenerima(r))}</b></div>
             ${inner}
           </div>
         </div></div>`;
@@ -9947,14 +9946,18 @@ const pages = {
       <section class="card"><h2>${T('Dompet','Wallet')}</h2>
       <form class="wallet-form" novalidate>
         <p class="hint profil-petunjuk">${T('Penerima pembayaran yang terpasang. Penonton memilihnya di halaman streamer.','Installed payment recipients. Viewers choose one on your streamer page.')}</p>
+        <div class="dompet-tambah-dalam" data-tambah-dalam hidden>
+          <div class="dompet-penerima-panel-kepala"><b>${T('Tambah penerima pembayaran','Add payment recipient')}</b></div>
+          <label>${T('Jenis penerima','Recipient type')} ${tandaWajib(en)}<select name="tambahJenisPenerima" data-tambah-jenis-select>
+            <option value="" selected>${T('Pilih jenis penerima','Choose recipient type')}</option>
+            <option value="qris-merchant">QRIS</option>
+            <option value="qr-bukan-merchant">${T('QR bukan merchant','Non-merchant QR')}</option>
+            <option value="kripto">${T('Kripto','Crypto')}</option>
+          </select></label>
+        </div>
         <div data-daftar-penerima>${w.recipients.map(kartuPenerima).join('')||`<p class="hint" data-penerima-kosong>${T('Belum ada penerima pembayaran.','No payment recipient yet.')}</p>`}</div>
         <div class="dompet-tambah">
-          <button type="button" class="btn ghost dompet-tambah-tombol" name="tambahPenerima" data-tambah-penerima aria-expanded="false">+ ${T('Tambah penerima pembayaran','Add payment recipient')}</button>
-          <div class="dompet-tambah-pilihan" data-pilihan-penerima hidden>
-            <button type="button" data-tambah-jenis="qris-merchant">QRIS</button>
-            <button type="button" data-tambah-jenis="qr-bukan-merchant">${T('QR bukan merchant','Non-merchant QR')}</button>
-            <button type="button" data-tambah-jenis="kripto">${T('Kripto','Crypto')}</button>
-          </div>
+          <button type="button" class="btn ghost dompet-tambah-tombol" name="tambahPenerima" data-tambah-penerima>+ ${T('Tambah penerima pembayaran','Add payment recipient')}</button>
         </div>
         ${['qris-merchant','qr-bukan-merchant','kripto'].map(t=>`<template data-template-penerima="${t}">${kartuPenerima(penerimaBaru(t))}</template>`).join('')}
         <p class="hint profil-petunjuk" data-dompet-petunjuk>${T('Dompet tersimpan di perangkat ini. QRIS dibuat dinamis nominal unik, QR bukan merchant dibayar sesama aplikasi lalu upload bukti, kripto token langsung diperiksa otomatis. Pemeriksaan bukti dan pemantau blockchain server belum live.','Wallet is stored on this device. QRIS is made dynamic with a unique amount, non-merchant QR is paid in the same app then proof is uploaded, crypto tokens are checked automatically. Server proof checking and blockchain watching are not live yet.')}</p>
@@ -17914,6 +17917,11 @@ function bind(){
           isiTeks('[data-qris-nama]',info.name);
           isiTeks('[data-qris-kota]',info.city);
           isiTeks('[data-qris-penyedia]',info.provider);
+          // v331 Label penerima QRIS baru langsung QRIS
+          // nama penyedia, bukan QRIS saja.
+          kartu.querySelectorAll('[data-judul-penerima]')
+            .forEach(el=>el.textContent='QRIS'
+              +(info.provider?' '+info.provider:''));
         }else{
           const kotak=kartu.querySelector('[data-qr-info]');
           if(kotak) kotak.hidden=!info;
@@ -17925,50 +17933,61 @@ function bind(){
         form.dispatchEvent(new Event('change',{bubbles:true}));
       });
     };
+    // v331 Satu pengatur tampilan Dompet: daftar,
+    // tambah di dalam (dropdown jenis di dalam), atau
+    // isi penerima. Pilihan jenis tidak ada di luar.
+    const panelTambah=form.querySelector('[data-tambah-dalam]');
+    const tampilDompet=keadaan=>{
+      const profil=form.closest('.profil-ole');
+      const kembaliPengaturan=profil?.querySelector(
+        ':scope > .profil-kembali:not([data-kembali-daftar])');
+      const kembaliDaftar=profil?.querySelector(
+        ':scope > [data-kembali-daftar]');
+      const daftar=keadaan==='daftar';
+      kembaliPengaturan?.classList.toggle('dompet-sembunyi',!daftar);
+      if(kembaliDaftar) kembaliDaftar.hidden=daftar;
+      form.querySelector('[data-daftar-penerima]')
+        ?.classList.toggle('dompet-sembunyi',keadaan==='tambah');
+      form.querySelector('.dompet-tambah')
+        ?.classList.toggle('dompet-sembunyi',!daftar);
+      form.querySelector('[data-dompet-petunjuk]')
+        ?.classList.toggle('dompet-sembunyi',!daftar);
+      form.querySelector('.profil-petunjuk')
+        ?.classList.toggle('dompet-sembunyi',!daftar);
+      if(panelTambah) panelTambah.hidden=keadaan==='daftar'
+        ||(keadaan==='isi'&&!form._tambahDalamAktif);
+      const tombolKembali=profil?.querySelector(
+        '[data-kembali-daftar] [data-tutup-penerima]');
+      if(tombolKembali&&daftar) tombolKembali.onclick=null;
+      return tombolKembali;
+    };
     const pasangKartu=kartu=>{
+      if(kartu.dataset.pasangPenerima) return;
+      kartu.dataset.pasangPenerima='1';
       pasangUploadKartu(kartu);
       const isi=kartu.querySelector('[data-isi-penerima]');
-      // Isi penerima masuk ke dalam halaman Dompet,
-      // mengganti daftar (bukan popup mengambang).
-      const tampilDaftar=tampil=>{
-        // Satu Kembali saja, letaknya sama seperti tombol
-        // kembali lain di atas judul Dompet: daftar hanya
-        // Kembali ke Pengaturan, isi penerima hanya
-        // Kembali ke daftar di tempat yang sama.
-        const profil=form.closest('.profil-ole');
-        const kembaliPengaturan=profil?.querySelector(
-          ':scope > .profil-kembali:not([data-kembali-daftar])');
-        const kembaliDaftar=profil?.querySelector(
-          ':scope > [data-kembali-daftar]');
-        kembaliPengaturan?.classList.toggle('dompet-sembunyi',!tampil);
-        if(kembaliDaftar) kembaliDaftar.hidden=tampil;
-        form.querySelector('[data-daftar-penerima]')?.classList.toggle('dompet-sembunyi',!tampil);
-        form.querySelector('.dompet-tambah')?.classList.toggle('dompet-sembunyi',!tampil);
-        form.querySelector('[data-dompet-petunjuk]')?.classList.toggle('dompet-sembunyi',!tampil);
-        form.querySelector('.profil-petunjuk')?.classList.toggle('dompet-sembunyi',!tampil);
-      };
-      const buka=()=>{
+      const buka=(baru=false)=>{
+        form._tambahDalamAktif=!!baru;
         form.querySelectorAll('[data-isi-penerima]').forEach(x=>x.hidden=true);
         form.querySelectorAll('.dompet-penerima').forEach(x=>x.classList.toggle('dompet-sembunyi',x!==kartu));
         kartu.querySelector('.dompet-penerima-kepala')?.classList.add('dompet-sembunyi');
-        tampilDaftar(false);
-        // daftar disembunyikan tampilDaftar, kartu ini tetap tampil
-        kartu.closest('[data-daftar-penerima]')?.classList.remove('dompet-sembunyi');
+        const tombolKembali=tampilDompet('isi');
         if(isi) isi.hidden=false;
-        const tombolKembali=form.closest('.profil-ole')
-          ?.querySelector('[data-kembali-daftar] [data-tutup-penerima]');
         if(tombolKembali){
           tombolKembali.onclick=()=>{
             if(isi) isi.hidden=true;
             kartu.querySelector('.dompet-penerima-kepala')?.classList.remove('dompet-sembunyi');
             form.querySelectorAll('.dompet-penerima').forEach(x=>x.classList.remove('dompet-sembunyi'));
-            tampilDaftar(true);
+            form._tambahDalamAktif=false;
+            tampilDompet('daftar');
             kartu.querySelector('[data-buka-penerima]')?.focus();
           };
-          tombolKembali.focus();
+          if(!baru) tombolKembali.focus();
         }
       };
-      kartu.querySelector('[data-buka-penerima]')?.addEventListener('click',buka);
+      kartu._bukaPenerimaBaru=()=>buka(true);
+      kartu.querySelector('[data-buka-penerima]')
+        ?.addEventListener('click',()=>buka(false));
       kartu.addEventListener('change',()=>{
         const type=kartu.dataset.penerimaType,id=kartu.dataset.penerimaId;
         let judul='';
@@ -17997,32 +18016,51 @@ function bind(){
     };
     form.querySelectorAll('.dompet-penerima').forEach(pasangKartu);
     const tombolTambah=form.querySelector('[data-tambah-penerima]');
-    const pilihanTambah=form.querySelector('[data-pilihan-penerima]');
+    let kartuTambahPerJenis={}, kartuTambahAktif=null;
     tombolTambah?.addEventListener('click',()=>{
-      const buka=pilihanTambah.hidden;
-      pilihanTambah.hidden=!buka;
-      tombolTambah.setAttribute('aria-expanded',String(buka));
+      kartuTambahPerJenis={}; kartuTambahAktif=null;
+      form._tambahDalamAktif=true;
+      const jenisSelect=form.querySelector('[data-tambah-jenis-select]');
+      if(jenisSelect){
+        jenisSelect.value='';
+        jenisSelect.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      const tombolKembali=tampilDompet('tambah');
+      if(tombolKembali){
+        tombolKembali.onclick=()=>{
+          form._tambahDalamAktif=false;
+          tampilDompet('daftar');
+          tombolTambah.focus();
+        };
+      }
+      form.querySelector('[data-tambah-dalam] .dropdown-button')?.focus();
     });
-    form.querySelectorAll('[data-tambah-jenis]').forEach(btn=>
-      btn.addEventListener('click',()=>{
-        const type=btn.dataset.tambahJenis;
-        const tpl=form.querySelector(`[data-template-penerima="${type}"]`);
-        if(!tpl) return;
-        const id='penerima-'+Date.now().toString(36)
-          +Math.random().toString(36).slice(2,6);
-        const wadah=document.createElement('div');
-        wadah.innerHTML=tpl.innerHTML.split('__ID__').join(id);
-        const kartu=wadah.firstElementChild;
+    form.querySelector('[data-tambah-jenis-select]')
+      ?.addEventListener('change',event=>{
+        const type=event.target.value;
+        if(!type) return;
+        if(kartuTambahAktif?.dataset.penerimaType===type) return;
+        kartuTambahAktif?.remove();
+        let kartu=kartuTambahPerJenis[type];
+        if(!kartu){
+          const tpl=form.querySelector(`[data-template-penerima="${type}"]`);
+          if(!tpl) return;
+          const id='penerima-'+Date.now().toString(36)
+            +Math.random().toString(36).slice(2,6);
+          const wadah=document.createElement('div');
+          wadah.innerHTML=tpl.innerHTML.split('__ID__').join(id);
+          kartu=wadah.firstElementChild;
+          kartuTambahPerJenis[type]=kartu;
+        }
+        kartuTambahAktif=kartu;
         const daftar=form.querySelector('[data-daftar-penerima]');
         daftar.querySelector('[data-penerima-kosong]')?.remove();
         daftar.appendChild(kartu);
-        pilihanTambah.hidden=true;
-        tombolTambah.setAttribute('aria-expanded','false');
         enhanceDropdowns();
         pasangKartu(kartu);
-        kartu.querySelector('[data-buka-penerima]')?.click();
+        kartu._bukaPenerimaBaru();
         form.dispatchEvent(new Event('change',{bubbles:true}));
-      }));
+      });
     form.addEventListener('input',()=>periksa(true));
     form.addEventListener('change',()=>periksa(true));
     periksa(false);
