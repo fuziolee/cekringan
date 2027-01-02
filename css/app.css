@@ -7728,3 +7728,11 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
   body.profil-mode .profil-ole>.profil-kembali{
     padding-left:0;padding-right:0}
 }
+
+/* v328 Dompet: tombol Upload QRIS/QR selebar penuh kolom,
+   nama file di bawah tombol. */
+.wallet-form .profil-foto-baris{display:block;width:100%;max-width:none}
+.wallet-form .profil-unggah{display:grid;grid-template-columns:minmax(0,1fr);
+  gap:6px;width:100%}
+.wallet-form .profil-unggah-tombol{width:100%;justify-content:center}
+.wallet-form .profil-unggah-nama{text-align:center}
