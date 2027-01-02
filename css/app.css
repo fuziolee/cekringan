@@ -7736,3 +7736,35 @@ body.gift-mode .card{width:100%;max-width:720px;margin:0 auto;padding:24px 32px 
   gap:6px;width:100%}
 .wallet-form .profil-unggah-tombol{width:100%;justify-content:center}
 .wallet-form .profil-unggah-nama{text-align:center}
+
+/* v329 Kolom berbungkus (cekringan.id/..., mata sandi):
+   garis merah di bungkus luarnya, bukan kotak merah kecil
+   di dalam kolom; error tampil rapat di bawah bungkus. */
+:root .auth-slug:has(>input.input-tidak-sah){
+  border-color:#dc2626;box-shadow:none}
+.auth-slug>input.input-tidak-sah{
+  border-color:transparent!important;box-shadow:none!important;
+  outline:none!important}
+
+/* v329 Ceklis aturan Nama halaman Profil: benar ceklis
+   oranye, salah silang merah, belum dicek kosong. */
+.profil-aturan{margin-top:6px;gap:5px}
+.profil-aturan li{color:var(--muted)}
+.profil-aturan li.ok{color:var(--accent-dark);font-weight:650}
+.profil-aturan li.ok .auth-rule-mark{
+  background:var(--accent);border-color:var(--accent);
+  color:#fff;box-shadow:0 2px 6px rgba(249,115,22,.28)}
+.profil-aturan li.tidak{color:#b91c1c;font-weight:650}
+.profil-aturan li.tidak .auth-rule-mark{
+  background:#dc2626;border-color:#dc2626;color:#fff;
+  box-shadow:0 2px 6px rgba(220,38,38,.25)}
+.profil-aturan .auth-rule-silang{display:none}
+.profil-aturan li.tidak .auth-rule-ceklis{display:none}
+.profil-aturan li.tidak .auth-rule-silang{display:block}
+.profil-aturan li:not(.ok):not(.tidak) .auth-rule-ceklis{display:none}
+:root[data-theme="gelap"] .profil-aturan li.ok{color:#fdba74}
+:root[data-theme="gelap"] .profil-aturan li.tidak{color:#fca5a5}
+@media(forced-colors:active){
+  .profil-aturan li.ok,.profil-aturan li.tidak{color:CanvasText}
+  .profil-aturan .auth-rule-mark{forced-color-adjust:none}
+}
